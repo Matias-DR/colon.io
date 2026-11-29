@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08191f">
+  <title>Colon.io — Estuary playtest</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="game.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="masthead shell">
+    <div>
+      <p class="eyebrow">Estuary trading board</p>
+      <h1>Colon.io</h1>
+    </div>
+    <p class="edition">LOCAL PLAYTEST <span>v0.1</span></p>
+  </header>
+  <main class="shell">
+    <noscript><p>Enable JavaScript to play this local match.</p></noscript>
+    <div class="tabletop">
+      <section class="chart panel">
+        <div class="chart-head">
+          <div><p class="eyebrow">Routes to market</p><h2>The Estuary</h2></div>
+          <p id="tide" class="tide">Middle tide</p>
+        </div>
+        <figure>
+          <svg viewBox="0 0 640 244" role="img" aria-labelledby="map-title">
+            <title id="map-title">Bases A, B and C meet at the Junction. The Stone Ford, Harbor Ferry and Ridge Road each link the Junction to the Market.</title>
+            <rect class="water" width="640" height="244"/>
+            <path class="land" d="M0 0H177Q202 36 170 68T177 148Q210 203 186 244H0Z M640 0H475Q446 31 471 82T457 168Q434 213 474 244H640Z"/>
+            <path class="contour" d="M180 0Q218 38 186 74T192 150Q226 205 198 244 M457 0Q431 34 454 87T438 173Q411 213 454 244"/>
+            <path class="contour" d="M202 0Q235 43 207 88T210 153Q234 203 218 244 M437 0Q411 34 433 89T416 175Q392 221 433 244"/>
+            <path class="feeder" d="M65 50L153 122 65 194M65 122H153"/>
+            <path id="track-ford" class="track" d="M153 122L205 58H429L491 122"/>
+            <path id="track-ferry" class="track" d="M153 122H491"/>
+            <path class="track road" d="M153 122L205 186H429L491 122"/>
+            <g class="nodes"><circle cx="65" cy="50" r="13"/><circle cx="65" cy="122" r="13"/><circle cx="65" cy="194" r="13"/><circle cx="153" cy="122" r="7"/><circle cx="491" cy="122" r="7"/></g>
+            <g class="letters"><text x="65" y="50">A</text><text x="65" y="122">B</text><text x="65" y="194">C</text></g>
+            <g class="chart-labels"><text x="317" y="47">STONE FORD</text><text x="317" y="111">HARBOR FERRY</text><text x="317" y="175">RIDGE ROAD</text><text x="153" y="222">JUNCTION</text><text x="549" y="127">MARKET</text></g>
+          </svg>
+          <figcaption>Every base reaches the Junction. Open lanes lead to the same Market.</figcaption>
+        </figure>
+        <ul id="routes" class="route-list" role="list"></ul>
+      </section>
+
+      <section class="command panel">
+        <p id="turn" class="eyebrow">Before the first turn</p>
+        <h2 id="command-title" tabindex="-1">Draw your seats</h2>
+        <p id="prompt">Share one device with three players.</p>
+        <div id="controls" class="controls"></div>
+        <p id="update" class="update" role="status"></p>
+      </section>
+    </div>
+
+    <section class="ledger panel">
+      <h2>Contract ledger</h2>
+      <table>
+        <caption class="visually-hidden">Public totals by seat. Most contracts wins after four rounds, then most coins, then seat order C, A, B.</caption>
+        <thead><tr><th scope="col">Seat</th><th scope="col">Contracts</th><th scope="col">Coins</th><th scope="col">Strength</th><th scope="col">Detour</th></tr></thead>
+        <tbody id="totals"></tbody>
+      </table>
+    </section>
+
+    <details class="rules">
+      <summary>How to play</summary>
+      <p>Each turn, check the tide and choose one action. Deliver on an open crossing you control, ask a rival for passage, contest an open rival crossing, or recruit 2 strength. Passage requests do not use your action.</p>
+      <p>Ridge Road is always open. Start on one turn and finish on a later delivery turn. A contest costs both sides what they commit; ties favor the defender.</p>
+      <p>After four rounds, compare completed contracts, then coins, then seat order C, A, B. The game stays on this device and resets if you reload.</p>
+    </details>
+  </main>
+  <footer class="shell">COLON.IO FIELD TRIAL <span>Rules and values are provisional.</span></footer>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Riskon.io project instructions
+
+- Work in this project folder. After a context reset or in a new chat, read [the handoff](docs/handoff.md) first and [the current design](docs/game-design.md) when working on game rules. Read only the other material the assigned task needs.
+- The user's current request controls scope. The current design documents carry accepted direction and mark hypotheses. [Historical research](docs/research/README.md) is supporting evidence, not a source of current game rules. It predates the shift toward direct rivalry and random tides.
+- Complete one assigned outcome at a time. Break it into smaller steps when useful, but do not start an unrelated task or treat a proposal as approval to implement. Do not initialize Git, install game dependencies, or begin game implementation just to draft the paper prototype.
+- After a meaningful result or scope change, update [the handoff](docs/handoff.md) with the outcome, evidence or skipped checks, relevant files, and the next task. Update the relevant design document when accepted rules change. Keep the handoff short enough to reload in each new chat.
+- Follow the runtime's Engram protocol. Resolve the actual chat workspace first and use its exact confirmed project key and host-owned session identity. Save verified, durable decisions and session handoffs when the runtime permits it. Never invent a session, fall back to another project, or infer that persistence succeeded. If unavailable, keep the on-disk handoff current and report it.
