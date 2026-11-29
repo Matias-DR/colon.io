@@ -32,6 +32,7 @@
   </main>
   <main class="shell" id="match" hidden>
     <div class="tabletop">
+      <ul id="solo-hud" class="crew" role="list"></ul>
       <section class="chart panel">
         <div class="chart-head">
           <div><p class="eyebrow" data-i18n="routesToMarket">Routes to market</p><h2 data-i18n="estuary">The Estuary</h2></div>
@@ -40,12 +41,33 @@
         <figure class="estuary-map">
           <svg viewBox="0 0 640 244" preserveAspectRatio="none" role="img" aria-labelledby="map-title">
             <title id="map-title" data-i18n="mapTitle">Bases A, B and C meet at the Junction. The Stone Ford, Harbor Ferry and Ridge Road each link the Junction to the Market.</title>
-            <defs><pattern id="soundings" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".7" fill="#477a80"/></pattern></defs>
+            <defs>
+              <pattern id="soundings" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".7" fill="#80b7ad"/></pattern>
+              <radialGradient id="estuary-depth"><stop stop-color="#2b6970"/><stop offset="1" stop-color="#14383d"/></radialGradient>
+              <linearGradient id="estuary-bank" x2="0%" y2="100%"><stop stop-color="#718961"/><stop offset="1" stop-color="#294940"/></linearGradient>
+              <pattern id="crop-lines" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+                <path d="M0 0v6" stroke="#c0c58a" stroke-width="2"/>
+              </pattern>
+              <path id="estuary-pine" d="M0-8 5 2H2l4 4H1v3h-2V6h-5l4-4h-3Z"/>
+            </defs>
             <rect class="water" width="640" height="244"/>
             <rect class="soundings" width="640" height="244" fill="url(#soundings)"/>
             <path class="land" d="M0 0H177Q202 36 170 68T177 148Q210 203 186 244H0Z M640 0H475Q446 31 471 82T457 168Q434 213 474 244H640Z"/>
             <path class="contour" d="M180 0Q218 38 186 74T192 150Q226 205 198 244 M457 0Q431 34 454 87T438 173Q411 213 454 244"/>
             <path class="contour" d="M202 0Q235 43 207 88T210 153Q234 203 218 244 M437 0Q411 34 433 89T416 175Q392 221 433 244"/>
+            <g class="estuary-decoration" aria-hidden="true">
+              <path fill="#9ba673" opacity=".38" d="M0 38 22 25l98 3 20 31-19 37-37-11-37 12L0 86Zm640 23-31-15-82 14-20 40 29 2 35-20 69 12Z"/>
+              <path fill="url(#crop-lines)" opacity=".55" d="m81 23 46 10 13 29-35 20-29-16Zm450 41 27-10 25 16-8 24-40 11-13-15Z"/>
+              <path fill="#23433b" opacity=".76" d="M0 169q70-44 129 8t10 67H0Zm640-23q-102-25-139 30t1 68h138Z"/>
+              <g fill="#163d34" opacity=".86">
+                <use href="#estuary-pine" x="97" y="39"/><use href="#estuary-pine" x="109" y="48"/><use href="#estuary-pine" x="123" y="40"/>
+                <use href="#estuary-pine" x="25" y="179"/><use href="#estuary-pine" x="40" y="170"/><use href="#estuary-pine" x="58" y="180"/>
+                <use href="#estuary-pine" x="572" y="167"/><use href="#estuary-pine" x="589" y="157"/><use href="#estuary-pine" x="605" y="173"/>
+              </g>
+              <path fill="none" stroke="#90c3b5" stroke-width="1.2" opacity=".34" d="M241 31q19-8 34 0t35 0m39 55q16-6 33 0t28 0M233 158q16-7 30 0t29 0m37 70q19-9 34 0t30 0"/>
+              <path fill="none" stroke="#e0c59a" stroke-width="1.4" opacity=".7" d="M492 110v24m-5-17h14m-14 10h14M556 108v26m7-20v14m7-25v37"/>
+              <path fill="#f1d9a3" opacity=".6" d="m582 202 4 10 10 4-10 4-4 10-4-10-10-4 10-4Zm-1 11-1 4 3 2 2-4Z"/>
+            </g>
             <path class="feeder" d="M65 50L153 122 65 194M65 122H153"/>
             <path id="track-ford" class="track" d="M153 122L205 58H429L491 122"/>
             <path id="track-ferry" class="track" d="M153 122H491"/>
@@ -60,6 +82,11 @@
               <text x="549" y="127" data-i18n="market">MARKET</text>
             </g>
           </svg>
+          <div class="solo-sites" aria-hidden="true">
+            <span class="site-a">A</span><span class="site-b">B</span><span class="site-c">C</span>
+            <span class="site-junction" data-i18n="junction">Junction</span>
+            <span class="site-market" data-i18n="market">Market</span>
+          </div>
           <div id="map-routes" class="map-routes" hidden>
             <button type="button" class="map-route" data-route="ford" aria-pressed="false" aria-controls="controls">
               <strong data-i18n="ford">Stone Ford</strong><span class="map-route-state"></span>

@@ -70,6 +70,7 @@ const messages = {
   soloStart: ["Play solo", "Jugar solo"],
   soloYou: ["You · {seat}", "Tú · {seat}"],
   soloRival: ["Rival · {seat}", "Rival · {seat}"],
+  soloStandings: ["Public totals by seat", "Totales públicos por puesto"],
   soloOwned: ["Your route", "Tu ruta"],
   soloMoves: ["Rival moves", "Jugadas rivales"],
   mapOpen: ["Open · {owner}", "Abierto · {owner}"],
@@ -96,7 +97,9 @@ const messages = {
   soloDefend: ["Defend {route}", "Defender: {route}"],
   soloChooseStrength: ["Choose how much strength to spend.", "Elige cuánta fuerza gastar."],
   soloBack: ["Back to route", "Volver a la ruta"],
-  soloWin: ["You win", "Ganaste"],
+  soloWin: ["You win · Seat {seat}", "Ganaste · Puesto {seat}"],
+  soloRivalWins: ["Rival {seat} wins", "Gana el rival {seat}"],
+  soloWinnerTag: ["Winner", "Ganador"],
   soloWinContracts: ["Most contracts: {count}.", "Más contratos: {count}."],
   soloWinCoins: ["Won the contract tie with {coins}.", "Empate en contratos: gana con {coins}."],
   seatsDrawn: [

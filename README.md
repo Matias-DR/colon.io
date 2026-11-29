@@ -14,13 +14,13 @@ npm run preview
 
 Open the loopback URL printed by the preview. The build is static (`dist/`) and needs HTTP. If you open the HTML file directly, you get launch instructions instead of the game. No account or game server is required.
 
-**Play solo:** The map shows free crossings, routes that need a passage request, and when a detour is pending. Pick a route to see its actions and the quoted price before paying. Two local rivals take their turns automatically. If a rival contests your crossing, choose how much strength to defend with; neither side's commitment appears until the contest resolves.
+**Play solo:** The estuary fills the screen. Your public totals and the two rivals' totals float over the board. Pick a route to see its actions and the quoted price in one action area. Two local rivals take their turns automatically. If a rival contests your crossing, choose how much strength to defend with; neither side's commitment appears until the contest resolves.
 
 **Play with three people:** Choose who is Player 1, 2, and 3 before starting the match. Follow the turn prompts. For a contest, hand over the device and look away until the screen asks everyone to look. The prototype conceals choices in the interface; it is not an anti-cheat system.
 
 Use **Language / Idioma** to switch the whole board between English and Spanish. That does not reset the match or reveal either player's commitment.
 
-The match is held in memory and resets if the page reloads. It ends after 12 turns and shows the winner and why they won. In solo mode the result shows the deciding count when contracts or coins separate the leaders.
+The match is held in memory and resets if the page reloads. It ends after 12 turns. In solo mode the result appears over the board, marks the winning seat, and shows what decided the match.
 
 ## Verify
 

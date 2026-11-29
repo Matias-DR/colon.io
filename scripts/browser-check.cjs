@@ -241,8 +241,7 @@ test("plays all 12 solo turns from the map after showing the passage price", asy
   }));
   assert.ok(pins.every((pin, index) => pin.height >= 44 && pin.left >= 0 && pin.right <= 320 &&
     (index === 0 || pins[index - 1].bottom < pin.top)), "Narrow Spanish map targets fit without overlapping");
-  assert.equal(await page.locator(".ledger").evaluate((element) =>
-    element.querySelector("table").getBoundingClientRect().right <= element.getBoundingClientRect().right), true);
+  assert.equal(await page.locator("#solo-hud").evaluate((element) => element.scrollWidth <= element.clientWidth), true);
   await play("Pagar 1 moneda y entregar");
   assert.match(await text(page, "#update"), /pagó 1 moneda/);
   assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Puesto C");
@@ -257,8 +256,10 @@ test("plays all 12 solo turns from the map after showing the passage price", asy
   await play("Reclutar +2");
 
   assert.equal(await text(page, "#turn"), "Resultado · 12 turnos");
-  assert.equal(await text(page, "#command-title"), "Gana el puesto A");
+  await assertSoloOutcomeInBoard(page);
+  assert.equal(await text(page, "#command-title"), "Gana el rival A");
   assert.equal(await text(page, "#prompt"), "Empate en contratos: gana con 4 monedas.");
+  assert.equal(await text(page, "#solo-hud [data-winner] [data-deciding] dd"), "4");
   assert.deepEqual(await page.locator("#totals tr").evaluateAll((rows) =>
     rows.map((row) => Array.from(row.cells).slice(1, 4).map((cell) => Number(cell.textContent)))),
   [[2, 2, 5], [4, 4, 3], [4, 3, 3]]);
@@ -299,6 +300,16 @@ test("solo focuses the delivery-ready route after starting a detour", async (t) 
   assert.equal(await page.locator(".rules").getAttribute("open"), null);
 });
 
+async function assertSoloOutcomeInBoard(page) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const board = await page.locator(".estuary-map svg").boundingBox();
+  const title = await page.locator("#command-title").boundingBox();
+  const reason = await page.locator("#prompt").boundingBox();
+  const height = page.viewportSize().height;
+  assert.ok(title.y >= board.y && reason.y + reason.height <= Math.min(height, board.y + board.height),
+    "Winner and deciding reason are visible together on the board without scrolling");
+}
+
 for (const result of [
   {
     reason: "seat order", roll: 3, winner: "A", contracts: [1, 4, 4],
@@ -318,8 +329,13 @@ for (const result of [
     await click(page, "Recruit +2");
 
     assert.equal(await text(page, "#turn"), "Final score · 12 turns");
-    assert.equal(await text(page, "#command-title"), "Seat " + result.winner + " wins");
+    await page.setViewportSize({ width: 360, height: 640 });
+    await assertSoloOutcomeInBoard(page);
+    assert.equal(await text(page, "#command-title"), "Rival " + result.winner + " wins");
     assert.equal(await text(page, "#prompt"), result.explanation);
+    const winningCard = page.locator("#solo-hud [data-winner]");
+    assert.equal(await winningCard.getAttribute("data-seat"), result.winner);
+    assert.equal(await winningCard.locator(".crew-winner").textContent(), "Winner");
     assert.deepEqual(await page.locator("#totals tr").evaluateAll((rows) =>
       rows.map((row) => Array.from(row.cells).slice(1, 3).map((cell) => Number(cell.textContent)))),
     result.contracts.map((contracts) => [contracts, 3]));
@@ -363,4 +379,30 @@ test("solo pauses for private defense and marks a tide-closed route on a narrow 
   await ford.click();
   assert.match(await text(page, "#prompt"), /Cerrado · Marea alta/);
   assert.deepEqual(await page.locator("#controls button").allTextContents(), ["Reclutar +2"]);
+});
+
+test("solo keeps a viewport-wide board, public player cards and one action dock", async (t) => {
+  const page = await openMatch(t, [3, 4]);
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await click(page, "Play solo");
+  const cards = page.locator("#solo-hud li");
+  assert.deepEqual(await cards.locator("h3").allTextContents(), ["You · C", "Rival · A", "Rival · B"]);
+  assert.deepEqual(await cards.first().locator("dd").allTextContents(), ["0", "3", "3"]);
+  assert.equal(await page.locator(".ledger").isVisible(), false);
+  await page.locator('#map-routes [data-route="ford"]').click();
+  assert.deepEqual(await page.locator("#controls button").allTextContents(), ["Ask passage", "Contest", "Recruit +2"]);
+
+  for (const [width, height] of [[1280, 760], [320, 740]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const bounds = async (selector) => page.locator(selector).boundingBox();
+    const stage = await bounds(".solo .tabletop");
+    const board = await bounds(".estuary-map svg");
+    const hud = await bounds("#solo-hud");
+    const dock = await bounds(".solo .command");
+    assert.ok(stage.height >= height && board.width >= width - 2, "The board fills the game stage");
+    assert.ok(hud.y >= 0 && hud.y + hud.height <= board.y && dock.y + dock.height <= height,
+      "Stats and actions stay visible without covering the map");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
 });

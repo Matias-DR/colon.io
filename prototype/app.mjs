@@ -159,7 +159,38 @@ import { createSoloMatch } from "./solo.mjs";
     return t("mapToll", { owner, coins: coinLabel(route.offer) });
   }
 
+  function renderSoloHud(state) {
+    const seats = [solo.human, ...order.filter((seat) => seat !== solo.human)];
+    const cards = seats.map((seat) => {
+      const data = state.players[seat];
+      const own = seat === solo.human;
+      const card = node("li", "");
+      card.dataset.seat = seat;
+      card.dataset.player = own ? "you" : "rival";
+      const stats = node("dl", "");
+      for (const [name, label] of [["contracts", "contractHeading"], ["coins", "coinHeading"], ["strength", "strengthHeading"]]) {
+        const stat = node("div", "");
+        stat.dataset.stat = name;
+        if (state.winner?.reason === name) stat.dataset.deciding = "";
+        stat.append(node("dt", t(label)), node("dd", String(data[name])));
+        stats.append(stat);
+      }
+      const cargo = t(data.detour ? "inTransit" : "noDetour");
+      card.append(node("h3", t(own ? "soloYou" : "soloRival", { seat })));
+      if (state.winner?.seat === seat) {
+        card.dataset.winner = "";
+        card.append(node("p", t("soloWinnerTag"), "crew-winner"));
+      }
+      card.append(stats, node("p", t("detourHeading") + ": " + cargo, "crew-cargo"));
+      return card;
+    });
+    const hud = byId("solo-hud");
+    hud.setAttribute("aria-label", t("soloStandings"));
+    hud.replaceChildren(...cards);
+  }
+
   function renderSolo(state, focus) {
+    renderSoloHud(state);
     const defense = solo.pendingDefense();
     const key = defense?.route ?? selectedRoute;
     const player = state.players[solo.human];
@@ -184,8 +215,9 @@ import { createSoloMatch } from "./solo.mjs";
       const explanation = reason === "contracts" ? t("soloWinContracts", { count: score.contracts })
         : reason === "coins" ? t("soloWinCoins", { coins: coinLabel(score.coins) })
         : t(winReasons[reason]);
-      display(t(seat === solo.human ? "soloWin" : "wins", { seat }),
-        explanation, [button(t("newMatch"), resetMatch, true)], focus);
+      const replay = button(t("newMatch"), resetMatch, true);
+      replay.dataset.soloResult = reason;
+      display(t(seat === solo.human ? "soloWin" : "soloRivalWins", { seat }), explanation, [replay], focus);
       return;
     }
 
