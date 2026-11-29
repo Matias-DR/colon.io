@@ -149,12 +149,13 @@ import { createSoloMatch } from "./solo.mjs";
     if (focus) heading.focus();
   }
 
-  function mapStatus(route) {
+  function mapStatus(route, player) {
     const owner = route.owner === solo.human ? t("soloOwned") : playerName(route.owner);
     if (!route.open) return t("mapClosed", { owner });
+    if (player?.detour) return t("mapDetour", { owner });
     if (route.owner === solo.human || route.offer === 0) return t("mapFree", { owner });
     if (route.offer === "refuse") return t("mapRefused", { owner });
-    if (route.offer === null) return t("mapOpen", { owner });
+    if (route.offer === null) return t(player && route.canAsk ? "mapAsk" : "mapOpen", { owner });
     return t("mapToll", { owner, coins: coinLabel(route.offer) });
   }
 
@@ -167,7 +168,7 @@ import { createSoloMatch } from "./solo.mjs";
     for (const pin of routePins) {
       const id = pin.dataset.route;
       const crossing = state.crossings.find((entry) => entry.key === id);
-      pin.querySelector(".map-route-state").textContent = crossing ? mapStatus(crossing)
+      pin.querySelector(".map-route-state").textContent = crossing ? mapStatus(crossing, locked ? null : player)
         : t(player.detour ? "soloCargoReady" : "mapRoad");
       pin.dataset.state = crossing && !crossing.open ? "closed"
         : !locked && (crossing?.canDeliver || (id === "road" && player.detour)) ? "ready" : "open";
@@ -178,8 +179,13 @@ import { createSoloMatch } from "./solo.mjs";
     byId("solo-moves").replaceChildren(...rivalMoves.map((move) => node("li", localNotice(move))));
 
     if (state.winner) {
-      display(t(state.winner.seat === solo.human ? "soloWin" : "wins", { seat: state.winner.seat }),
-        t(winReasons[state.winner.reason]), [button(t("newMatch"), resetMatch, true)], focus);
+      const { seat, reason } = state.winner;
+      const score = state.players[seat];
+      const explanation = reason === "contracts" ? t("soloWinContracts", { count: score.contracts })
+        : reason === "coins" ? t("soloWinCoins", { coins: coinLabel(score.coins) })
+        : t(winReasons[reason]);
+      display(t(seat === solo.human ? "soloWin" : "wins", { seat }),
+        explanation, [button(t("newMatch"), resetMatch, true)], focus);
       return;
     }
 
@@ -214,8 +220,9 @@ import { createSoloMatch } from "./solo.mjs";
     actions.push(button(t("soloRecruit"), () => finishSolo(solo.recruit())));
     display(key ? t(key) : t("soloYourTurn"), hint, actions, false);
     if (focus && !key) {
-      const readyRoute = routePins.find((pin) => pin.dataset.state === "ready");
-      (readyRoute ?? routePins[0]).focus();
+      const nextRoute = routePins.find((pin) => pin.dataset.state === "ready")
+        ?? routePins.find((pin) => pin.dataset.state === "open");
+      nextRoute.focus();
     } else if (focus) (actions.length > 1 ? actions[0] : byId("command-title")).focus();
   }
 

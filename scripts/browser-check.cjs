@@ -220,7 +220,8 @@ test("plays all 12 solo turns from the map after showing the passage price", asy
 
   await play("Play solo");
   assert.equal(await text(page, "#turn"), "Round 1 of 4 · Seat C");
-  assert.match(await ford.innerText(), /Stone Ford\s+Open · Seat A/);
+  assert.deepEqual(await page.locator(".map-route-state").allTextContents(),
+    ["Ask passage · Seat A", "Ask passage · Seat B", "Open · 2 actions"]);
   assert.equal(await ford.evaluate((element) => element === document.activeElement), true);
   await page.keyboard.press("Enter");
   assert.equal(await ford.getAttribute("aria-pressed"), "true");
@@ -257,9 +258,14 @@ test("plays all 12 solo turns from the map after showing the passage price", asy
 
   assert.equal(await text(page, "#turn"), "Resultado · 12 turnos");
   assert.equal(await text(page, "#command-title"), "Gana el puesto A");
+  assert.equal(await text(page, "#prompt"), "Empate en contratos: gana con 4 monedas.");
   assert.deepEqual(await page.locator("#totals tr").evaluateAll((rows) =>
     rows.map((row) => Array.from(row.cells).slice(1, 4).map((cell) => Number(cell.textContent)))),
   [[2, 2, 5], [4, 4, 3], [4, 3, 3]]);
+  await changeLanguage(page, "en");
+  assert.equal(await text(page, "#turn"), "Final score · 12 turns");
+  assert.equal(await text(page, "#prompt"), "Won the contract tie with 4 coins.");
+  await changeLanguage(page, "es");
   await play("Preparar otra partida");
   assert.equal(await ford.isVisible(), false);
   assert.equal(await page.getByRole("button", { name: "Jugar solo" }).count(), 1);
@@ -269,14 +275,18 @@ test("solo focuses the delivery-ready route after starting a detour", async (t) 
   const page = await openMatch(t, [3, 4, 5, 3, 3, 3, 3, 3]);
   const road = page.locator('#map-routes [data-route="road"]');
   const ford = page.locator('#map-routes [data-route="ford"]');
+  const ferry = page.locator('#map-routes [data-route="ferry"]');
 
   await changeLanguage(page, "es");
   await click(page, "Jugar solo");
+  const initialFerry = await ferry.innerText();
   await road.click();
   await click(page, "Iniciar desvío");
 
   assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Puesto C");
   assert.match(await ford.innerText(), /Cerrado/);
+  assert.match(await ferry.innerText(), /Desvío pendiente · Puesto [AB]/);
+  assert.match(initialFerry, /Pedir paso · Puesto B/);
   assert.match(await road.innerText(), /Carga lista para entregar/);
   assert.equal(await page.locator("#map-routes button:focus").getAttribute("data-route"), "road");
   await page.keyboard.press("Enter");
@@ -289,12 +299,42 @@ test("solo focuses the delivery-ready route after starting a detour", async (t) 
   assert.equal(await page.locator(".rules").getAttribute("open"), null);
 });
 
+for (const result of [
+  {
+    reason: "seat order", roll: 3, winner: "A", contracts: [1, 4, 4],
+    explanation: "Tied on contracts and coins; seat order decides (C, A, B).",
+  },
+  { reason: "contracts", roll: 5, winner: "B", contracts: [1, 2, 3], explanation: "Most contracts: 3." },
+]) {
+  test("solo reports a final win by " + result.reason, async (t) => {
+    const page = await openMatch(t, [3, 4, ...Array(11).fill(result.roll)]);
+    const road = page.locator('#map-routes [data-route="road"]');
+    await click(page, "Play solo");
+    await road.click();
+    await click(page, "Start detour");
+    await road.click();
+    await click(page, "Finish delivery");
+    await click(page, "Recruit +2");
+    await click(page, "Recruit +2");
+
+    assert.equal(await text(page, "#turn"), "Final score · 12 turns");
+    assert.equal(await text(page, "#command-title"), "Seat " + result.winner + " wins");
+    assert.equal(await text(page, "#prompt"), result.explanation);
+    assert.deepEqual(await page.locator("#totals tr").evaluateAll((rows) =>
+      rows.map((row) => Array.from(row.cells).slice(1, 3).map((cell) => Number(cell.textContent)))),
+    result.contracts.map((contracts) => [contracts, 3]));
+    assert.equal(await page.locator(".rules").getAttribute("open"), null);
+  });
+}
+
 test("solo pauses for private defense and marks a tide-closed route on a narrow board", async (t) => {
   const page = await openMatch(t, [1, 4, 3, 3, 3, 5, 3]);
   await page.setViewportSize({ width: 360, height: 780 });
   await click(page, "Play solo");
   assert.equal(await text(page, "#turn"), "Round 1 of 4 · Seat B");
-  await page.locator('#map-routes [data-route="ferry"]').click();
+  const ferry = page.locator('#map-routes [data-route="ferry"]');
+  assert.match(await ferry.innerText(), /Free · Your route/);
+  await ferry.click();
   await click(page, "Deliver");
   assert.equal(await text(page, "#command-title"), "Defend Harbor Ferry");
   assert.doesNotMatch(await page.locator("body").ariaSnapshot(), /spent 3/);
@@ -308,6 +348,18 @@ test("solo pauses for private defense and marks a tide-closed route on a narrow 
   assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Puesto B");
   const ford = page.locator('#map-routes [data-route="ford"]');
   assert.match(await ford.innerText(), /Cerrado/);
+  assert.match(await ferry.innerText(), /Pedir paso · Puesto A/);
+  assert.equal(await page.locator("#map-routes button:focus").getAttribute("data-route"), "ferry");
+  assert.equal(await ferry.getAttribute("aria-pressed"), "false");
+  const afterDefense = await totals(page);
+  await page.keyboard.press("Enter");
+  assert.equal(await text(page, "#command-title"), "Transbordador del Puerto");
+  assert.equal(await text(page, "#controls button:focus"), "Pedir paso");
+  await page.keyboard.press("Enter");
+  assert.match(await ferry.innerText(), /1 moneda · Puesto A/);
+  assert.equal(await text(page, "#controls button:focus"), "Pagar 1 moneda y entregar");
+  assert.deepEqual(await totals(page), afterDefense);
+  assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Puesto B");
   await ford.click();
   assert.match(await text(page, "#prompt"), /Cerrado · Marea alta/);
   assert.deepEqual(await page.locator("#controls button").allTextContents(), ["Reclutar +2"]);
