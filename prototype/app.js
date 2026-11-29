@@ -2,16 +2,19 @@
   "use strict";
 
   const { createGame, order } = globalThis.ColonGame;
+  const { translator } = globalThis.ColonI18n;
   const byId = (id) => document.getElementById(id);
-  const routeNames = { ford: "Stone Ford", ferry: "Harbor Ferry", road: "Ridge Road" };
-  const choices = [["Allow free passage", 0], ["Charge 1 coin", 1], ["Charge 2 coins", 2], ["Refuse passage", "refuse"]];
+  const offers = [0, 1, 2, "refuse"];
+  const winReasons = { contracts: "winContracts", coins: "winCoins", seat: "winSeat" };
+  let t = translator("en");
   let game = createGame();
   let seats = [];
   let screen = { type: "setup" };
-  let message = "";
+  let notice = null;
 
-  const playerName = (seat) => "Seat " + seat;
-  const coinLabel = (coins) => coins + (coins === 1 ? " coin" : " coins");
+  const playerName = (seat) => t("seat", { seat });
+  const coinLabel = (count) => t(count === 1 ? "coin" : "coins", { count });
+  const tideLabel = (tide) => t("tide" + tide);
 
   function node(tag, content, className = "") {
     const element = document.createElement(tag);
@@ -37,7 +40,7 @@
       [seats[index], seats[draw]] = [seats[draw], seats[index]];
     }
     screen = null;
-    message = "Seats drawn. Player " + (seats.indexOf("C") + 1) + " takes the first turn.";
+    notice = { type: "seatsDrawn", player: seats.indexOf("C") + 1 };
   }
 
   function pass(seat, next) {
@@ -45,41 +48,44 @@
   }
 
   function announce(receipt) {
-    const { seat, route, type } = receipt;
-    if (type === "delivery") {
-      message = playerName(seat) + " completed a contract via " + routeNames[route] +
-        (receipt.toll ? " and paid " + coinLabel(receipt.toll) + "." : ".");
-    } else if (type === "detour") {
-      message = playerName(seat) + " started Ridge Road. No contract scored yet.";
-    } else if (type === "contest") {
-      message = playerName(seat) + " spent " + receipt.attack + "; " + playerName(receipt.defender) +
-        " spent " + receipt.defense + ". " + playerName(receipt.owner) + " controls " + routeNames[route] + ".";
-    } else {
-      message = playerName(seat) + " recruited 2 strength.";
-    }
+    notice = receipt;
     screen = null;
   }
 
+  function localNotice() {
+    if (!notice) return "";
+    const { type, route, toll, offer, tide } = notice;
+    const values = { ...notice, route: route && t(route) };
+    if (type === "delivery" && toll) return t("paidDelivery", { ...values, coins: coinLabel(toll) });
+    if (type === "quote") {
+      if (offer === "refuse") return t("quoteRefused", values);
+      if (offer === 0) return t("quoteFree", values);
+      return t("quotePaid", { ...values, coins: coinLabel(offer) });
+    }
+    if (type === "rolled") return t(type, { ...values, tide: tideLabel(tide) });
+    return t(type === "recruit" ? "recruited" : type, values);
+  }
+
   function routeStatus(route, state) {
-    if (!route.open) return "Closed · " + playerName(route.owner) + " retains control";
-    const controller = "Open · " + playerName(route.owner);
-    if (route.offer === null) return controller;
-    if (route.offer === "refuse") return controller + " refused passage";
-    if (route.offer === 0) return controller + " allows free passage";
+    const seat = route.owner;
+    if (!route.open) return t("closed", { seat });
+    if (route.offer === null) return t("open", { seat });
+    if (route.offer === "refuse") return t("refused", { seat });
+    if (route.offer === 0) return t("free", { seat });
     const affordable = state.players[state.active].coins >= route.offer;
-    return controller + " asks " + coinLabel(route.offer) + (affordable ? "" : " · unaffordable");
+    return t(affordable ? "toll" : "unaffordable", { seat, coins: coinLabel(route.offer) });
   }
 
   function renderBoard(state) {
-    byId("tide").textContent = state.tide + " tide";
+    byId("tide").textContent = tideLabel(state.tide);
     const rows = state.crossings.map((route) => {
       byId("track-" + route.key).classList.toggle("closed", !route.open);
       const row = node("li", "");
-      row.append(node("strong", route.name), node("span", routeStatus(route, state), route.open ? "" : "closed"));
+      row.append(node("strong", t(route.key)), node("span", routeStatus(route, state), route.open ? "" : "closed"));
       return row;
     });
     const road = node("li", "");
-    road.append(node("strong", routeNames.road), node("span", "Always open · two actions"));
+    road.append(node("strong", t("road")), node("span", t("roadStatus")));
     byId("routes").replaceChildren(...rows, road);
 
     const ledger = order.map((seat) => {
@@ -88,7 +94,7 @@
       const label = playerName(seat) + (seats.length ? " · P" + (seats.indexOf(seat) + 1) : "");
       const header = node("th", label);
       header.scope = "row";
-      row.append(header, ...[data.contracts, data.coins, data.strength, data.detour ? "In transit" : "None"]
+      row.append(header, ...[data.contracts, data.coins, data.strength, t(data.detour ? "inTransit" : "noDetour")]
         .map((value) => node("td", value)));
       return row;
     });
@@ -102,82 +108,95 @@
     const target = byId("controls");
     target.classList.toggle("choices", grouped);
     target.replaceChildren(...controls);
-    if (byId("update").textContent !== message) byId("update").textContent = message;
+    const update = byId("update");
+    const message = localNotice();
+    if (update.textContent !== message) update.textContent = message;
     if (focus) heading.focus();
   }
 
   function render(focus = false) {
     const state = game.view();
     renderBoard(state);
-    byId("turn").textContent = !seats.length ? "Before the first turn" : state.winner
-      ? "Final score · " + state.completedTurns + " turns"
-      : "Round " + state.round + " of " + state.rounds + " · " + playerName(state.active);
+    byId("turn").textContent = !seats.length ? t("beforeTurn") : state.winner
+      ? t("finalTurns", { turns: state.completedTurns })
+      : t("roundTurn", { round: state.round, rounds: state.rounds, seat: state.active });
 
     if (screen?.type === "setup") {
-      display("Draw your seats", "Share one device. Pick who is Player 1, 2, and 3; the draw assigns each a seat.",
-        [button("Draw seats and start", drawSeats, true)], focus);
+      display(t("setupTitle"), t("setupHint"), [button(t("drawSeats"), drawSeats, true)], focus);
     } else if (screen?.type === "pass") {
       const { seat, next } = screen;
-      display("Pass to " + playerName(seat), "Only the named player should look at the next screen.",
-        [button("Continue as " + playerName(seat), () => { screen = next; }, true)], focus);
+      display(t("passTo", { seat }), t("passHint"),
+        [button(t("continueAs", { seat }), () => { screen = next; }, true)], focus);
     } else if (screen?.type === "quote") {
       const { route } = screen;
-      display(playerName(route.owner) + ": decide passage", playerName(state.active) + " requests " + route.name +
-        ". Discuss the price before choosing one final reply.",
-      choices.map(([label, offer]) => button(label, () => {
-        game.quote(route.key, offer);
-        message = playerName(route.owner) + (offer === "refuse" ? " refused passage at " : " offered " +
-          (offer === 0 ? "free passage at " : "passage for " + coinLabel(offer) + " at ")) + route.name + ".";
-        screen = null;
-      })), focus, true);
+      display(t("quoteTitle", { seat: route.owner }), t("quoteHint", { seat: state.active, route: t(route.key) }),
+        offers.map((offer) => {
+          const label = offer === "refuse" ? t("refuse") : offer === 0 ? t("allowFree")
+            : t("charge", { coins: coinLabel(offer) });
+          return button(label, () => {
+            game.quote(route.key, offer);
+            notice = { type: "quote", seat: route.owner, route: route.key, offer };
+            screen = null;
+          });
+        }), focus, true);
     } else if (screen?.type === "attack" || screen?.type === "defense") {
       const { type, route, attack } = screen;
       const attacker = type === "attack";
       const seat = attacker ? state.active : route.owner;
       const min = attacker ? 1 : 0;
       const max = state.players[seat].strength;
-      display(playerName(seat) + ": commit strength",
-        "Private choice for " + route.name + ". Your choice locks immediately; both sides spend what they commit.",
+      display(t("commitTitle", { seat }), t("commitHint", { route: t(route.key) }),
         Array.from({ length: max - min + 1 }, (_, index) => {
           const amount = min + index;
-          return button("Commit " + amount, () => {
+          return button(t("commit", { amount }), () => {
             if (attacker) pass(route.owner, { type: "defense", route, attack: amount });
             else screen = { type: "reveal", route, attack, defense: amount };
           });
         }), focus, true);
     } else if (screen?.type === "reveal") {
       const { route, attack, defense } = screen;
-      display("Both choices are locked", "Everyone can look now. Higher commitment takes control; the defender keeps a tie.",
-        [button("Reveal both commitments", () => announce(game.contest(route.key, attack, defense)), true)], focus);
+      display(t("revealTitle"), t("revealHint"),
+        [button(t("reveal"), () => announce(game.contest(route.key, attack, defense)), true)], focus);
     } else if (state.winner) {
-      const reasons = { contracts: "Most completed contracts.", coins: "Tied on contracts; most coins wins.",
-        seat: "Tied on contracts and coins; seat order decides (C, A, B)." };
-      display(playerName(state.winner.seat) + " wins", reasons[state.winner.reason],
-        [button("Set up a new match", () => { game = createGame(); seats = []; screen = { type: "setup" }; message = ""; })], focus);
+      display(t("wins", { seat: state.winner.seat }), t(winReasons[state.winner.reason]),
+        [button(t("newMatch"), () => { game = createGame(); seats = []; screen = { type: "setup" }; notice = null; })], focus);
     } else if (state.phase === "roll") {
-      display("Pass to " + playerName(state.active), "Reveal the tide before choosing this turn's action.",
-        [button("Roll tide for " + playerName(state.active), () => {
-          const result = game.rollTide();
-          message = "Rolled " + result.die + ". " + result.tide + " tide.";
-        }, true)], focus);
+      const { active: seat } = state;
+      display(t("passTo", { seat }), t("rollHint"),
+        [button(t("rollFor", { seat }), () => { notice = { type: "rolled", ...game.rollTide() }; }, true)], focus);
     } else {
       const next = [];
       const detour = state.players[state.active].detour;
       for (const route of state.crossings) {
+        const name = t(route.key);
         if (route.canDeliver) {
-          const toll = route.offer > 0 ? " · pay " + coinLabel(route.offer) : "";
-          next.push(button("Deliver via " + route.name + toll, () => announce(game.deliver(route.key)), true));
+          const label = route.offer > 0 ? t("deliverPaid", { route: name, coins: coinLabel(route.offer) })
+            : t("deliver", { route: name });
+          next.push(button(label, () => announce(game.deliver(route.key)), true));
         }
-        if (route.canAsk && !detour) next.push(button("Ask for " + route.name, () => { screen = { type: "quote", route }; }));
-        if (route.canContest) next.push(button("Contest " + route.name, () => pass(state.active, { type: "attack", route })));
+        if (route.canAsk && !detour) next.push(button(t("ask", { route: name }), () => { screen = { type: "quote", route }; }));
+        if (route.canContest) next.push(button(t("contestRoute", { route: name }), () => pass(state.active, { type: "attack", route })));
       }
-      next.push(button(detour ? "Finish Ridge Road delivery" : "Start Ridge Road detour",
-        () => announce(game.deliver("road")), detour));
-      next.push(button("Recruit 2 strength", () => announce(game.recruit())));
-      display(playerName(state.active) + ": choose an action",
-        "Deliver, contest, or recruit. Asking for passage does not spend your turn.", next, focus);
+      next.push(button(t(detour ? "finishRoad" : "startRoad"), () => announce(game.deliver("road")), detour));
+      next.push(button(t("recruit"), () => announce(game.recruit())));
+      display(t("actionTitle", { seat: state.active }), t("actionHint"), next, focus);
     }
   }
 
-  render();
+  const picker = byId("language");
+  function updateLanguage() {
+    const language = picker.value;
+    t = translator(language);
+    document.documentElement.lang = language;
+    document.title = t("pageTitle");
+    for (const element of document.querySelectorAll("[data-i18n]")) {
+      const label = t(element.dataset.i18n);
+      element.textContent = element.closest(".chart-labels") ? label.toLocaleUpperCase(language) : label;
+    }
+    render();
+  }
+
+  picker.addEventListener("change", updateLanguage);
+  updateLanguage();
+  picker.disabled = false;
 })();

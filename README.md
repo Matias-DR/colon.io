@@ -8,6 +8,8 @@ Colon.io is the working title of the game. The local v0.1 prototype implements t
 2. Choose who is Player 1, 2, and 3. Select **Draw seats and start** and follow the turn prompts.
 3. For a contest, hand over the device and look away until the screen asks everyone to look. The prototype conceals choices in the interface; it is not an anti-cheat system.
 
+Use **Language / Idioma** to switch the whole board between English and Spanish. That does not reset the match or reveal either player's commitment.
+
 The match is held in memory and resets if the page reloads. It ends after 12 turns and shows the winner and tiebreaker, if any.
 
 ## Verify
