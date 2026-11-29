@@ -17,20 +17,20 @@
     </div>
     <div class="masthead-tools">
       <p class="edition"><span data-i18n="edition">Local playtest</span> <span class="version">v0.1</span></p>
-      <div class="language-picker">
+      <div class="language-picker" id="language-picker" hidden>
         <label for="language" data-i18n="language">Language</label>
-        <select id="language" disabled>
+        <select id="language">
           <option lang="en" value="en">English</option>
           <option lang="es" value="es">Español</option>
         </select>
       </div>
     </div>
   </header>
-  <main class="shell">
-    <noscript>
-      <p>Enable JavaScript to play this local match.</p>
-      <p lang="es">Activa JavaScript para jugar esta partida local.</p>
-    </noscript>
+  <main class="shell" id="startup">
+    <p>Opening this HTML file directly does not start the game. Enable JavaScript, run <code>npm run build</code> and <code>npm run preview</code> from the project folder, then open the local HTTP URL printed in the terminal.</p>
+    <p lang="es">Abrir este archivo HTML directamente no inicia la partida. Activa JavaScript, ejecuta <code>npm run build</code> y <code>npm run preview</code> desde la carpeta del proyecto y abre la URL HTTP local que aparece en la terminal.</p>
+  </main>
+  <main class="shell" id="match" hidden>
     <div class="tabletop">
       <section class="chart panel">
         <div class="chart-head">

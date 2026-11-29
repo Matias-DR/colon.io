@@ -199,5 +199,7 @@ import { translator } from "./i18n.mjs";
 
   picker.addEventListener("change", updateLanguage);
   updateLanguage();
-  picker.disabled = false;
+  byId("startup").hidden = true;
+  byId("match").hidden = false;
+  byId("language-picker").hidden = false;
 })();

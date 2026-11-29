@@ -1,26 +1,17 @@
 # Current handoff
 
-**Delivered:** Colon.io v0.1 runs locally in English and Spanish. A language change preserves the match and does not display locked commitments before reveal. Start with the [local build instructions](../README.md#play). The [paper rulebook](paper-rulebook-v0.1.md) and [design direction](game-design.md) are unchanged.
+**Delivered:** Colon.io v0.1 runs in English and Spanish through the [local HTTP preview](../README.md#play). Language changes preserve the match and keep commitments private until reveal. The [paper rulebook](paper-rulebook-v0.1.md) and engine are unchanged.
 
-## Production comparison
+## Language selector
 
-| Build | Cold loads | Requests | Transferred bytes | First accepted move, p50 |
-|---|---:|---:|---:|---:|
-| **Vite 8.4.0, retained** | 12 | 3 | 11,570 | 741.05 ms |
-| Astro 7.4.13, static | 12 | 3 | 11,178 | 724.10 ms |
-
-The timing advantage was not clear in paired runs. Vite keeps the existing HTML entry with no framework. See the [full results, method and historical tool assessment](build-comparison.md).
+- Reproduced at `fa394ad` in headed Chromium on Windows. Opening `prototype/index.html` or `dist/index.html` via `file://` blocked the entry module (CORS) and left the selector disabled. The same built page opened its native list with a click and with Tab then Space under `npm run preview`.
+- Both HTML files now show bilingual launch instructions if the game has not started. The board and selector appear only after initialization. Play still requires HTTP; no browser security settings, dependencies, or Vite configuration changed.
 
 ## Verified
 
-- The seven engine tests passed. The rules are unchanged; only the engine's module entry was adapted to the production build.
-- A 12-turn Chromium replay completed the paper match (A 3 contracts, B 2, C 2). It exercised tolls, route closures, refusals, the detour and both private commitments, switching languages across handoff and reveal. Two browser tests passed on each production candidate and on the retained build.
-- A lockfile install and build from a clean Git archive reproduced the three measured Vite files byte for byte. Loopback preview served all three. An independent browser probe confirmed that different commitments produce the same visible interface until reveal.
-- Only Vite is configured. The baseline is commit `a584674` on local `main`; the iteration is on `feat/bilingual-static-build`. No remote exists and nothing was published.
-
-## Pending
-
-No three-person playtest, accessibility session with assistive technology, or cross-device performance test has been run. The browser replay does not establish usability or balance.
+- `npm test`: 7 passed. `npm run build`: passed. `npm run test:browser`: 3 passed, both headless and with `COLON_HEADED=1`. The new assertions check `:open` after mouse and keyboard input rather than calling `selectOption()`. The direct-file test failed before the fix and passed after it.
+- Headed Chromium 147 on Vite preview confirmed both kinds of opening and EN/ES switches during a duel. Two different commitment pairs produced identical DOM and accessibility snapshots in each locale until reveal. The full browser replay ended after 12 turns: A won with 3 contracts; B and C each had 2.
+- Vite 8.4.0 without a framework was retained; the [prior production comparison](build-comparison.md) was not rerun. No remote exists and nothing was published. Automated Chromium checks did not cover real play, assistive technology, or other devices.
 
 ## Next task
 

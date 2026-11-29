@@ -12,7 +12,7 @@ npm run build
 npm run preview
 ```
 
-Open the loopback URL printed by the preview. The build is static (`dist/`) and needs HTTP, not a `file:` URL. No account or game server is required.
+Open the loopback URL printed by the preview. The build is static (`dist/`) and needs HTTP. If you open the HTML file directly, you get launch instructions instead of the game. No account or game server is required.
 
 1. Choose who is Player 1, 2, and 3. Select **Draw seats and start** and follow the turn prompts.
 2. For a contest, hand over the device and look away until the screen asks everyone to look. The prototype conceals choices in the interface; it is not an anti-cheat system.
@@ -30,7 +30,7 @@ npm run build
 npm run test:browser
 ```
 
-The first command runs the seven rules tests without starting a browser. The browser check serves `dist/` itself on a free loopback port and replays all 12 turns, including language changes during a private contest. It does not test three-person play.
+The first command runs the seven rules tests without starting a browser. The browser check verifies the direct-file instructions, clicks and presses keys to open the actual language list over loopback HTTP, and replays all 12 turns with language changes during a private contest. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`). This does not replace a three-person playtest.
 
 See the [production comparison](docs/build-comparison.md) for the measurements and why this project uses Vite without a framework.
 

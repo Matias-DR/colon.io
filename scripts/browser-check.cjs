@@ -1,14 +1,16 @@
 const assert = require("node:assert/strict");
 const { resolve } = require("node:path");
 const { test, before, after } = require("node:test");
+const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright-core");
 const { serveStatic } = require("./serve-static.cjs");
 
+const webRoot = resolve(process.env.COLON_WEB_ROOT || "dist");
 let server;
 let browser;
 before(async () => {
-  server = await serveStatic({ "/": resolve(process.env.COLON_WEB_ROOT || "dist") });
-  browser = await chromium.launch();
+  server = await serveStatic({ "/": webRoot });
+  browser = await chromium.launch({ headless: process.env.COLON_HEADED !== "1" });
 });
 after(async () => {
   try {
@@ -45,18 +47,45 @@ async function openMatch(t, draws) {
 const click = (page, name) => page.getByRole("button", { name, exact: true }).click();
 const text = (page, selector) => page.locator(selector).textContent();
 const totals = (page) => page.locator("#totals tr").allTextContents();
+const pickerIsOpen = (picker) => picker.evaluate((element) => element.matches(":open"));
 
 async function changeLanguage(page, language) {
   const picker = page.getByRole("combobox");
-  await picker.focus();
-  await picker.selectOption(language);
+  await picker.click();
+  assert.equal(await pickerIsOpen(picker), true, "Click opens the native language list");
+  await page.keyboard.press(language === "es" ? "ArrowDown" : "ArrowUp");
+  await page.keyboard.press("Enter");
+  assert.equal(await pickerIsOpen(picker), false);
+  assert.equal(await picker.inputValue(), language);
   assert.equal(await page.locator("html").getAttribute("lang"), language);
   assert.equal(await picker.evaluate((element) => element === document.activeElement), true);
 }
 
-test("translates setup, board, rules, accessible names and the document title", async (t) => {
+test("direct file launch shows bilingual preview instructions instead of inactive game controls", async (t) => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.goto(pathToFileURL(resolve(webRoot, "index.html")).href);
+  const instructions = page.getByRole("main");
+  assert.equal(await instructions.getByText(/opening this HTML file directly/i).isVisible(), true);
+  assert.equal(await instructions.locator('[lang="es"]').isVisible(), true);
+  assert.deepEqual(await instructions.locator("code").allTextContents(),
+    ["npm run build", "npm run preview", "npm run build", "npm run preview"]);
+  assert.equal(await page.locator("#language").isVisible(), false);
+  assert.equal(await page.locator(".tabletop").isVisible(), false);
+});
+
+test("opens the native picker by keyboard and click, and translates the interface", async (t) => {
   const page = await openMatch(t);
   assert.equal(await page.title(), "Colon.io — Estuary playtest");
+  assert.equal(await page.locator("#startup").isVisible(), false);
+  const picker = page.getByRole("combobox", { name: "Language" });
+  await page.keyboard.press("Tab");
+  assert.equal(await picker.evaluate((element) => element === document.activeElement), true);
+  await page.keyboard.press("Space");
+  assert.equal(await pickerIsOpen(picker), true, "Space opens the focused native language list");
+  await page.keyboard.press("Escape");
+  assert.equal(await pickerIsOpen(picker), false);
+  assert.equal(await picker.inputValue(), "en");
   await page.locator("summary").click();
   await changeLanguage(page, "es");
   assert.equal(await page.title(), "Colon.io — Prueba de juego en el estuario");

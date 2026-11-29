@@ -29,7 +29,7 @@ h2 { font: 700 clamp(1.65rem, 3.8vw, 2.45rem)/1.06 var(--serif); letter-spacing:
 .edition { padding-block-end: .15rem; color: var(--sand); text-align: end; }
 .edition .version, footer .disclaimer { color: var(--muted); }
 .masthead-tools { display: grid; justify-items: end; gap: .35rem; }
-.language-picker { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
+.language-picker:not([hidden]) { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
 .language-picker select {
   min-block-size: 2.25rem;
   padding: .25rem .45rem;
