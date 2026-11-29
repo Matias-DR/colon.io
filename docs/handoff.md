@@ -1,17 +1,18 @@
 # Current handoff
 
-**Player trial pending.** If the original Spanish solo match is still open, continue in that tab without reloading. Otherwise, use the [local Vite preview](http://127.0.0.1:4173/) or [launch it over HTTP](../README.md#play) if the server has stopped.
+**Retest the Riskon.io solo board.** Choose **Play solo** in the [separate local preview](http://127.0.0.1:64353/) or [launch a new HTTP preview](../README.md#play) if it has stopped. The [previous preview](http://127.0.0.1:4173/) was left unchanged; do not reload any match you want to keep.
 
 ## Player feedback
 
-No player feedback has been reported for this trial. The previous handoff recorded a fresh Spanish solo match before the first human move. This session could not confirm that the original tab was still open and did not open, reload, or play a match. Whether the player can deliver, change plans, and explain the result without help is still unverified.
+On the previous build, the player could deliver but found the interface more like an office board than a game. Having decisions in one place helped when changing plans. The result was not clear. No exact round, tide, or score was reported.
 
 ## Verified independently
 
-- Starting point: `feat/bilingual-static-build` at `3c35265`. The original preview returned HTTP 200 before and after the checks. No blocker was reproduced in these checks, so no game code changed.
-- `npm test`: 9/9. `npm run build`: passed with temporary output. [`npm run test:browser`](../scripts/browser-check.cjs): 8/8 against that output on a separate server and browser. Both modes completed 12 turns. The tests covered delivery and detour recovery, all three solo win reasons, and language changes without resetting play or exposing pending commitments.
-- The prior visible test exercised free delivery, toll quotes, detour recovery, and tide closures with help closed. Vanilla Vite, the [v0.1 rules](paper-rulebook-v0.1.md), two automatic rivals, and shared mode are unchanged. Bigger maps remain future work; a second market is out of scope for this milestone. Balance and the [production comparison](build-comparison.md) were not retested.
+- `da4d000`: the estuary fills the solo stage, public stats float above it, and actions remain in one dock. The final result centers the winner and reason over the board and marks the winning card.
+- In a separate 360×640 Spanish replay, the previous build put the reason and public scores below the first viewport. On the new build the winner and reason were within y=332–388 and the public scores were above them. The player's exact match was not replayed.
+- `npm test` 9/9, isolated Vite build, and [browser checks](../scripts/browser-check.cjs) 9/9 passed. Both modes completed 12 turns; switching language kept state and commitments private. All three solo win reasons passed. The existing Riskon.io naming change remains separate from the board commit.
+- No change to vanilla Vite, the [v0.1 rules](paper-rulebook-v0.1.md), the two automatic rivals, or shared mode. Larger maps and a second market are outside this change. Balance and the [production comparison](build-comparison.md) were not rerun.
 
 ## Next playtest
 
-Finish one solo match without opening help. For the first decision that needed an explanation, note the round, tide, and what the map showed. Also note whether the map made an alternative clear and whether the result explained who won and why. Reproduce any reported blocker in a separate match before changing the game.
+Finish one solo match without opening help. Check whether you can read the public scores and act from the board, then name the winner and the deciding reason without scrolling. If something still needs explanation, note the first moment and what the board showed.
