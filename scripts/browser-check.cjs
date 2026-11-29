@@ -86,19 +86,19 @@ test("opens the native picker by keyboard and click, and translates the interfac
   await page.keyboard.press("Escape");
   assert.equal(await pickerIsOpen(picker), false);
   assert.equal(await picker.inputValue(), "en");
-  await page.locator("summary").click();
+  await page.locator(".rules summary").click();
   await changeLanguage(page, "es");
   assert.equal(await page.title(), "Colon.io — Prueba de juego en el estuario");
   assert.equal(await page.getByRole("combobox", { name: "Idioma" }).count(), 1);
-  assert.equal(await text(page, "#command-title"), "Sorteo de puestos");
+  assert.equal(await text(page, "#command-title"), "Elige cómo jugar");
   assert.match(await text(page, "#map-title"), /Vado de Piedra/);
   assert.match(await text(page, ".chart-labels"), /MERCADO/);
   assert.match(await text(page, "caption"), /contratos/);
-  assert.equal(await text(page, "summary"), "Cómo jugar");
-  assert.equal(await page.locator("details").getAttribute("open"), "");
-  assert.equal(await page.getByRole("button", { name: "Sortear puestos y empezar" }).count(), 1);
+  assert.equal(await text(page, ".rules summary"), "Cómo jugar");
+  assert.equal(await page.locator(".rules").getAttribute("open"), "");
+  assert.equal(await page.getByRole("button", { name: "Jugar entre tres" }).count(), 1);
   await changeLanguage(page, "en");
-  assert.equal(await text(page, "summary"), "How to play");
+  assert.equal(await text(page, ".rules summary"), "How to play");
   assert.equal(await page.getByRole("combobox", { name: "Language" }).count(), 1);
 });
 
@@ -108,7 +108,7 @@ test("completes the 12-turn paper match across language switches without exposin
   const roll = (seat) => play("Roll tide for Seat " + seat);
   const status = () => text(page, "#update");
 
-  await play("Draw seats and start");
+  await play("Play with three people");
   const initialTotals = await totals(page);
   await play("Ask for Stone Ford");
   await changeLanguage(page, "es");
@@ -207,7 +207,84 @@ test("completes the 12-turn paper match across language switches without exposin
   assert.equal(await text(page, "#command-title"), "Gana el puesto A");
   assert.equal(await text(page, "#prompt"), "Mayor número de contratos completados.");
   await play("Preparar otra partida");
-  assert.equal(await text(page, "#command-title"), "Sorteo de puestos");
+  assert.equal(await text(page, "#command-title"), "Elige cómo jugar");
   assert.equal(await status(), "");
   assert.equal(await page.locator("html").getAttribute("lang"), "es");
+});
+
+test("plays all 12 solo turns from the map after showing the passage price", async (t) => {
+  const page = await openMatch(t, [3, 4, ...Array(11).fill(3)]);
+  const play = (name) => click(page, name);
+  const ford = page.locator('#map-routes [data-route="ford"]');
+  const road = page.locator('#map-routes [data-route="road"]');
+
+  await play("Play solo");
+  assert.equal(await text(page, "#turn"), "Round 1 of 4 · Seat C");
+  assert.match(await ford.innerText(), /Stone Ford\s+Open · Seat A/);
+  assert.equal(await ford.evaluate((element) => element === document.activeElement), true);
+  await page.keyboard.press("Enter");
+  assert.equal(await ford.getAttribute("aria-pressed"), "true");
+  assert.equal(await text(page, "#command-title"), "Stone Ford");
+  await play("Ask passage");
+  assert.match(await ford.innerText(), /1 coin/);
+  assert.equal(await text(page, "#turn"), "Round 1 of 4 · Seat C");
+  assert.deepEqual(await page.locator("#totals tr:first-child td").allTextContents(), ["0", "3", "3", "None"]);
+
+  await changeLanguage(page, "es");
+  assert.equal(await ford.getAttribute("aria-pressed"), "true");
+  assert.match(await ford.innerText(), /Vado de Piedra\s+.*1 moneda/);
+  await page.setViewportSize({ width: 320, height: 740 });
+  const pins = await page.locator(".map-route").evaluateAll((elements) => elements.map((element) => {
+    const { left, right, top, bottom, height } = element.getBoundingClientRect();
+    return { left, right, top, bottom, height };
+  }));
+  assert.ok(pins.every((pin, index) => pin.height >= 44 && pin.left >= 0 && pin.right <= 320 &&
+    (index === 0 || pins[index - 1].bottom < pin.top)), "Narrow Spanish map targets fit without overlapping");
+  assert.equal(await page.locator(".ledger").evaluate((element) =>
+    element.querySelector("table").getBoundingClientRect().right <= element.getBoundingClientRect().right), true);
+  await play("Pagar 1 moneda y entregar");
+  assert.match(await text(page, "#update"), /pagó 1 moneda/);
+  assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Puesto C");
+  assert.deepEqual(await page.locator("#totals tr:first-child td").allTextContents(), ["1", "2", "3", "Sin carga"]);
+
+  await road.click();
+  await play("Iniciar desvío");
+  assert.equal(await text(page, "#turn"), "Ronda 3 de 4 · Puesto C");
+  await road.click();
+  await play("Completar entrega");
+  assert.equal(await text(page, "#turn"), "Ronda 4 de 4 · Puesto C");
+  await play("Reclutar +2");
+
+  assert.equal(await text(page, "#turn"), "Resultado · 12 turnos");
+  assert.equal(await text(page, "#command-title"), "Gana el puesto A");
+  assert.deepEqual(await page.locator("#totals tr").evaluateAll((rows) =>
+    rows.map((row) => Array.from(row.cells).slice(1, 4).map((cell) => Number(cell.textContent)))),
+  [[2, 2, 5], [4, 4, 3], [4, 3, 3]]);
+  await play("Preparar otra partida");
+  assert.equal(await ford.isVisible(), false);
+  assert.equal(await page.getByRole("button", { name: "Jugar solo" }).count(), 1);
+});
+
+test("solo pauses for private defense and marks a tide-closed route on a narrow board", async (t) => {
+  const page = await openMatch(t, [1, 4, 3, 3, 3, 5, 3]);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await click(page, "Play solo");
+  assert.equal(await text(page, "#turn"), "Round 1 of 4 · Seat B");
+  await page.locator('#map-routes [data-route="ferry"]').click();
+  await click(page, "Deliver");
+  assert.equal(await text(page, "#command-title"), "Defend Harbor Ferry");
+  assert.doesNotMatch(await page.locator("body").ariaSnapshot(), /spent 3/);
+  assert.deepEqual(await page.locator("#totals tr:nth-child(3) td").allTextContents(), ["1", "3", "3", "None"]);
+
+  await changeLanguage(page, "es");
+  assert.equal(await text(page, "#command-title"), "Defender: Transbordador del Puerto");
+  assert.doesNotMatch(await page.locator("body").ariaSnapshot(), /gastó 3/);
+  await click(page, "Comprometer 1");
+  assert.match(await text(page, "#update"), /Puesto A gastó 3; Puesto B gastó 1/);
+  assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Puesto B");
+  const ford = page.locator('#map-routes [data-route="ford"]');
+  assert.match(await ford.innerText(), /Cerrado/);
+  await ford.click();
+  assert.match(await text(page, "#prompt"), /Cerrado · Marea alta/);
+  assert.deepEqual(await page.locator("#controls button").allTextContents(), ["Reclutar +2"]);
 });

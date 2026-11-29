@@ -1,18 +1,19 @@
 # Current handoff
 
-**Delivered:** Colon.io v0.1 runs in English and Spanish through the [local HTTP preview](../README.md#play). Language changes preserve the match and keep commitments private until reveal. The [paper rulebook](paper-rulebook-v0.1.md) and engine are unchanged.
+**Delivered:** Colon.io v0.1 can now be played [solo through the local HTTP preview](../README.md#play). Choose **Play solo**, then select a crossing on the map to see its status, cost, and actions. Two local rivals play automatically.
 
-## Language selector
+## What changed
 
-- Reproduced at `fa394ad` in headed Chromium on Windows. Opening `prototype/index.html` or `dist/index.html` via `file://` blocked the entry module (CORS) and left the selector disabled. The same built page opened its native list with a click and with Tab then Space under `npm run preview`.
-- Both HTML files now show bilingual launch instructions if the game has not started. The board and selector appear only after initialization. Play still requires HTTP; no browser security settings, dependencies, or Vite configuration changed.
+- Routes show tide closures, ownership, and quoted tolls on the map. The human's base is highlighted. **Rival moves** shows the last automated actions on demand.
+- Rivals follow simple local rules, not a difficulty or balance model. The driver uses the existing engine for all moves. It rolls the tide at the normal turn boundary and pauses when the human needs to defend, without exposing the rival's bid.
+- **Play with three people** keeps the shared-device game. Both modes switch between English and Spanish without a reset. The [paper rulebook](paper-rulebook-v0.1.md), engine, and Vite configuration are unchanged.
 
 ## Verified
 
-- `npm test`: 7 passed. `npm run build`: passed. `npm run test:browser`: 3 passed, both headless and with `COLON_HEADED=1`. The new assertions check `:open` after mouse and keyboard input rather than calling `selectOption()`. The direct-file test failed before the fix and passed after it.
-- Headed Chromium 147 on Vite preview confirmed both kinds of opening and EN/ES switches during a duel. Two different commitment pairs produced identical DOM and accessibility snapshots in each locale until reveal. The full browser replay ended after 12 turns: A won with 3 contracts; B and C each had 2.
-- Vite 8.4.0 without a framework was retained; the [prior production comparison](build-comparison.md) was not rerun. No remote exists and nothing was published. Automated Chromium checks did not cover real play, assistive technology, or other devices.
+- `npm test`: 9 passed. `npm run build`: passed. `npm run test:browser`: 5 passed in both headless and headed Chromium, including complete 12-turn matches in each mode, a toll paid from the map, a defense across a language switch, and non-overlapping Spanish route targets at 320 px.
+- Independent recheck: a second solo seed finished with the human in seat A; at 320 px, keyboard selection exposed the free delivery action. Shared-mode state, actions, notices and totals matched `eff6921` through setup, recruitment and a live language switch.
+- Direct `file://` launches still show bilingual startup instructions rather than an inactive game. The [prior production comparison](build-comparison.md) was not rerun. Nothing was published. Automation did not test usability with a person or with assistive technology.
 
 ## Next task
 
-Run one three-person match using only the [prototype and its instructions](../README.md#play). Record where someone needed help, whether a tide change or a rival forced a change of plan, and the final score. Use those observations to choose the next change.
+Play one solo match without opening the help. Note the first decision that is unclear, whether the tide or a rival changed the plan, and the final score. This is the next usability check; it does not require recruiting anyone else.

@@ -55,6 +55,7 @@ svg { display: block; width: 100%; height: auto; }
 .nodes { fill: var(--water); stroke: #a0bcb1; stroke-width: 2; }
 .letters { fill: var(--ink); font: 700 14px var(--mono); dominant-baseline: central; text-anchor: middle; }
 .chart-labels { fill: var(--ink); font: 700 15px var(--mono); text-anchor: middle; }
+.soundings { display: none; }
 figcaption { padding: .5rem .7rem; color: var(--muted); font-size: .9rem; }
 .route-list { list-style: none; margin: .7rem 0 0; padding: 0; }
 .route-list li { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem; padding-block: .38rem; }
@@ -98,8 +99,71 @@ summary { padding: .35rem 0; width: fit-content; }
 footer { border-block-start: 1px solid var(--line); padding-block: .85rem 1.3rem; }
 footer .disclaimer { text-transform: none; font: 400 .875rem/1.5 "Segoe UI", sans-serif; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.solo .tabletop { grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); }
+.solo .estuary-map { position: relative; border-color: #517e7b; }
+.solo .estuary-map svg { min-block-size: 17rem; }
+.solo .soundings { display: block; }
+.solo .human-base { stroke: var(--sand); stroke-width: 4; fill: #244541; }
+.solo .chart-labels :is([data-i18n="ford"], [data-i18n="ferry"], [data-i18n="road"]),
+.solo .route-list, .solo figcaption { display: none; }
+.solo .track.marked { stroke: var(--sand); stroke-width: 5; }
+.solo .command { border-block-start-color: var(--sand); background: linear-gradient(155deg, #1a343a, var(--panel) 60%); }
+.solo .ledger { padding-block: .85rem; }
+.solo .ledger h2 { font-size: 1.4rem; }
+
+.map-routes:not([hidden]) { position: absolute; inset: 0; pointer-events: none; }
+.map-route {
+  position: absolute;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  inline-size: max-content;
+  min-inline-size: 9rem;
+  max-inline-size: 64%;
+  padding: .36rem .75rem;
+  background: #10272b;
+  box-shadow: 0 3px 0 #08171b;
+  border-radius: .2rem;
+  text-align: center;
+}
+.map-route[data-route="ford"] { inset-block-start: 24%; }
+.map-route[data-route="ferry"] { inset-block-start: 50%; }
+.map-route[data-route="road"] { inset-block-start: 76%; }
+.map-route strong { display: block; font: 700 1.02rem/1.15 var(--serif); }
+.map-route-state { display: block; margin-block-start: .18rem; color: #b8ccc8; font: 600 .76rem/1.2 var(--mono); }
+.map-route-state::before {
+  content: "";
+  display: inline-block;
+  inline-size: .45rem;
+  block-size: .45rem;
+  margin-inline-end: .35rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  vertical-align: .08rem;
+}
+.map-route[data-state="ready"] { border-color: var(--mint); }
+.map-route[data-state="ready"] .map-route-state { color: var(--mint); }
+.map-route[data-state="ready"] .map-route-state::before { background: currentColor; }
+.map-route[data-state="closed"] { border-color: #a97c58; border-style: dashed; }
+.map-route[data-state="closed"] .map-route-state { color: var(--sand); }
+.map-route[data-state="closed"] .map-route-state::before { border-radius: 0; block-size: .2rem; }
+.map-route[aria-pressed="true"] { background: #2c4140; box-shadow: 0 0 0 2px var(--sand); z-index: 1; }
+.map-route:disabled { cursor: default; }
+.solo-activity { margin-block-start: .6rem; font-size: .9rem; color: var(--muted); }
+.solo-activity ul { margin: 0; padding-inline-start: 1rem; }
+.solo-activity li + li { margin-block-start: .3rem; }
+
 @media (max-width: 48rem) {
-  .tabletop { grid-template-columns: minmax(0, 1fr); }
+  .tabletop, .solo .tabletop { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 28rem) {
+  .solo .estuary-map svg { min-block-size: 18rem; }
+  .map-route { inset-inline-start: 48%; max-inline-size: 66%; padding-inline: .4rem; }
+  .map-route strong { font-size: .94rem; }
+  .solo .chart-labels [data-i18n="market"] { transform: translate(30px, 98px); }
+  .solo .chart-labels [data-i18n="junction"] { transform: translate(-48px, 7px); }
+  .solo .ledger thead th { font-size: .78rem; }
 }
 @media (max-width: 24rem) {
   .ledger { padding-inline: .55rem; }

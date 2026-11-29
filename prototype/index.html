@@ -37,18 +37,20 @@
           <div><p class="eyebrow" data-i18n="routesToMarket">Routes to market</p><h2 data-i18n="estuary">The Estuary</h2></div>
           <p id="tide" class="tide">Middle tide</p>
         </div>
-        <figure>
-          <svg viewBox="0 0 640 244" role="img" aria-labelledby="map-title">
+        <figure class="estuary-map">
+          <svg viewBox="0 0 640 244" preserveAspectRatio="none" role="img" aria-labelledby="map-title">
             <title id="map-title" data-i18n="mapTitle">Bases A, B and C meet at the Junction. The Stone Ford, Harbor Ferry and Ridge Road each link the Junction to the Market.</title>
+            <defs><pattern id="soundings" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".7" fill="#477a80"/></pattern></defs>
             <rect class="water" width="640" height="244"/>
+            <rect class="soundings" width="640" height="244" fill="url(#soundings)"/>
             <path class="land" d="M0 0H177Q202 36 170 68T177 148Q210 203 186 244H0Z M640 0H475Q446 31 471 82T457 168Q434 213 474 244H640Z"/>
             <path class="contour" d="M180 0Q218 38 186 74T192 150Q226 205 198 244 M457 0Q431 34 454 87T438 173Q411 213 454 244"/>
             <path class="contour" d="M202 0Q235 43 207 88T210 153Q234 203 218 244 M437 0Q411 34 433 89T416 175Q392 221 433 244"/>
             <path class="feeder" d="M65 50L153 122 65 194M65 122H153"/>
             <path id="track-ford" class="track" d="M153 122L205 58H429L491 122"/>
             <path id="track-ferry" class="track" d="M153 122H491"/>
-            <path class="track road" d="M153 122L205 186H429L491 122"/>
-            <g class="nodes"><circle cx="65" cy="50" r="13"/><circle cx="65" cy="122" r="13"/><circle cx="65" cy="194" r="13"/><circle cx="153" cy="122" r="7"/><circle cx="491" cy="122" r="7"/></g>
+            <path id="track-road" class="track road" d="M153 122L205 186H429L491 122"/>
+            <g class="nodes"><circle id="base-A" cx="65" cy="50" r="13"/><circle id="base-B" cx="65" cy="122" r="13"/><circle id="base-C" cx="65" cy="194" r="13"/><circle cx="153" cy="122" r="7"/><circle cx="491" cy="122" r="7"/></g>
             <g class="letters"><text x="65" y="50">A</text><text x="65" y="122">B</text><text x="65" y="194">C</text></g>
             <g class="chart-labels">
               <text x="317" y="47" data-i18n="ford">STONE FORD</text>
@@ -58,6 +60,17 @@
               <text x="549" y="127" data-i18n="market">MARKET</text>
             </g>
           </svg>
+          <div id="map-routes" class="map-routes" hidden>
+            <button type="button" class="map-route" data-route="ford" aria-pressed="false" aria-controls="controls">
+              <strong data-i18n="ford">Stone Ford</strong><span class="map-route-state"></span>
+            </button>
+            <button type="button" class="map-route" data-route="ferry" aria-pressed="false" aria-controls="controls">
+              <strong data-i18n="ferry">Harbor Ferry</strong><span class="map-route-state"></span>
+            </button>
+            <button type="button" class="map-route" data-route="road" aria-pressed="false" aria-controls="controls">
+              <strong data-i18n="road">Ridge Road</strong><span class="map-route-state"></span>
+            </button>
+          </div>
           <figcaption data-i18n="mapCaption">Every base reaches the Junction. Open lanes lead to the same Market.</figcaption>
         </figure>
         <ul id="routes" class="route-list" role="list"></ul>
@@ -65,10 +78,14 @@
 
       <section class="command panel">
         <p id="turn" class="eyebrow">Before the first turn</p>
-        <h2 id="command-title" tabindex="-1">Draw your seats</h2>
-        <p id="prompt">Share one device with three players.</p>
+        <h2 id="command-title" tabindex="-1">Choose how to play</h2>
+        <p id="prompt">Play on your own or share this screen.</p>
         <div id="controls" class="controls"></div>
         <p id="update" class="update" role="status"></p>
+        <details class="solo-activity" id="solo-activity" hidden>
+          <summary data-i18n="soloMoves">Rival moves</summary>
+          <ul id="solo-moves"></ul>
+        </details>
       </section>
     </div>
 

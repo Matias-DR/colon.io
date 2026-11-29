@@ -1,6 +1,6 @@
 # Riskon.io workspace
 
-Colon.io is the working title of the game. The local v0.1 prototype implements the [paper rulebook](docs/paper-rulebook-v0.1.md): three players share one device and play four rounds. The rules are still playtest hypotheses.
+Colon.io is the working title of the game. The local v0.1 prototype implements the [paper rulebook](docs/paper-rulebook-v0.1.md): three seats play four rounds. The rules are still playtest hypotheses.
 
 ## Play
 
@@ -14,8 +14,9 @@ npm run preview
 
 Open the loopback URL printed by the preview. The build is static (`dist/`) and needs HTTP. If you open the HTML file directly, you get launch instructions instead of the game. No account or game server is required.
 
-1. Choose who is Player 1, 2, and 3. Select **Draw seats and start** and follow the turn prompts.
-2. For a contest, hand over the device and look away until the screen asks everyone to look. The prototype conceals choices in the interface; it is not an anti-cheat system.
+**Play solo:** Pick a route on the map to see its status, price, and available actions. Two local rivals take their turns automatically. If a rival contests your crossing, choose how much strength to defend with; neither side's commitment appears until the contest resolves.
+
+**Play with three people:** Choose who is Player 1, 2, and 3 before starting the match. Follow the turn prompts. For a contest, hand over the device and look away until the screen asks everyone to look. The prototype conceals choices in the interface; it is not an anti-cheat system.
 
 Use **Language / Idioma** to switch the whole board between English and Spanish. That does not reset the match or reveal either player's commitment.
 
@@ -30,7 +31,7 @@ npm run build
 npm run test:browser
 ```
 
-The first command checks the rules engine and local opponent driver without starting a browser. The browser check verifies the direct-file instructions, clicks and presses keys to open the actual language list over loopback HTTP, and replays all 12 turns with language changes during a private contest. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`). This does not replace a three-person playtest.
+The first command checks the rules engine and local opponent driver without starting a browser. The browser checks cover direct-file instructions, language-list opening, 12-turn replays in both modes, and map actions and private defense in solo mode. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`). Automation does not establish whether a player can learn the game without help.
 
 See the [production comparison](docs/build-comparison.md) for the measurements and why this project uses Vite without a framework.
 

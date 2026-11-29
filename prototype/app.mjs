@@ -1,5 +1,6 @@
 import { createGame, order } from "./game.mjs";
 import { translator } from "./i18n.mjs";
+import { createSoloMatch } from "./solo.mjs";
 
 (() => {
   "use strict";
@@ -7,11 +8,18 @@ import { translator } from "./i18n.mjs";
   const byId = (id) => document.getElementById(id);
   const offers = [0, 1, 2, "refuse"];
   const winReasons = { contracts: "winContracts", coins: "winCoins", seat: "winSeat" };
+  const map = byId("map-routes");
+  const routePins = [...map.querySelectorAll("button")];
+  const rivalActivity = byId("solo-activity");
   let t = translator("en");
   let game = createGame();
   let seats = [];
   let screen = { type: "setup" };
   let notice = null;
+  let solo = null;
+  let selectedRoute = null;
+  let choosingAttack = false;
+  let rivalMoves = [];
 
   const playerName = (seat) => t("seat", { seat });
   const coinLabel = (count) => t(count === 1 ? "coin" : "coins", { count });
@@ -44,6 +52,31 @@ import { translator } from "./i18n.mjs";
     notice = { type: "seatsDrawn", player: seats.indexOf("C") + 1 };
   }
 
+  function startSolo() {
+    drawSeats();
+    solo = createSoloMatch(game, seats[0]);
+    byId("base-" + solo.human).classList.add("human-base");
+    finishSolo(null);
+  }
+
+  function finishSolo(receipt) {
+    notice = receipt;
+    selectedRoute = null;
+    choosingAttack = false;
+    rivalMoves = solo.advance();
+  }
+
+  function resetMatch() {
+    if (solo) byId("base-" + solo.human).classList.remove("human-base");
+    game = createGame();
+    seats = [];
+    screen = { type: "setup" };
+    notice = null;
+    solo = null;
+    rivalMoves = [];
+    rivalActivity.open = false;
+  }
+
   function pass(seat, next) {
     screen = { type: "pass", seat, next };
   }
@@ -53,10 +86,10 @@ import { translator } from "./i18n.mjs";
     screen = null;
   }
 
-  function localNotice() {
-    if (!notice) return "";
-    const { type, route, toll, offer, tide } = notice;
-    const values = { ...notice, route: route && t(route) };
+  function localNotice(receipt = notice) {
+    if (!receipt) return "";
+    const { type, route, toll, offer, tide } = receipt;
+    const values = { ...receipt, route: route && t(route) };
     if (type === "delivery" && toll) return t("paidDelivery", { ...values, coins: coinLabel(toll) });
     if (type === "quote") {
       if (offer === "refuse") return t("quoteRefused", values);
@@ -92,7 +125,8 @@ import { translator } from "./i18n.mjs";
     const ledger = order.map((seat) => {
       const data = state.players[seat];
       const row = node("tr", "", seats.length && state.active === seat ? "current" : "");
-      const label = playerName(seat) + (seats.length ? " · P" + (seats.indexOf(seat) + 1) : "");
+      const label = solo ? t(seat === solo.human ? "soloYou" : "soloRival", { seat })
+        : playerName(seat) + (seats.length ? " · P" + (seats.indexOf(seat) + 1) : "");
       const header = node("th", label);
       header.scope = "row";
       row.append(header, ...[data.contracts, data.coins, data.strength, t(data.detour ? "inTransit" : "noDetour")]
@@ -115,6 +149,80 @@ import { translator } from "./i18n.mjs";
     if (focus) heading.focus();
   }
 
+  function mapStatus(route) {
+    const owner = route.owner === solo.human ? t("soloOwned") : playerName(route.owner);
+    if (!route.open) return t("mapClosed", { owner });
+    if (route.owner === solo.human || route.offer === 0) return t("mapFree", { owner });
+    if (route.offer === "refuse") return t("mapRefused", { owner });
+    if (route.offer === null) return t("mapOpen", { owner });
+    return t("mapToll", { owner, coins: coinLabel(route.offer) });
+  }
+
+  function renderSolo(state, focus) {
+    const defense = solo.pendingDefense();
+    const key = defense?.route ?? selectedRoute;
+    const player = state.players[solo.human];
+    const locked = Boolean(defense || state.winner);
+    const route = state.crossings.find((crossing) => crossing.key === key);
+    for (const pin of routePins) {
+      const id = pin.dataset.route;
+      const crossing = state.crossings.find((entry) => entry.key === id);
+      pin.querySelector(".map-route-state").textContent = crossing ? mapStatus(crossing)
+        : t(player.detour ? "soloCargoReady" : "mapRoad");
+      pin.dataset.state = crossing && !crossing.open ? "closed"
+        : !locked && (crossing?.canDeliver || (id === "road" && player.detour)) ? "ready" : "open";
+      pin.disabled = locked;
+      pin.setAttribute("aria-pressed", String(id === key));
+      byId("track-" + id).classList.toggle("marked", id === key);
+    }
+    byId("solo-moves").replaceChildren(...rivalMoves.map((move) => node("li", localNotice(move))));
+
+    if (state.winner) {
+      display(t(state.winner.seat === solo.human ? "soloWin" : "wins", { seat: state.winner.seat }),
+        t(winReasons[state.winner.reason]), [button(t("newMatch"), resetMatch, true)], focus);
+      return;
+    }
+
+    if (defense || choosingAttack) {
+      const min = defense ? 0 : 1;
+      const choices = Array.from({ length: player.strength - min + 1 }, (_, index) => {
+        const amount = min + index;
+        const choice = button(String(amount), () => finishSolo(defense ? solo.defend(amount) : solo.contest(key, amount)));
+        choice.setAttribute("aria-label", t("commit", { amount }));
+        return choice;
+      });
+      if (!defense) choices.push(button(t("soloBack"), () => { choosingAttack = false; }));
+      display(t(defense ? "soloDefend" : "contestRoute", { route: t(key) }), t("soloChooseStrength"), choices, focus, true);
+      return;
+    }
+
+    const actions = [];
+    let hint = t("soloSelectRoute");
+    if (key === "road") {
+      hint = t(player.detour ? "soloCargoReady" : "roadStatus");
+      actions.push(button(t(player.detour ? "soloFinish" : "soloDetour"), () => finishSolo(solo.deliver(key)), true));
+    } else if (route) {
+      hint = !route.open ? t("soloTideClosed", { tide: tideLabel(state.tide) })
+        : player.detour ? t("soloFinishFirst")
+        : typeof route.offer === "number" && !route.canDeliver ? t("soloNeedCoins", { coins: coinLabel(route.offer) })
+        : mapStatus(route);
+      if (route.canDeliver) actions.push(button(route.offer > 0 ? t("soloPay", { coins: coinLabel(route.offer) }) : t("soloDeliver"),
+        () => finishSolo(solo.deliver(key)), true));
+      if (route.canAsk && !player.detour) actions.push(button(t("soloAsk"), () => { notice = solo.ask(key); }, true));
+      if (route.canContest) actions.push(button(t("soloContest"), () => { choosingAttack = true; }));
+    }
+    actions.push(button(t("soloRecruit"), () => finishSolo(solo.recruit())));
+    display(key ? t(key) : t("soloYourTurn"), hint, actions, false);
+    if (focus && !key) routePins[0].focus();
+    else if (focus) (actions.length > 1 ? actions[0] : byId("command-title")).focus();
+  }
+
+  for (const pin of routePins) pin.addEventListener("click", () => {
+    selectedRoute = selectedRoute === pin.dataset.route && !choosingAttack ? null : pin.dataset.route;
+    choosingAttack = false;
+    render(true);
+  });
+
   function render(focus = false) {
     const state = game.view();
     renderBoard(state);
@@ -122,8 +230,13 @@ import { translator } from "./i18n.mjs";
       ? t("finalTurns", { turns: state.completedTurns })
       : t("roundTurn", { round: state.round, rounds: state.rounds, seat: state.active });
 
-    if (screen?.type === "setup") {
-      display(t("setupTitle"), t("setupHint"), [button(t("drawSeats"), drawSeats, true)], focus);
+    byId("match").classList.toggle("solo", Boolean(solo));
+    map.hidden = !solo;
+    rivalActivity.hidden = !solo || rivalMoves.length === 0;
+    if (solo) {
+      renderSolo(state, focus);
+    } else if (screen?.type === "setup") {
+      display(t("setupTitle"), t("setupHint"), [button(t("soloStart"), startSolo, true), button(t("drawSeats"), drawSeats)], focus);
     } else if (screen?.type === "pass") {
       const { seat, next } = screen;
       display(t("passTo", { seat }), t("passHint"),
@@ -160,7 +273,7 @@ import { translator } from "./i18n.mjs";
         [button(t("reveal"), () => announce(game.contest(route.key, attack, defense)), true)], focus);
     } else if (state.winner) {
       display(t("wins", { seat: state.winner.seat }), t(winReasons[state.winner.reason]),
-        [button(t("newMatch"), () => { game = createGame(); seats = []; screen = { type: "setup" }; notice = null; })], focus);
+        [button(t("newMatch"), resetMatch)], focus);
     } else if (state.phase === "roll") {
       const { active: seat } = state;
       display(t("passTo", { seat }), t("rollHint"),
