@@ -265,6 +265,30 @@ test("plays all 12 solo turns from the map after showing the passage price", asy
   assert.equal(await page.getByRole("button", { name: "Jugar solo" }).count(), 1);
 });
 
+test("solo focuses the delivery-ready route after starting a detour", async (t) => {
+  const page = await openMatch(t, [3, 4, 5, 3, 3, 3, 3, 3]);
+  const road = page.locator('#map-routes [data-route="road"]');
+  const ford = page.locator('#map-routes [data-route="ford"]');
+
+  await changeLanguage(page, "es");
+  await click(page, "Jugar solo");
+  await road.click();
+  await click(page, "Iniciar desvío");
+
+  assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Puesto C");
+  assert.match(await ford.innerText(), /Cerrado/);
+  assert.match(await road.innerText(), /Carga lista para entregar/);
+  assert.equal(await page.locator("#map-routes button:focus").getAttribute("data-route"), "road");
+  await page.keyboard.press("Enter");
+  const finish = page.getByRole("button", { name: "Completar entrega", exact: true });
+  assert.equal(await finish.evaluate((element) => element === document.activeElement), true);
+  await page.keyboard.press("Enter");
+
+  assert.match(await text(page, "#update"), /completó un contrato por Camino de la Cresta/);
+  assert.deepEqual(await page.locator("#totals tr:first-child td").allTextContents(), ["1", "3", "3", "Sin carga"]);
+  assert.equal(await page.locator(".rules").getAttribute("open"), null);
+});
+
 test("solo pauses for private defense and marks a tide-closed route on a narrow board", async (t) => {
   const page = await openMatch(t, [1, 4, 3, 3, 3, 5, 3]);
   await page.setViewportSize({ width: 360, height: 780 });

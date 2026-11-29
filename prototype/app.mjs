@@ -213,8 +213,10 @@ import { createSoloMatch } from "./solo.mjs";
     }
     actions.push(button(t("soloRecruit"), () => finishSolo(solo.recruit())));
     display(key ? t(key) : t("soloYourTurn"), hint, actions, false);
-    if (focus && !key) routePins[0].focus();
-    else if (focus) (actions.length > 1 ? actions[0] : byId("command-title")).focus();
+    if (focus && !key) {
+      const readyRoute = routePins.find((pin) => pin.dataset.state === "ready");
+      (readyRoute ?? routePins[0]).focus();
+    } else if (focus) (actions.length > 1 ? actions[0] : byId("command-title")).focus();
   }
 
   for (const pin of routePins) pin.addEventListener("click", () => {
