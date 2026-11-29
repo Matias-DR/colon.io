@@ -1,18 +1,18 @@
 # Current handoff
 
-**Ready for a player test:** A fresh Spanish solo match is open at the [local Vite preview](http://127.0.0.1:4173/), before the first human move. If the server has stopped, see [how to launch the HTTP preview](../README.md#play).
+**Ready for a full player test:** A fresh Spanish solo match is open at the [local Vite preview](http://127.0.0.1:4173/), before the first human move. If the server has stopped, see [how to launch the HTTP preview](../README.md#play).
 
 ## What changed
 
-- Starting a Ridge Road detour could return focus to the tide-closed Stone Ford on the next turn. The [solo map](../prototype/app.mjs) now focuses a route already ready to deliver, or keeps the original first route when none is ready. Focus alone does not select a route or spend a turn.
-- No game text or rules changed. Colon.io still uses vanilla Vite and the [v0.1 rules](paper-rulebook-v0.1.md), with two automatic rivals in solo and the original shared-device mode. Larger maps remain a future direction; a second market is only a hypothesis.
+- The [solo map](../prototype/app.mjs) distinguishes a free crossing, a passage request, a toll, and a pending detour before selection. Keyboard focus returns to a delivery-ready route, or an open route when none is ready, without taking an action.
+- The solo result shows the deciding contract or coin count in the existing outcome line. Full ties still use seat order C → A → B. Vanilla Vite, the [v0.1 rules](paper-rulebook-v0.1.md), two automatic rivals, and shared mode are unchanged. Bigger maps are a future direction; a second market remains a hypothesis.
 
 ## Verified
 
-- Visible HTTP preview, without opening help: a free Stone Ford delivery scored one contract; requesting passage at Harbor Ferry showed a 1-coin toll before payment. After the focus fix, a new detour match returned focus to Ridge Road and two Enter presses selected it and completed the first delivery.
-- `npm test`: 9 passed. `npm run build`: passed, and the preview served the rebuilt files. `npm run test:browser`: 6 passed, including both 12-turn matches and language switches that preserved state and kept commitments private. The [new regression test](../scripts/browser-check.cjs) expected Ridge Road, found Stone Ford before the fix, and passed afterwards.
-- The [production comparison](build-comparison.md) was not rerun. Nothing was published. The remaining usability check is the player's own first delivery.
+- Visible HTTP preview, help closed: delivered for free, inspected a quote before paying, finished a pending detour, and completed 12-turn solo matches through tide closure, tolls, and changes in crossing ownership.
+- `npm test`: 9/9. `npm run build`: passed and served over HTTP. [Browser checks](../scripts/browser-check.cjs): 8/8, including 12 turns in both modes, all three solo result reasons, and locale changes without disclosing pending commitments or resetting play. The closed-route focus and missing deciding counts failed before the fixes and passed after.
+- The player's usability trial and balance are unverified. The [production comparison](build-comparison.md) was not rerun. Nothing was published.
 
-## Next task
+## Next milestone
 
-Make the first delivery in solo without opening help. Report only the first decision that needed an explanation, or that none did.
+Play one full solo match without opening help. Record the first decision that needed an explanation, whether the map suggested another action when a plan changed, and what decided the result. Reproduce any reported blocker before changing the game; if no player feedback is available, keep the trial pending.
