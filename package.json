@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test prototype/game.test.cjs",
+    "test": "node --test prototype/game.test.cjs prototype/solo.test.cjs",
     "test:browser": "node --test scripts/browser-check.cjs",
     "measure:cold": "node scripts/measure-cold.cjs"
   },

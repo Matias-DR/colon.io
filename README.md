@@ -30,7 +30,7 @@ npm run build
 npm run test:browser
 ```
 
-The first command runs the seven rules tests without starting a browser. The browser check verifies the direct-file instructions, clicks and presses keys to open the actual language list over loopback HTTP, and replays all 12 turns with language changes during a private contest. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`). This does not replace a three-person playtest.
+The first command checks the rules engine and local opponent driver without starting a browser. The browser check verifies the direct-file instructions, clicks and presses keys to open the actual language list over loopback HTTP, and replays all 12 turns with language changes during a private contest. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`). This does not replace a three-person playtest.
 
 See the [production comparison](docs/build-comparison.md) for the measurements and why this project uses Vite without a framework.
 
