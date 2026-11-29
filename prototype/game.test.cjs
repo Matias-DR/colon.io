@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { createGame } = require("./game.js");
+const { createGame } = require("./game.mjs");
 
 const gameWithRolls = (...dice) => createGame({ rollDie: () => dice.shift() ?? 3 });
 const crossing = (game, key) => game.view().crossings.find((route) => route.key === key);

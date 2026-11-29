@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { resolve } = require("node:path");
 const { test, before, after } = require("node:test");
-const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright-core");
+const { chromium } = require("playwright-core");
 const { serveStatic } = require("./serve-static.cjs");
 
 let server;

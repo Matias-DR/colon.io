@@ -4,9 +4,18 @@ Colon.io is the working title of the game. The local v0.1 prototype implements t
 
 ## Play
 
-1. Open [`prototype/index.html`](prototype/index.html) in a desktop browser. There is no build step, package install, or account.
-2. Choose who is Player 1, 2, and 3. Select **Draw seats and start** and follow the turn prompts.
-3. For a contest, hand over the device and look away until the screen asks everyone to look. The prototype conceals choices in the interface; it is not an anti-cheat system.
+Use Node 24 (`24.13.1` or later in that release line) and npm. From this folder:
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm run preview
+```
+
+Open the loopback URL printed by the preview. The build is static (`dist/`) and needs HTTP, not a `file:` URL. No account or game server is required.
+
+1. Choose who is Player 1, 2, and 3. Select **Draw seats and start** and follow the turn prompts.
+2. For a contest, hand over the device and look away until the screen asks everyone to look. The prototype conceals choices in the interface; it is not an anti-cheat system.
 
 Use **Language / Idioma** to switch the whole board between English and Spanish. That does not reset the match or reveal either player's commitment.
 
@@ -14,7 +23,16 @@ The match is held in memory and resets if the page reloads. It ends after 12 tur
 
 ## Verify
 
-From this folder, run `node --test prototype/game.test.cjs`. The rules tests include a deterministic replay of the paper match. The browser flow has been tested over local HTTP; the in-app browser does not open `file:` URLs directly.
+```sh
+npm test
+npx --no-install playwright-core install chromium
+npm run build
+npm run test:browser
+```
+
+The first command runs the seven rules tests without starting a browser. The browser check serves `dist/` itself on a free loopback port and replays all 12 turns, including language changes during a private contest. It does not test three-person play.
+
+See the [production comparison](docs/build-comparison.md) for the measurements and why this project uses Vite without a framework.
 
 ## Continue in a new chat
 

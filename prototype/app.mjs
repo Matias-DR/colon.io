@@ -1,8 +1,9 @@
+import { createGame, order } from "./game.mjs";
+import { translator } from "./i18n.mjs";
+
 (() => {
   "use strict";
 
-  const { createGame, order } = globalThis.ColonGame;
-  const { translator } = globalThis.ColonI18n;
   const byId = (id) => document.getElementById(id);
   const offers = [0, 1, 2, "refuse"];
   const winReasons = { contracts: "winContracts", coins: "winCoins", seat: "winSeat" };
