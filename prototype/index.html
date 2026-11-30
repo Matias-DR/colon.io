@@ -68,24 +68,29 @@
               <path fill="none" stroke="#e0c59a" stroke-width="1.4" opacity=".7" d="M492 110v24m-5-17h14m-14 10h14M556 108v26m7-20v14m7-25v37"/>
               <path fill="#f1d9a3" opacity=".6" d="m582 202 4 10 10 4-10 4-4 10-4-10-10-4 10-4Zm-1 11-1 4 3 2 2-4Z"/>
             </g>
-            <path class="feeder" d="M65 50L153 122 65 194M65 122H153"/>
-            <path id="track-ford" class="track" d="M153 122L205 58H429L491 122"/>
-            <path id="track-ferry" class="track" d="M153 122H491"/>
-            <path id="track-road" class="track road" d="M153 122L205 186H429L491 122"/>
-            <g class="nodes"><circle id="base-A" cx="65" cy="50" r="13"/><circle id="base-B" cx="65" cy="122" r="13"/><circle id="base-C" cx="65" cy="194" r="13"/><circle cx="153" cy="122" r="7"/><circle cx="491" cy="122" r="7"/></g>
-            <g class="letters"><text x="65" y="50">A</text><text x="65" y="122">B</text><text x="65" y="194">C</text></g>
-            <g class="chart-labels">
-              <text x="317" y="47" data-i18n="ford">STONE FORD</text>
-              <text x="317" y="111" data-i18n="ferry">HARBOR FERRY</text>
-              <text x="317" y="175" data-i18n="road">RIDGE ROAD</text>
-              <text x="153" y="222" data-i18n="junction">JUNCTION</text>
-              <text x="549" y="127" data-i18n="market">MARKET</text>
+            <g class="chart-network">
+              <path class="feeder" d="M65 50L153 122 65 194M65 122H153"/>
+              <path id="track-ford" class="track" d="M153 122L205 58H429L491 122"/>
+              <path id="track-ferry" class="track" d="M153 122H491"/>
+              <path id="track-road" class="track road" d="M153 122L205 186H429L491 122"/>
+              <g class="nodes"><circle id="base-A" cx="65" cy="50" r="13"/><circle id="base-B" cx="65" cy="122" r="13"/><circle id="base-C" cx="65" cy="194" r="13"/><circle cx="153" cy="122" r="7"/><circle cx="491" cy="122" r="7"/></g>
+              <g class="letters"><text x="65" y="50">A</text><text x="65" y="122">B</text><text x="65" y="194">C</text></g>
+              <g class="chart-labels">
+                <text x="317" y="47" data-i18n="ford">STONE FORD</text>
+                <text x="317" y="111" data-i18n="ferry">HARBOR FERRY</text>
+                <text x="317" y="175" data-i18n="road">RIDGE ROAD</text>
+                <text x="153" y="222" data-i18n="junction">JUNCTION</text>
+                <text x="549" y="127" data-i18n="market">MARKET</text>
+              </g>
             </g>
           </svg>
-          <div class="solo-sites" aria-hidden="true">
+          <div class="chart-sites" aria-hidden="true">
             <span class="site-a">A</span><span class="site-b">B</span><span class="site-c">C</span>
             <span class="site-junction" data-i18n="junction">Junction</span>
             <span class="site-market" data-i18n="market">Market</span>
+            <span class="preview-route" data-i18n="ford">Stone Ford</span>
+            <span class="preview-route" data-i18n="ferry">Harbor Ferry</span>
+            <span class="preview-route" data-i18n="road">Ridge Road</span>
           </div>
           <div id="map-routes" class="map-routes" hidden>
             <button type="button" class="map-route" data-route="ford" aria-pressed="false" aria-controls="controls">

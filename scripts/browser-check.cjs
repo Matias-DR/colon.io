@@ -20,8 +20,8 @@ after(async () => {
   }
 });
 
-async function openMatch(t, draws) {
-  const page = await browser.newPage();
+async function openMatch(t, draws, viewport) {
+  const page = await browser.newPage({ viewport });
   page.setDefaultTimeout(3500);
   t.after(() => page.close());
   const errors = [];
@@ -406,3 +406,26 @@ test("solo keeps a viewport-wide board, public player cards and one action dock"
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   }
 });
+
+for (const viewport of [{ width: 1334, height: 595 }, { width: 360, height: 640 }]) {
+  test(`opens on the full estuary at ${viewport.width}×${viewport.height} before choosing a mode`, async (t) => {
+    const page = await openMatch(t, undefined, viewport);
+    const map = page.locator(".estuary-map svg");
+    for (const surface of [map, map.locator(".water")]) {
+      const box = await surface.boundingBox();
+      assert.ok(box && Math.abs(box.x) < 1 && Math.abs(box.y) < 1 &&
+        box.width >= viewport.width - 1 && box.height >= viewport.height - 1,
+      `Actual map surface does not fill the viewport: ${JSON.stringify(box)}`);
+    }
+
+    const chooser = page.locator(".command");
+    const box = await chooser.boundingBox();
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width &&
+      box.y + box.height <= viewport.height, "The chooser floats inside the map viewport");
+    assert.equal(await page.getByRole("button", { name: "Play solo", exact: true }).isVisible(), true);
+    assert.equal(await page.getByRole("button", { name: "Play with three people", exact: true }).isVisible(), true);
+    assert.equal(await page.locator("#map-routes").isVisible(), false);
+    assert.equal(await page.evaluate(() => window.scrollY), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+  });
+}

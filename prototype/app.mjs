@@ -271,7 +271,11 @@ import { createSoloMatch } from "./solo.mjs";
       ? t("finalTurns", { turns: state.completedTurns })
       : t("roundTurn", { round: state.round, rounds: state.rounds, seat: state.active });
 
-    byId("match").classList.toggle("solo", Boolean(solo));
+    const match = byId("match");
+    const choosingMode = screen?.type === "setup";
+    match.classList.toggle("solo", Boolean(solo));
+    match.classList.toggle("board", Boolean(solo) || choosingMode);
+    match.classList.toggle("is-setup", choosingMode);
     map.hidden = !solo;
     rivalActivity.hidden = !solo || rivalMoves.length === 0;
     if (solo) {
