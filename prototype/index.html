@@ -30,12 +30,12 @@
     <p>Opening this HTML file directly does not start the game. Enable JavaScript, run <code>npm run build</code> and <code>npm run preview</code> from the project folder, then open the local HTTP URL printed in the terminal.</p>
     <p lang="es">Abrir este archivo HTML directamente no inicia la partida. Activa JavaScript, ejecuta <code>npm run build</code> y <code>npm run preview</code> desde la carpeta del proyecto y abre la URL HTTP local que aparece en la terminal.</p>
   </main>
-  <main class="shell" id="match" hidden>
+  <main class="shell board" id="match" hidden>
     <div class="tabletop">
-      <ul id="solo-hud" class="crew" role="list"></ul>
-      <section class="chart panel">
+      <ul id="crew" class="crew" role="list" hidden></ul>
+      <section class="chart">
         <div class="chart-head">
-          <div><p class="eyebrow" data-i18n="routesToMarket">Routes to market</p><h2 data-i18n="estuary">The Estuary</h2></div>
+          <h2 data-i18n="estuary">The Estuary</h2>
           <p id="tide" class="tide">Middle tide</p>
         </div>
         <figure class="estuary-map">
@@ -74,14 +74,6 @@
               <path id="track-ferry" class="track" d="M153 122H491"/>
               <path id="track-road" class="track road" d="M153 122L205 186H429L491 122"/>
               <g class="nodes"><circle id="base-A" cx="65" cy="50" r="13"/><circle id="base-B" cx="65" cy="122" r="13"/><circle id="base-C" cx="65" cy="194" r="13"/><circle cx="153" cy="122" r="7"/><circle cx="491" cy="122" r="7"/></g>
-              <g class="letters"><text x="65" y="50">A</text><text x="65" y="122">B</text><text x="65" y="194">C</text></g>
-              <g class="chart-labels">
-                <text x="317" y="47" data-i18n="ford">STONE FORD</text>
-                <text x="317" y="111" data-i18n="ferry">HARBOR FERRY</text>
-                <text x="317" y="175" data-i18n="road">RIDGE ROAD</text>
-                <text x="153" y="222" data-i18n="junction">JUNCTION</text>
-                <text x="549" y="127" data-i18n="market">MARKET</text>
-              </g>
             </g>
           </svg>
           <div class="chart-sites" aria-hidden="true">
@@ -103,12 +95,10 @@
               <strong data-i18n="road">Ridge Road</strong><span class="map-route-state"></span>
             </button>
           </div>
-          <figcaption data-i18n="mapCaption">Every base reaches the Junction. Open lanes lead to the same Market.</figcaption>
         </figure>
-        <ul id="routes" class="route-list" role="list"></ul>
       </section>
 
-      <section class="command panel">
+      <section class="command" aria-labelledby="command-title">
         <p id="turn" class="eyebrow">Before the first turn</p>
         <h2 id="command-title" tabindex="-1">Choose how to play</h2>
         <p id="prompt">Play on your own or share this screen.</p>
@@ -120,21 +110,6 @@
         </details>
       </section>
     </div>
-
-    <section class="ledger panel">
-      <h2 data-i18n="ledger">Contract ledger</h2>
-      <table>
-        <caption class="visually-hidden" data-i18n="ledgerCaption">Public totals by seat. Most contracts wins after four rounds, then most coins, then seat order C, A, B.</caption>
-        <thead><tr>
-          <th scope="col" data-i18n="seatHeading">Seat</th>
-          <th scope="col" data-i18n="contractHeading">Contracts</th>
-          <th scope="col" data-i18n="coinHeading">Coins</th>
-          <th scope="col" data-i18n="strengthHeading">Strength</th>
-          <th scope="col" data-i18n="detourHeading">Detour</th>
-        </tr></thead>
-        <tbody id="totals"></tbody>
-      </table>
-    </section>
 
     <details class="rules">
       <summary data-i18n="rules">How to play</summary>

@@ -9,9 +9,9 @@
 - Conflict must have a cost. Capturing a crossing may leave the winner weaker elsewhere; losing a crossing should hurt without removing a player's ability to act or recover.
 - Delivery contracts are the starting objective for the paper draft. No scoring system, win threshold, or claim of balance has been validated.
 
-## Solo presentation
+## Board-first presentation
 
-The estuary is the play surface, not one card in a dashboard. Show the player's public totals separately from the rivals' and keep all available actions together after route selection. At match end, show the winner and the deciding rule over the board with the public totals still visible. This presentation does not change the paper rules or the shared-device mode.
+The estuary fills the opening screen behind the mode chooser. In either mode, public totals float above the board and selecting a route makes its available actions appear in one dock. Shared-device handoffs and private commitments stay in that dock; only the reveal updates the public result of a contest. At match end, show the winner and the deciding rule over the board with the public totals still visible. The paper rules are unchanged.
 
 ## Starting hypotheses for the paper test
 
