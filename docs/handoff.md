@@ -1,22 +1,21 @@
 # Current handoff
 
-**Play either mode in the [new local preview](http://127.0.0.1:63506/).** It opens directly on the estuary with the mode chooser over it. The preview serves a separate build; existing previews and player matches were left untouched. If the server stops, [launch a separate HTTP preview](../README.md#play) without overwriting a build you want to keep.
+**Try the animated turns in the [new local preview](http://127.0.0.1:60168/).** Choose **Play solo**, then **Recruit +2** once the dock offers it. Watch the reinforcement, tide rolls, and rivals on the map. **Skip animation** goes straight to the next decision; reduced motion shows the settled state without movement. The [previous preview](http://127.0.0.1:63506/) and open player matches were left untouched.
 
 ## Player feedback
 
 On the previous build, the player could deliver but found the interface more like an office board than a game. Having decisions in one place helped when changing plans. The result was not clear. No exact round, tide, or score was reported.
 
-A later screenshot showed the opening mode chooser beside a small, boxed map. The player then asked for a next-chat brief to continue through a substantial milestone.
+A later screenshot showed the opening mode chooser beside a small, boxed map. The [board-first milestone](../odd/tasks/board-first-match.md) recorded the fix.
 
-The player has not yet tested this build.
+The player then reported that completed actions were not visible graphically between turns. They have not yet tested the animation build.
 
 ## Verified independently
 
-- `d9e06a3`: the map occupied 16.9% of the 1334×595 baseline and 14.3% at 360×640. The actual SVG and water now fill both viewports before either mode is selected, including on the exact preview URL.
-- `589ebdb`: played all 12 turns in both modes from the board. Public totals, route selection, and one action dock stay visible. The winner and deciding rule appear together without scrolling. The solo match exercised the coin tiebreak; the shared paper match ended with A winning on contracts. Further checks covered seat order and the solo contracts result.
-- In the shared handoff and solo defense, EN/ES changes kept the turn and public totals intact. Pending commitments stayed private until reveal and route controls did not interrupt the handoff. Independently checked in fresh Chromium; the player's match was not replayed.
-- `npm test` **9/9**, `npm run build` **passed**, and `npm run test:browser` **13/13** in both the working snapshot and an archive of the committed code. Vanilla Vite, the [v0.1 rules](paper-rulebook-v0.1.md), and the two automatic rivals are unchanged. The preview uses the separate local Riskon.io naming edits. See the [milestone log](../odd/tasks/board-first-match.md) for evidence.
+- `0c4eecc`: cargo moves along the actual route, a detour pauses halfway, reinforcement appears at the base, a resolved contest animates at the crossing, and tide rolls mark route changes. The solo replay shows both rivals in order. The [v0.1 rules](paper-rulebook-v0.1.md) and rival policy are unchanged.
+- Independent Chromium confirmed the missing baseline motion, real cargo movement, chronological solo play, no motion or bids before reveal, and no stale completion after Skip. Switching EN/ES did not restart the animation. A completed 12-turn shared match showed the winner only after the last event.
+- `npm test` **9/9**, `npm run build` **passed**, and `npm run test:browser` **17/17**. Verified the exact preview at 1334×595 in shared mode and 360×640 in Spanish solo. See the [playback log](../odd/tasks/turn-playback.md) for evidence.
 
 ## Next playtest
 
-Finish one human match and identify the winner and deciding rule from the board. If anything is unclear, note the first turn, tide, route, and what the action dock showed. Balance and the [production comparison](build-comparison.md) were not rerun. Larger maps and a second market remain outside the milestone.
+Play a round in each mode and check whether the route, actor, and outcome are legible at normal speed. Note the first event that is unclear or feels slow. Balance and production comparison were not rerun.
