@@ -1,6 +1,7 @@
 import { createGame, order } from "./game.mjs";
 import { translator } from "./i18n.mjs";
 import { createSoloMatch } from "./solo.mjs";
+import { createTurnPlayback } from "./turn-playback.mjs";
 
 (() => {
   "use strict";
@@ -12,6 +13,14 @@ import { createSoloMatch } from "./solo.mjs";
   const map = byId("map-routes");
   const routePins = [...map.querySelectorAll("button")];
   const rivalActivity = byId("solo-activity");
+  const playback = createTurnPlayback(byId("turn-motion"), render, () => {
+    const active = document.activeElement;
+    render(match.contains(active) && !active.closest(".rules"));
+  });
+  const skipPlayback = node("button", "");
+  skipPlayback.id = "skip-playback";
+  skipPlayback.type = "button";
+  skipPlayback.addEventListener("click", playback.skip);
   let t = translator("en");
   let game = createGame();
   let seats = [];
@@ -37,8 +46,9 @@ import { createSoloMatch } from "./solo.mjs";
     const element = node("button", label, primary ? "primary" : "");
     element.type = "button";
     element.addEventListener("click", () => {
+      if (!element.isConnected || playback.current()) return;
       action();
-      render(true);
+      if (!playback.start()) render(true);
     });
     return element;
   }
@@ -64,14 +74,24 @@ import { createSoloMatch } from "./solo.mjs";
     drawSeats();
     solo = createSoloMatch(game, seats[0]);
     byId("base-" + solo.human).classList.add("human-base");
-    finishSolo(null);
+    finishSolo();
   }
 
-  function finishSolo(receipt) {
-    notice = receipt;
+  function recordTurn(receipt, before) {
+    playback.enqueue({ receipt, before, after: game.view() });
+    return receipt;
+  }
+
+  function takeTurn(action) {
+    const before = game.view();
+    return recordTurn(action(), before);
+  }
+
+  function finishSolo(action) {
+    notice = action ? takeTurn(action) : null;
     selectedRoute = null;
     choosingAttack = false;
-    rivalMoves = solo.advance();
+    rivalMoves = solo.advance(recordTurn);
   }
 
   function resetMatch() {
@@ -91,8 +111,8 @@ import { createSoloMatch } from "./solo.mjs";
     screen = { type: "pass", seat, next };
   }
 
-  function announce(receipt) {
-    notice = receipt;
+  function announce(action) {
+    notice = takeTurn(action);
     screen = null;
     selectedRoute = null;
   }
@@ -118,15 +138,16 @@ import { createSoloMatch } from "./solo.mjs";
     }
   }
 
-  function display(title, hint, controls, focus, grouped = false) {
+  function display(title, hint, controls, focus, grouped = false, message = localNotice()) {
     const heading = byId("command-title");
     heading.textContent = title;
     byId("prompt").textContent = hint;
     const target = byId("controls");
     target.classList.toggle("choices", grouped);
-    target.replaceChildren(...controls);
+    if (target.firstElementChild !== skipPlayback || controls[0] !== skipPlayback) {
+      target.replaceChildren(...controls);
+    }
     const update = byId("update");
-    const message = localNotice();
     if (update.textContent !== message) update.textContent = message;
     if (focus) heading.focus();
   }
@@ -225,7 +246,7 @@ import { createSoloMatch } from "./solo.mjs";
       const min = defense ? 0 : 1;
       const choices = Array.from({ length: player.strength - min + 1 }, (_, index) => {
         const amount = min + index;
-        return commitButton(amount, () => finishSolo(defense ? solo.defend(amount) : solo.contest(key, amount)));
+        return commitButton(amount, () => finishSolo(() => defense ? solo.defend(amount) : solo.contest(key, amount)));
       });
       if (!defense) choices.push(button(t("soloBack"), () => { choosingAttack = false; }));
       display(t(defense ? "soloDefend" : "contestRoute", { route: t(key) }), t("soloChooseStrength"), choices, focus, true);
@@ -236,15 +257,15 @@ import { createSoloMatch } from "./solo.mjs";
     let hint = t("selectRoute");
     if (key === "road") {
       hint = t(player.detour ? "cargoReady" : "roadStatus");
-      actions.push(button(t(player.detour ? "soloFinish" : "soloDetour"), () => finishSolo(solo.deliver(key)), true));
+      actions.push(button(t(player.detour ? "soloFinish" : "soloDetour"), () => finishSolo(() => solo.deliver(key)), true));
     } else if (route) {
       hint = crossingHint(state, route, solo.human);
       if (route.canDeliver) actions.push(button(route.offer > 0 ? t("soloPay", { coins: coinLabel(route.offer) }) : t("soloDeliver"),
-        () => finishSolo(solo.deliver(key)), true));
+        () => finishSolo(() => solo.deliver(key)), true));
       if (route.canAsk && !player.detour) actions.push(button(t("soloAsk"), () => { notice = solo.ask(key); }, true));
       if (route.canContest) actions.push(button(t("soloContest"), () => { choosingAttack = true; }));
     }
-    actions.push(button(t("soloRecruit"), () => finishSolo(solo.recruit())));
+    actions.push(button(t("soloRecruit"), () => finishSolo(solo.recruit)));
     displayRouteActions(key ? t(key) : t("soloYourTurn"), hint, actions, key, focus);
   }
 
@@ -257,19 +278,19 @@ import { createSoloMatch } from "./solo.mjs";
     let hint = t("actionHint");
     if (key === "road") {
       hint = t(detour ? "cargoReady" : "roadStatus");
-      actions.push(button(t(detour ? "finishRoad" : "startRoad"), () => announce(game.deliver("road")), true));
+      actions.push(button(t(detour ? "finishRoad" : "startRoad"), () => announce(() => game.deliver("road")), true));
     } else if (route) {
       const name = t(key);
       hint = crossingHint(state, route, seat);
       if (route.canDeliver) {
         const label = route.offer > 0 ? t("deliverPaid", { route: name, coins: coinLabel(route.offer) })
           : t("deliver", { route: name });
-        actions.push(button(label, () => announce(game.deliver(key)), true));
+        actions.push(button(label, () => announce(() => game.deliver(key)), true));
       }
       if (route.canAsk && !detour) actions.push(button(t("ask", { route: name }), () => { screen = { type: "quote", route }; }));
       if (route.canContest) actions.push(button(t("contestRoute", { route: name }), () => pass(seat, { type: "attack", route })));
     }
-    actions.push(button(t("recruit"), () => announce(game.recruit())));
+    actions.push(button(t("recruit"), () => announce(game.recruit)));
     displayRouteActions(key ? t(key) : t("actionTitle", { seat }), hint, actions, key, focus);
   }
 
@@ -281,9 +302,10 @@ import { createSoloMatch } from "./solo.mjs";
   });
 
   function render(focus = false) {
-    const state = game.view();
+    const step = playback.current();
+    const state = step?.before ?? game.view();
     const choosingMode = screen?.type === "setup";
-    const defense = solo?.pendingDefense();
+    const defense = step ? null : solo?.pendingDefense();
     renderChart(state);
     byId("turn").textContent = !seats.length ? t("beforeTurn") : state.winner
       ? t("finalTurns", { turns: state.completedTurns })
@@ -292,17 +314,22 @@ import { createSoloMatch } from "./solo.mjs";
     match.classList.toggle("solo", Boolean(solo));
     match.classList.toggle("is-setup", choosingMode);
     match.classList.toggle("is-result", Boolean(state.winner));
+    match.classList.toggle("is-playing", Boolean(step));
     map.hidden = crew.hidden = choosingMode;
-    rivalActivity.hidden = !solo || rivalMoves.length === 0;
-    byId("solo-moves").replaceChildren(...rivalMoves.map((move) => node("li", localNotice(move))));
+    rivalActivity.hidden = Boolean(step) || !solo || rivalMoves.length === 0;
+    if (!step) byId("solo-moves").replaceChildren(...rivalMoves.map((move) => node("li", localNotice(move))));
 
     if (!choosingMode) {
       renderCrew(state);
-      const locked = Boolean(screen || defense || state.winner || state.phase === "roll");
-      renderRoutePins(state, solo?.human ?? state.active, defense?.route ?? selectedRoute, locked);
+      const locked = Boolean(step || screen || defense || state.winner || state.phase === "roll");
+      const route = step ? step.receipt.route : defense?.route ?? selectedRoute;
+      renderRoutePins(state, solo?.human ?? state.active, route, locked);
     }
 
-    if (choosingMode) {
+    if (step) {
+      skipPlayback.textContent = t("skipAnimation");
+      display(t("turnPlayback"), "", [skipPlayback], focus, false, localNotice(step.receipt));
+    } else if (choosingMode) {
       display(t("setupTitle"), t("setupHint"), [button(t("soloStart"), startSolo, true), button(t("drawSeats"), drawSeats)], focus);
     } else if (state.winner) {
       renderResult(state, focus);
@@ -341,11 +368,11 @@ import { createSoloMatch } from "./solo.mjs";
     } else if (screen?.type === "reveal") {
       const { route, attack, defense } = screen;
       display(t("revealTitle"), t("revealHint"),
-        [button(t("reveal"), () => announce(game.contest(route.key, attack, defense)), true)], focus);
+        [button(t("reveal"), () => announce(() => game.contest(route.key, attack, defense)), true)], focus);
     } else if (state.phase === "roll") {
       const { active: seat } = state;
       display(t("passTo", { seat }), t("rollHint"),
-        [button(t("rollFor", { seat }), () => { notice = { type: "rolled", ...game.rollTide() }; }, true)], focus);
+        [button(t("rollFor", { seat }), () => announce(() => ({ type: "rolled", ...game.rollTide() })), true)], focus);
     } else {
       renderSharedActions(state, focus);
     }

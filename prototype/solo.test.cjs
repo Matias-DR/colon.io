@@ -8,10 +8,12 @@ test("both opponents take legal turns before the human and the human's tide roll
   const game = createGame({ rollDie: () => { rolls += 1; return 3; } });
   const solo = createSoloMatch(game, "B");
 
-  assert.deepEqual(solo.advance(), [
+  const steps = [];
+  assert.deepEqual(solo.advance((receipt, before) => steps.push([receipt.type, before.active, before.completedTurns])), [
     { type: "detour", seat: "C", route: "road" },
     { type: "delivery", seat: "A", route: "ford", toll: 0 },
   ]);
+  assert.deepEqual(steps, [["detour", "C", 0], ["rolled", "A", 1], ["delivery", "A", 1], ["rolled", "B", 2]]);
   assert.equal(rolls, 2);
   const state = game.view();
   assert.equal(state.active, "B");
@@ -35,7 +37,9 @@ test("an opponent challenges the human without revealing its commitment before d
   game.recruit(); // C, round 2
 
   const solo = createSoloMatch(game, "B");
-  assert.deepEqual(solo.advance(), []);
+  const events = [];
+  assert.deepEqual(solo.advance((receipt) => events.push(receipt)), []);
+  assert.deepEqual(events, [{ type: "rolled", die: 5, tide: "High" }]);
   assert.deepEqual(solo.pendingDefense(), { attacker: "A", route: "ferry" });
   const locked = game.view();
   assert.equal(locked.tide, "High");

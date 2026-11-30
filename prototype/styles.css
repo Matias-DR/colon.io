@@ -287,6 +287,69 @@ body:has(#match.board:not([hidden])) > footer { display: none; }
 .board .map-route:hover:not(:disabled) { background: #254c41; }
 .board .map-route[aria-pressed="true"] { background: #385242; box-shadow: 0 0 0 2px var(--stage-gold); }
 
+.chart-motion {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  container-type: size;
+}
+.motion-piece {
+  --piece-color: #aff4dc;
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.8rem;
+  block-size: 1.8rem;
+  padding-inline: .32rem;
+  border: 1px solid #fff5d8;
+  border-radius: .28rem;
+  color: #122c28;
+  background: var(--piece-color);
+  box-shadow: 0 2px #132621, 0 3px 10px #0b1f1ad9;
+  font: 700 .82rem/1 var(--mono);
+  white-space: nowrap;
+}
+.motion-piece[data-seat="A"] { --piece-color: #ffd29c; }
+.motion-piece[data-seat="B"] { --piece-color: #bce8f8; }
+.motion-piece[data-effect="cargo"] {
+  display: flex;
+  align-items: center;
+  gap: .24rem;
+  border-radius: .28rem .28rem .62rem .62rem;
+}
+.motion-piece[data-effect="cargo"]::before {
+  content: "";
+  inline-size: .57rem;
+  block-size: .55rem;
+  border: 1px solid #284339;
+  background: linear-gradient(135deg, transparent 42%, #284339 43% 58%, transparent 59%);
+}
+.motion-piece[data-effect="ring"] {
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+  border: 2px solid var(--piece-color);
+  border-radius: 50%;
+  background: none;
+  box-shadow: 0 0 8px var(--piece-color);
+}
+.motion-piece:is([data-effect="owner"], [data-effect="reward"], [data-effect="reinforce"]) { border-radius: 1rem; }
+.motion-piece[data-effect="wave"] {
+  inline-size: 49cqw;
+  block-size: clamp(2rem, 19cqh, 4rem);
+  border: 0;
+  border-block-start: 2px solid #c2f7eb;
+  border-radius: 55% / 37%;
+  background: linear-gradient(#75e1d8bd, #78dce140 65%, transparent);
+  box-shadow: none;
+}
+.motion-piece[data-effect="gate-closed"] { --piece-color: #ffbe96; }
+.motion-piece:is([data-effect="gate-open"], [data-effect="gate-closed"]) { font-size: 1.15rem; }
+.board.is-playing .map-route:not([aria-pressed="true"]) { opacity: .68; }
+.board.is-playing #prompt:empty { display: none; }
+.board.is-playing .controls #skip-playback { flex: 0 1 auto; font-size: .85rem; }
+
 .board .command {
   grid-area: actions;
   place-self: end center;

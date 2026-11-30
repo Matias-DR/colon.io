@@ -13,6 +13,8 @@
 
 The estuary fills the opening screen behind the mode chooser. In either mode, public totals float above the board and selecting a route makes its available actions appear in one dock. Shared-device handoffs and private commitments stay in that dock; only the reveal updates the public result of a contest. At match end, show the winner and the deciding rule over the board with the public totals still visible. The paper rules are unchanged.
 
+Show resolved events where they happened: cargo follows its route, reinforcements appear at their base, contest pieces meet at the crossing after reveal, and tide rolls mark route changes. Show the two automated rivals in order before returning control. The sequence does not change the rules and can be skipped or omitted with reduced motion.
+
 ## Starting hypotheses for the paper test
 
 | Area | Draft rule to test |

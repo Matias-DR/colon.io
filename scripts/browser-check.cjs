@@ -20,8 +20,8 @@ after(async () => {
   }
 });
 
-async function openMatch(t, draws, viewport) {
-  const page = await browser.newPage({ viewport });
+async function openMatch(t, draws, viewport, reducedMotion = "reduce") {
+  const page = await browser.newPage({ viewport, reducedMotion });
   page.setDefaultTimeout(3500);
   t.after(() => page.close());
   const errors = [];
@@ -503,4 +503,135 @@ test("shared result shows the seat-order tiebreaker over the map without scrolli
   assert.equal(await page.evaluate(() => window.scrollY), 0);
   await assertOutcomeInBoard(page);
   assert.equal(await page.locator("#crew [data-winner]").getAttribute("data-seat"), "C");
+});
+
+async function motionStep(page, type) {
+  const step = page.locator(`#turn-motion[data-event="${type}"]`);
+  await step.waitFor({ timeout: 1600 });
+  return step;
+}
+
+const finishMotion = (step) =>
+  step.evaluate((layer) => layer.getAnimations({ subtree: true }).forEach((animation) => animation.finish()));
+
+test("turn playback moves a detour on the map and shows a crossing close after the tide roll", async (t) => {
+  const page = await openMatch(t, [6, 6, 5], { width: 360, height: 640 }, "no-preference");
+  await click(page, "Play with three people");
+  await routePin(page, "road").click();
+  await click(page, "Start Ridge Road detour");
+  const step = await motionStep(page, "detour");
+  const cargoPiece = step.locator('[data-effect="cargo"]');
+  const movement = await cargoPiece.evaluate((piece) => {
+    const [animation] = piece.getAnimations();
+    animation.pause();
+    const duration = animation.effect.getTiming().duration;
+    animation.currentTime = duration * .1;
+    const start = piece.getBoundingClientRect().x;
+    animation.currentTime = duration * .7;
+    const middle = piece.getBoundingClientRect().x;
+    animation.play();
+    return middle - start;
+  });
+  assert.ok(movement > 35, "The cargo visibly moves across the mobile board");
+  assert.equal(await cargo(page, "C"), "None");
+  assert.match(await text(page, "#update"), /No contract scored/);
+  await page.getByRole("button", { name: "Roll tide for Seat A" }).waitFor();
+  assert.equal(await cargo(page, "C"), "In transit");
+  assert.equal((await totals(page)).C[0], 0);
+
+  await click(page, "Roll tide for Seat A");
+  const wave = await motionStep(page, "rolled");
+  assert.equal(await wave.locator('[data-effect="gate-closed"]').count(), 1);
+  assert.match(await text(page, "#update"), /Rolled 5. High tide./);
+  await page.getByRole("button", { name: "Recruit 2 strength" }).waitFor();
+  assert.equal(await text(page, "#tide"), "High tide");
+  assert.equal(await page.locator("#track-ford").evaluate((track) => track.classList.contains("closed")), true);
+});
+
+test("turn playback waits for contest reveal and keeps the same effect across language and skip", async (t) => {
+  const page = await openMatch(t, [6, 6, 3], undefined, "no-preference");
+  await click(page, "Play with three people");
+  await routePin(page, "ford").click();
+  await click(page, "Contest Stone Ford");
+  await click(page, "Continue as Seat C");
+  await click(page, "Commit 3");
+  await click(page, "Continue as Seat A");
+  await click(page, "Commit 2");
+  assert.equal(await page.locator("#turn-motion[data-event]").count(), 0);
+  assert.doesNotMatch(await page.locator("body").ariaSnapshot(), /spent 3|spent 2/);
+  const before = await totals(page);
+
+  await click(page, "Reveal both commitments");
+  const contest = await motionStep(page, "contest");
+  assert.equal(await contest.locator('[data-effect="challenger"]').count(), 2);
+  await contest.evaluate((layer) => {
+    window.observedMotion = layer.getAnimations({ subtree: true });
+    window.observedMotion.forEach((animation) => animation.pause());
+  });
+  assert.deepEqual(await totals(page), before);
+  await changeLanguage(page, "es");
+  assert.match(await text(page, "#update"), /Puesto C gastó 3; Puesto A gastó 2/);
+  assert.equal(await contest.evaluate((layer) =>
+    layer.getAnimations({ subtree: true }).every((animation) => window.observedMotion.includes(animation))), true);
+  const transition = await page.evaluate(() => {
+    const skip = document.querySelector("#skip-playback");
+    skip.click();
+    const cleared = !document.querySelector("#turn-motion[data-event]");
+    // Start the next action before cancellation callbacks can run.
+    const roll = document.querySelector("#controls button");
+    roll.click();
+    return [skip.textContent, cleared, roll.textContent];
+  });
+  assert.deepEqual(transition, ["Omitir animación", true, "Tirar el dado de marea para el puesto A"]);
+  assert.equal(await routePin(page, "ford").innerText().then((status) => status.includes("Puesto C")), true);
+  assert.deepEqual(await totals(page), { C: [0, 3, 0], A: [0, 3, 1], B: [0, 3, 3] });
+  const tide = await motionStep(page, "rolled");
+  assert.match(await text(page, "#update"), /Salió 3/);
+  assert.equal(await tide.evaluate((layer) => layer.getAnimations({ subtree: true }).length > 0), true);
+});
+
+test("turn playback shows both solo rivals in order before returning to the human", async (t) => {
+  const page = await openMatch(t, [6, 6, 3, 3, 3], undefined, "no-preference");
+  await click(page, "Play solo");
+  await click(page, "Recruit +2");
+  for (const [type, seat, phrase] of [
+    ["recruit", "C", /Seat C recruited/], ["rolled", "A", /Rolled 3/],
+    ["delivery", "A", /Seat A completed/], ["rolled", "B", /Rolled 3/],
+    ["delivery", "B", /Seat B completed/], ["rolled", "C", /Rolled 3/],
+  ]) {
+    const step = await motionStep(page, type);
+    assert.match(await text(page, "#turn"), new RegExp("Seat " + seat));
+    assert.match(await text(page, "#update"), phrase);
+    assert.equal(await routePin(page, "road").isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Recruit +2", exact: true }).count(), 0);
+    if (type === "rolled" && seat === "C") {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    } else {
+      await finishMotion(step);
+    }
+  }
+  await page.getByRole("button", { name: "Recruit +2", exact: true }).waitFor();
+  assert.equal(await text(page, "#turn"), "Round 2 of 4 · Seat C");
+  assert.deepEqual(await totals(page), { C: [0, 3, 5], A: [1, 3, 3], B: [1, 3, 3] });
+  assert.equal(await page.locator("#turn-motion[data-event]").count(), 0);
+});
+
+test("turn playback shows the final result only after the last action settles", async (t) => {
+  const page = await openMatch(t, [6, 6, ...Array(11).fill(3)], { width: 360, height: 640 }, "no-preference");
+  await click(page, "Play with three people");
+  for (let turn = 0; turn < 12; turn += 1) {
+    if (turn) {
+      await click(page, "Roll tide for Seat " + ["C", "A", "B"][turn % 3]);
+      await finishMotion(await motionStep(page, "rolled"));
+    }
+    await click(page, "Recruit 2 strength");
+    const recruit = await motionStep(page, "recruit");
+    if (turn < 11) await finishMotion(recruit);
+  }
+  assert.equal(await page.locator("#crew [data-winner]").count(), 0);
+  assert.equal((await totals(page)).B[2], 9);
+  await page.getByRole("heading", { name: "Seat C wins", exact: true }).waitFor();
+  await assertOutcomeInBoard(page);
+  assert.equal(await text(page, "#turn"), "Final score · 12 turns");
+  assert.deepEqual(await totals(page), { C: [0, 3, 11], A: [0, 3, 11], B: [0, 3, 11] });
 });

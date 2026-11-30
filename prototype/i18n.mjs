@@ -128,6 +128,8 @@ const messages = {
   ],
   rollFor: ["Roll tide for Seat {seat}", "Tirar el dado de marea para el puesto {seat}"],
   rolled: ["Rolled {die}. {tide}.", "Salió {die}. {tide}."],
+  turnPlayback: ["On the board", "Jugada en el tablero"],
+  skipAnimation: ["Skip animation", "Omitir animación"],
   actionTitle: ["Seat {seat}: choose an action", "Puesto {seat}: elige una acción"],
   actionHint: [
     "Pick a route on the map. Asking for passage does not spend your turn.",

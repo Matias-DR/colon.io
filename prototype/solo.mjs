@@ -10,13 +10,18 @@ export function createSoloMatch(game, human) {
     return state;
   }
 
-  function advance() {
+  function advance(onStep) {
     const actions = [];
+    const report = (receipt, before) => {
+      actions.push(receipt);
+      onStep?.(receipt, before);
+    };
     while (!pending) {
       const state = game.view();
       if (state.winner) break;
       if (state.phase === "roll") {
-        game.rollTide();
+        const rolled = game.rollTide();
+        onStep?.({ type: "rolled", ...rolled }, state);
         continue;
       }
       if (state.active === human) break;
@@ -24,7 +29,7 @@ export function createSoloMatch(game, human) {
       const player = state.players[state.active];
       const delivery = state.crossings.find((route) => route.canDeliver);
       if (player.detour || delivery) {
-        actions.push(game.deliver(player.detour ? "road" : delivery.key));
+        report(game.deliver(player.detour ? "road" : delivery.key), state);
         continue;
       }
 
@@ -36,9 +41,9 @@ export function createSoloMatch(game, human) {
           pending = { attacker: state.active, route: target.key, attack };
           break;
         }
-        actions.push(game.contest(target.key, attack, botDefense(defender)));
+        report(game.contest(target.key, attack, botDefense(defender)), state);
       } else {
-        actions.push(state.round < state.rounds ? game.deliver("road") : game.recruit());
+        report(state.round < state.rounds ? game.deliver("road") : game.recruit(), state);
       }
     }
     return actions;
