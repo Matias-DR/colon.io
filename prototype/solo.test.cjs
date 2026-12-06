@@ -60,3 +60,21 @@ test("an opponent challenges the human without revealing its commitment before d
   assert.equal(game.view().players.B.strength, 2);
   assert.deepEqual(rolls, []);
 });
+
+test("the local UI can reserve the human roll without delaying either rival", () => {
+  const draws = [3, 3, 5];
+  const game = createGame({ rollDie: () => draws.shift() });
+  const solo = createSoloMatch(game, "C", { waitForHumanRoll: true });
+  assert.equal(game.view().phase, "act", "v0.1 has no opening roll");
+  solo.recruit();
+  const receipts = [];
+  solo.advance((receipt, before) => receipts.push([receipt.type, before.active]));
+  assert.deepEqual(receipts, [["rolled", "A"], ["delivery", "A"], ["rolled", "B"], ["delivery", "B"]]);
+  assert.equal(game.view().active, "C");
+  assert.equal(game.view().phase, "roll");
+  assert.deepEqual(draws, [5]);
+  assert.throws(() => solo.recruit(), /Wait for your turn/);
+  assert.deepEqual(game.rollTide(), { die: 5, tide: "High" });
+  assert.equal(game.view().phase, "act");
+  assert.deepEqual(draws, []);
+});

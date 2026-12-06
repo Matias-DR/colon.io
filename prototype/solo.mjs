@@ -1,4 +1,4 @@
-export function createSoloMatch(game, human) {
+export function createSoloMatch(game, human, { waitForHumanRoll = false } = {}) {
   let pending = null;
 
   // An opponent's defense depends on public strength, never on the attack bid.
@@ -20,6 +20,7 @@ export function createSoloMatch(game, human) {
       const state = game.view();
       if (state.winner) break;
       if (state.phase === "roll") {
+        if (waitForHumanRoll && state.active === human) break;
         const rolled = game.rollTide();
         onStep?.({ type: "rolled", ...rolled }, state);
         continue;
