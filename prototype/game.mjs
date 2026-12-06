@@ -1,21 +1,58 @@
 const order = Object.freeze(["C", "A", "B"]);
 const tides = ["Low", "Middle", "High"];
 const rounds = 4;
+const turnLimit = order.length * rounds;
+const passageOffers = [0, 1, 2, "refuse"];
 const routes = {
   ford: { name: "Stone Ford", closedAt: "High" },
   ferry: { name: "Harbor Ferry", closedAt: "Low" },
 };
 
-function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6) } = {}) {
-  const players = Object.fromEntries(order.map((seat) => [
+const rollIsValid = (die) => Number.isInteger(die) && die >= 1 && die <= 6;
+const inRange = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
+const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const hasFields = (value, fields) => record(value) && Object.keys(value).length === fields.length &&
+  fields.every((key) => Object.hasOwn(value, key));
+const copyPlayers = (players) => Object.fromEntries(order.map((seat) => [seat, { ...players[seat] }]));
+
+function readCheckpoint(value) {
+  const invalid = () => { throw new Error("Invalid checkpoint."); };
+  if (!hasFields(value, ["phase", "completedTurns", "tideIndex", "lastRoll", "players", "owners", "offers"])) invalid();
+  const { phase, completedTurns, tideIndex, lastRoll, players, owners, offers } = value;
+  if (!inRange(completedTurns, turnLimit) || !inRange(tideIndex, tides.length - 1)) invalid();
+  if (completedTurns === turnLimit ? phase !== "ended" :
+    phase !== "act" && !(phase === "roll" && completedTurns > 0)) invalid();
+  const hasRolled = completedTurns > (phase === "roll" ? 1 : 0);
+  if (hasRolled ? !rollIsValid(lastRoll) : lastRoll !== null || tideIndex !== 1) invalid();
+
+  if (!hasFields(players, order)) invalid();
+  for (const [index, seat] of order.entries()) {
+    const player = players[seat];
+    const turns = Math.floor((completedTurns + order.length - 1 - index) / order.length);
+    if (!hasFields(player, ["strength", "coins", "contracts", "detour"]) ||
+      !inRange(player.strength, 3 + 2 * turns) || !inRange(player.coins, 3 * order.length) ||
+      !inRange(player.contracts, turns) || typeof player.detour !== "boolean") invalid();
+  }
+  if (order.reduce((sum, seat) => sum + players[seat].coins, 0) !== 3 * order.length) invalid();
+  if (!hasFields(owners, Object.keys(routes)) || !Object.values(owners).every((seat) => order.includes(seat))) invalid();
+  if (!record(offers) || Object.entries(offers).some(([key, offer]) =>
+    phase !== "act" || !Object.hasOwn(routes, key) || !passageOffers.includes(offer) ||
+    owners[key] === order[completedTurns % order.length] || routes[key].closedAt === tides[tideIndex])) invalid();
+
+  return { ...value, players: copyPlayers(players), owners: { ...owners }, offers: { ...offers } };
+}
+
+function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpoint: saved } = {}) {
+  const initial = saved === undefined ? null : readCheckpoint(saved);
+  const players = initial?.players ?? Object.fromEntries(order.map((seat) => [
     seat, { strength: 3, coins: 3, contracts: 0, detour: false },
   ]));
-  const owners = { ford: "A", ferry: "B" };
-  const offers = new Map();
-  let tideIndex = 1;
-  let completedTurns = 0;
-  let lastRoll = null;
-  let phase = "act";
+  const owners = initial?.owners ?? { ford: "A", ferry: "B" };
+  const offers = new Map(Object.entries(initial?.offers ?? {}));
+  let tideIndex = initial?.tideIndex ?? 1;
+  let completedTurns = initial?.completedTurns ?? 0;
+  let lastRoll = initial?.lastRoll ?? null;
+  let phase = initial?.phase ?? "act";
 
   const active = () => order[completedTurns % order.length];
   const tide = () => tides[tideIndex];
@@ -60,7 +97,7 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6) } = {}) 
   function finish(result) {
     completedTurns += 1;
     offers.clear();
-    phase = completedTurns === order.length * rounds ? "ended" : "roll";
+    phase = completedTurns === turnLimit ? "ended" : "roll";
     return result;
   }
 
@@ -69,7 +106,7 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6) } = {}) 
       phase, completedTurns, tide: tide(), lastRoll, rounds,
       round: Math.min(rounds, 1 + Math.floor(completedTurns / order.length)),
       active: phase === "ended" ? null : active(),
-      players: Object.fromEntries(order.map((seat) => [seat, { ...players[seat] }])),
+      players: copyPlayers(players),
       crossings: Object.keys(routes).map((key) => {
         const route = describe(key);
         return {
@@ -83,10 +120,17 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6) } = {}) 
     };
   }
 
+  function checkpoint() {
+    return {
+      phase, completedTurns, tideIndex, lastRoll,
+      players: copyPlayers(players), owners: { ...owners }, offers: Object.fromEntries(offers),
+    };
+  }
+
   function rollTide() {
     if (phase !== "roll") throw new Error("The match is not awaiting a tide roll.");
     const die = rollDie();
-    if (!Number.isInteger(die) || die < 1 || die > 6) throw new Error("Roll a six-sided die.");
+    if (!rollIsValid(die)) throw new Error("Roll a six-sided die.");
     lastRoll = die;
     const step = die <= 2 ? -1 : die >= 5 ? 1 : 0;
     tideIndex = Math.max(0, Math.min(tides.length - 1, tideIndex + step));
@@ -99,7 +143,7 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6) } = {}) 
     const route = describe(key);
     if (!route.open || route.owner === active()) throw new Error("Choose an open rival crossing.");
     if (offers.has(key)) throw new Error("The controller has already answered this turn.");
-    if (![0, 1, 2, "refuse"].includes(offer)) throw new Error("Choose free, 1 coin, 2 coins, or refuse.");
+    if (!passageOffers.includes(offer)) throw new Error("Choose free, 1 coin, 2 coins, or refuse.");
     offers.set(key, offer);
   }
 
@@ -149,7 +193,7 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6) } = {}) 
     return finish({ type: "recruit", seat });
   }
 
-  return Object.freeze({ view, rollTide, quote, deliver, contest, recruit });
+  return Object.freeze({ view, checkpoint, rollTide, quote, deliver, contest, recruit });
 }
 
 export { createGame, order };
