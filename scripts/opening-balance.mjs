@@ -34,16 +34,45 @@ export function weightedTides() {
   return paths;
 }
 
+async function isolatedEngine(...edits) {
+  let engine = await readFile(new URL("../prototype/game.mjs", import.meta.url), "utf8");
+  for (const [before, after] of edits) {
+    assert.equal(engine.split(before).length, 2, "Engine changed; review the counterfactual");
+    engine = engine.replace(before, after);
+  }
+  return (await import("data:text/javascript;base64," + Buffer.from(engine).toString("base64"))).createGame;
+}
+
 export async function openingWithout(seat) {
   assert(order.includes(seat), "Unknown seat");
   if (seat === "C") return createGame;
-  const engine = await readFile(new URL("../prototype/game.mjs", import.meta.url), "utf8");
   const initializer = 'const owners = { ford: "A", ferry: "B" };';
   const ford = seat === "A" ? "C" : "A";
   const ferry = seat === "B" ? "C" : "B";
-  assert.equal(engine.split(initializer).length, 2, "Engine setup changed; review the counterfactual");
-  const isolated = engine.replace(initializer, `const owners = { ford: "${ford}", ferry: "${ferry}" };`);
-  return (await import("data:text/javascript;base64," + Buffer.from(isolated).toString("base64"))).createGame;
+  return isolatedEngine([initializer, `const owners = { ford: "${ford}", ferry: "${ferry}" };`]);
+}
+
+export function extraStartingStrength() {
+  return isolatedEngine(["seat, { strength: 3,", 'seat, { strength: seat === "C" ? 4 : 3,']);
+}
+
+export function openingRoadShortcut() {
+  return isolatedEngine(
+    ["function view() {", `function openingRoadCost() {
+    return completedTurns === 0 && phase === "act" ? 2 : null;
+  }
+  function view() {`],
+    ["phase, completedTurns, tide: tide(), lastRoll, rounds,", `phase, completedTurns, tide: tide(), lastRoll, rounds,
+      openingRoadCost: openingRoadCost(),`],
+    ["function deliver(key) {", "function deliver(key, useOpeningShortcut = false) {"],
+    ['if (key === "road") {', `if (useOpeningShortcut) {
+      const cost = openingRoadCost();
+      if (key !== "road" || cost === null || player.strength < cost) {
+        throw new Error("The opening shortcut is unavailable.");
+      }
+      player.strength -= cost;
+    } else if (key === "road") {`],
+  );
 }
 
 // These policies use public state only. In particular the defense never reads the attack bid.
@@ -67,6 +96,9 @@ function chooseAction(game, state, policy, paid, received, cashBlocked) {
   }
   const quoted = game.view().crossings.filter((route) => typeof route.offer === "number");
   const priced = quoted.filter((route) => route.canDeliver).sort((left, right) => left.offer - right.offer)[0];
+  if (state.openingRoadCost && player.strength >= state.openingRoadCost && (!priced || priced.offer >= 2)) {
+    return game.deliver("road", true);
+  }
   if (priced) {
     const receipt = game.deliver(priced.key);
     paid[active] += receipt.toll;
@@ -157,12 +189,29 @@ function summarize(factory, paths, profile, toll) {
 
 async function main(command) {
   if (command === "--help") {
-    console.log("Usage: node scripts/opening-balance.mjs [baseline]\nPrint weighted v0.1 and ownership-swap results as JSON.");
+    console.log("Usage: node scripts/opening-balance.mjs [baseline|strength|road]\n" +
+      "baseline: weighted v0.1, ownership swaps, and the paid-quote diagnostic.\n" +
+      "strength: pair v0.1 with the +1 opening strength trial.\n" +
+      "road: pair v0.1 with a one-action opening detour costing 2 strength.\nResults are written as JSON.");
     return;
   }
-  assert.equal(command, "baseline", "Use --help for valid commands");
+  assert(["baseline", "strength", "road"].includes(command), "Use --help for valid commands");
   const paths = weightedTides();
   const report = { tidePaths: paths.length, profiles: {} };
+  if (command !== "baseline") {
+    const trial = await (command === "strength" ? extraStartingStrength() : openingRoadShortcut());
+    for (const profile of Object.keys(profiles)) {
+      report.profiles[profile] = {
+        control: summarize(createGame, paths, profile),
+        trial: summarize(trial, paths, profile),
+        replays: [soloSeed, sharedSeed].map((rolls) => ({
+          rolls, control: play(createGame, rolls, profile), trial: play(trial, rolls, profile),
+        })),
+      };
+    }
+    console.log(JSON.stringify(report, null, 2));
+    return;
+  }
   const without = { C: createGame, A: await openingWithout("A"), B: await openingWithout("B") };
   for (const profile of Object.keys(profiles)) {
     const scenarios = Object.fromEntries(order.map((seat) => [seat, summarize(without[seat], paths, profile)]));

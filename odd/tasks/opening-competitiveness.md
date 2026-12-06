@@ -13,9 +13,9 @@ Branch: feat/bilingual-static-build; delivery: local only, ask-on-risk; runners:
 ## Tasks
 
 - [ ] T1 | S1 | inline (UX); human participants required | Isolated build and 4 targeted Chromium checks verified (L3); waiting for one fresh participant per language.
-- [x] T2 | S2 | inline (simulation); no live rules changed | Weighted baseline, ownership swaps and paid-price diagnostic verified (L4); RED/GREEN 4/4.
-- [ ] T3 | S3 | inline (design/simulation); depends on T2 | Pre-registered the +1 starting strength trial and screen (L5). Status: in progress.
-- [ ] T4 | S4 | inline (QA); human participants required | Verify both modes, record candidate-versus-control evidence and decide what stays. Status: pending.
+- [x] T2 | S2 | inline (simulation); no live rules changed | Weighted baseline, ownership swaps and paid-price diagnostic verified (L4); RED/GREEN 4/4; commit 6d98236.
+- [x] T3 | S3 | inline (design/simulation); depends on T2 | Both independent trials failed the pre-registered screen (L5–L8). Keep v0.1; trial tests 7/7.
+- [x] T4 | S4 | inline (QA) | Both modes verified on retained v0.1. No trial passed the screen; candidate human comparison was not run (L9). The opening milestone is not achieved.
 
 ## Log
 
@@ -94,3 +94,28 @@ Al cerrar el hito, sigue con otro solo si está documentado, autorizado y tiene 
 - Paired trials: same v0.1 ownership, turn schedule, seeds and two fixed policies from L4, with no parameter tuning against the candidate. A screening pass requires in at least one policy **+0.20 mean C contracts** (one extra delivery per five matches on average) and **+5 percentage points of outright contract wins**; the other policy may be neutral but must not lose more than 0.05 mean C contracts or lose non-order wins. Report all deciding rules separately.
 - Guardrails in **each** policy: neither A nor B loses more than 0.50 mean contracts or increases its frequency of finishing two or more contracts behind the leader by more than 10 percentage points. Paid passage remains used and its quotes/transfers, the tide schedule and paid strength on both sides of contests remain unchanged mechanically.
 - A numerical pass is a hypothesis to take to players, not a rule approval. A failed screen stays out of the local game. Human comparison, when there is a candidate, must include control and candidate in solo and on one shared device, with the same tide scenarios and rotation of who plays the disadvantaged seat. Record results and negotiation/contest choices; one pilot pair per mode is feasibility evidence, not population balance.
+
+### L6 — +1 strength rejected: first capture displaces the problem
+
+- `node scripts/opening-balance.mjs strength` paired the trial and v0.1 across all paths in both fixed profiles. Delivery matched the control in all reported totals, with C at 3.000 contracts, 0 coins and no wins. In Crossing, C went from 2.000/1.000 to 2.363/1.385 but won **0** by any rule; all 26,595 C contract ties were lost on coins.
+- Crossing's A fell from 3.791 to 2.000 contracts and went from 0% to 34.18% of games finishing at least two contracts behind the lead; B won every trial (150,552 on contracts; 26,595 on coins). Paid passage remained present in every modeled match. This fails both the C win criterion and the no-displacement guardrail. Do not ship the strength trial.
+- The isolated 4-vs-3 fixture confirmed full payment of the respective bids, the unchanged high-tide Ford closure, no contract or coin award for capture, and the unchanged option to refuse or pay for passage. Tests 6/6; no production change.
+
+### L7 — Pre-registered follow-up: pay strength to complete the opening detour
+
+- Trial hypothesis: on the opening turn only, the seat without a crossing may complete Ridge Road in one action by spending 2 strength. It may still negotiate or contest instead. This uses the existing fallback and an explicit cost (equal to one Recruit action's gain), grants no coins/control, and leaves all later detours, tide rolls, fees and contests at v0.1. This is a separate trial, not cumulative with +1 strength.
+- Keep the **same L5 gate** and paired paths. In each policy, consider the new action only if no owned crossing can deliver and the best legal quoted toll is at least 2 (or there is no affordable quote); a winnable priority contest still comes first. That makes a one-coin deal attractive while allowing a tactical alternative to the two-coin deal or refused access. Only the trial exposes this option; baseline actions remain the same. No further search in this turn if it also fails: collect the copy observations before proposing more changes.
+
+### L8 — Paid opening detour rejected: more contracts but no way through coin ties
+
+- `node scripts/opening-balance.mjs road` paired trial and v0.1 with unchanged turn order and tides. Delivery never chose the shortcut over a 1-coin opening quote; its reported totals were unchanged. Crossing chose the paid detour; C improved from **2.000 to 3.000** contracts with 1.000 mean coin still remaining and no wins by any rule. C tied for most contracts in 10,767 of 177,147 weighted games (6.08%); all those ties went to a rival on coins.
+- In Crossing, A and B averaged respectively **3.640/4.338** and **3.649/3.662** (contracts/coins). Their changes in contract averages were −0.151 and +0.015; their increases in finishing at least two behind were +4.34 and 0 pp. Both are inside the guardrails. A won 40,660 / 53,229 / 0 and B 45,261 / 37,997 / 0 (contracts / coins / order). Paid passage occurred in every weighted match. The contract-mean criterion passed, but the outright-win criterion did not.
+- Test showed RED with no shortcut on the v0.1 control and GREEN when buying the shortcut cost 2 strength and produced one contract, no ownership or coin change, and no later entitlement. The normal first detour still does not score immediately. Focused suite 7/7. Differential: `baseline` stdout, stderr and exit status exactly match 6d98236; all `strength` results matched their pre-detour run.
+- Decision: retain v0.1. Neither trial qualifies for candidate human testing; this is a no-go for the tested rules, not proof that C cannot compete with any strategy.
+
+### L9 — Retained build verified; current-copy human evidence pending
+
+- The isolated Vite rebuild was byte-identical to the five files served for the blind test. The current source tree (including pending files) matched the build snapshot; v0.1 game engine, solo adapter, copy and rules were not altered by this milestone. Build used 6d982363c2b37f5f272033ab04ed9ce0fb163c3d plus the existing working tree.
+- `npm test`: 9/9; `npm run test:browser`: 28/28, including both 12-turn modes, hidden commitments in shared play and both paired solo replays. Opening harness: 7/7. `npm run measure:cold -- Vite=<isolated build>`: 12/12 accepted first moves, 3 requests, 34,800 transferred bytes, 890.60 ms p50 in the lab. This is a fresh control measurement, not a performance improvement claim. RDD is user-disabled/unmanaged; no native review was started. Risk: none (test-only overlay; no game rule or shared client changed).
+- Human comparison: reference the [three reported v0.1 games](close-local-v01.md#l6--human-solo-evidence-verified), not new tests of the bilingual copy. C won the prior solo capture on order after a 2/3 tie, lost the paid solo match on coins, and had 0 contracts after a tied 3-vs-3 opening contest in the shared match. They motivate the trials and delimit the model; they cannot attest to either new rule. Candidate-versus-control human play was not run because neither trial qualified.
+- Next action requiring participants: run the two L3 blind observations on the current v0.1 build and record their exact answers. Keep both tested rules out; no further feature or publication is authorized.
