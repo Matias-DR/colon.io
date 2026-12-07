@@ -30,6 +30,29 @@ test("Three Ports reloads the exact route and rejects a different receipt destin
   assert.equal(decodeLocalMatch(encodeLocalMatch({ mode: "shared", seats, game, history: shifted })), null);
 });
 
+test("Three Ports reopens a paid arrival without charging the toll again", () => {
+  const { encodeLocalMatch, decodeLocalMatch } = require("./local-match.mjs");
+  const game = createGame({ board: "three-ports-v1", rollDie: () => 3 });
+  const history = [];
+  record(game, history, game.recruit);
+  record(game, history, () => ({ type: "rolled", ...game.rollTide() }));
+  record(game, history, () => game.deliver("upperFord"));
+  record(game, history, () => ({ type: "rolled", ...game.rollTide() }));
+  record(game, history, () => {
+    game.quote("upperFord", 1);
+    return { type: "quote", seat: "A", route: "upperFord", offer: 1 };
+  });
+  record(game, history, () => game.deliver("upperFord"));
+  const raw = encodeLocalMatch({ mode: "shared", seats: ["C", "A", "B"], game, history });
+  const loaded = decodeLocalMatch(raw);
+  assert.equal(encodeLocalMatch(loaded), raw);
+  const { players, crossings } = loaded.game.view();
+  assert.deepEqual([players.A.coins, players.B.coins, players.B.contracts], [4, 2, 1]);
+  assert.equal(crossings.find(({ key }) => key === "upperFord").owner, "A");
+  assert.deepEqual(loaded.history.at(-1).receipt,
+    { type: "delivery", seat: "B", route: "upperFord", destination: "grainMarket", toll: 1 });
+});
+
 test("hydrates a confirmed toll, paid delivery, tide and cargo without drawing or reapplying anything", () => {
   let rolls = 0;
   const draws = [1, 1, 5];
