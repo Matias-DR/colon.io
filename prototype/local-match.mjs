@@ -1,7 +1,9 @@
 import { createGame, order } from "./game.mjs";
+import { threePorts } from "./board-maps.mjs";
 
 export const localMatchKey = "riskon.local-match";
 const version = 1;
+const portsVersion = 2;
 const maxSaveLength = 16_384;
 const receiptFields = {
   rolled: ["die", "tide"],
@@ -81,20 +83,73 @@ function historyMatches(history, state) {
     state.crossings.every(({ key, offer }) => offer === (offers.get(key) ?? null));
 }
 
+function sameSnapshot(actual, expected) {
+  return actual === expected || (actual && expected && typeof actual === "object" &&
+    typeof expected === "object" && Object.keys(actual).length === Object.keys(expected).length &&
+    Object.keys(actual).every((key) => Object.hasOwn(expected, key) && sameSnapshot(actual[key], expected[key])));
+}
+
+// The map version has new receipt and cargo fields. Validate against the actual rule
+// engine so a stored route, destination, toll or tide cannot disagree with its replay.
+function portsHistoryMatches(history, checkpoint) {
+  if (!Array.isArray(history) || history.length > 4 * order.length * 5 - 1) return false;
+  let die = checkpoint.openingDie;
+  const replay = createGame({ board: threePorts.id, rollDie: () => die });
+  for (const entry of history) {
+    const { receipt, seat } = entry;
+    const { active, round, crossings } = replay.view();
+    const { type, route } = receipt;
+    let result;
+    switch (type) {
+      case "rolled":
+        die = receipt.die;
+        result = { type, ...replay.rollTide() };
+        break;
+      case "quote": {
+        const owner = crossings.find(({ key }) => key === route)?.owner;
+        replay.quote(route, receipt.offer);
+        result = { type, seat: owner, route, offer: receipt.offer };
+        break;
+      }
+      case "detour":
+      case "delivery":
+        result = replay.deliver(route);
+        break;
+      case "contest":
+        result = replay.contest(route, receipt.attack, receipt.defense);
+        break;
+      case "recruit":
+        result = replay.recruit();
+        break;
+      default:
+        return false;
+    }
+    if (seat !== (result.seat ?? active) || !sameSnapshot(entry, { receipt: result, seat, round })) return false;
+  }
+  return sameSnapshot(replay.checkpoint(), checkpoint);
+}
+
 export function encodeLocalMatch({ mode, seats, game, history }) {
-  const payload = { mode, seats, checkpoint: game.checkpoint(), history };
-  return JSON.stringify({ format: localMatchKey, version, checksum: checksum(JSON.stringify(payload)), payload });
+  const board = game.view().board;
+  const payload = { mode, seats, checkpoint: game.checkpoint(), history, ...(board && { board }) };
+  return JSON.stringify({ format: localMatchKey, version: board ? portsVersion : version,
+    checksum: checksum(JSON.stringify(payload)), payload });
 }
 
 export function decodeLocalMatch(raw) {
   if (typeof raw !== "string" || raw.length > maxSaveLength) return null;
   try {
     const data = JSON.parse(raw);
-    if (data.format !== localMatchKey || data.version !== version || !data.payload ||
+    if (data.format !== localMatchKey || ![version, portsVersion].includes(data.version) || !data.payload ||
       data.checksum !== checksum(JSON.stringify(data.payload))) return null;
-    const { mode, seats, checkpoint, history } = data.payload;
+    const { mode, seats, checkpoint, history, board } = data.payload;
     if (!["solo", "shared"].includes(mode) || !Array.isArray(seats) ||
       seats.length !== order.length || !order.every((seat) => seats.includes(seat)) || !checkpoint) return null;
+    if (data.version === portsVersion) {
+      if (mode !== "shared" || board !== threePorts.id) return null;
+      const game = createGame({ board, checkpoint });
+      return portsHistoryMatches(history, game.checkpoint()) ? { mode, seats, game, history } : null;
+    }
     const game = createGame({ checkpoint });
     return historyMatches(history, game.view()) ? { mode, seats, game, history } : null;
   } catch {

@@ -1,55 +1,66 @@
+import { boardMap, classicEstuary } from "./board-maps.mjs";
+
 const order = Object.freeze(["C", "A", "B"]);
 const tides = ["Low", "Middle", "High"];
 const rounds = 4;
 const turnLimit = order.length * rounds;
 const passageOffers = [0, 1, 2, "refuse"];
-const routes = {
-  ford: { name: "Stone Ford", closedAt: "High" },
-  ferry: { name: "Harbor Ferry", closedAt: "Low" },
-};
 
 const rollIsValid = (die) => Number.isInteger(die) && die >= 1 && die <= 6;
+const openingTide = (die) => die === null ? 1 : Math.floor((die - 1) / 2);
 const inRange = (value, max) => Number.isInteger(value) && value >= 0 && value <= max;
 const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const hasFields = (value, fields) => record(value) && Object.keys(value).length === fields.length &&
   fields.every((key) => Object.hasOwn(value, key));
 const copyPlayers = (players) => Object.fromEntries(order.map((seat) => [seat, { ...players[seat] }]));
 
-function readCheckpoint(value) {
+function readCheckpoint(value, map, crossings) {
   const invalid = () => { throw new Error("Invalid checkpoint."); };
-  if (!hasFields(value, ["phase", "completedTurns", "tideIndex", "lastRoll", "players", "owners", "offers"])) invalid();
-  const { phase, completedTurns, tideIndex, lastRoll, players, owners, offers } = value;
+  const fields = ["phase", "completedTurns", "tideIndex", "lastRoll", "players", "owners", "offers"];
+  const classic = map === classicEstuary;
+  if (!classic) fields.push("openingDie");
+  if (!hasFields(value, fields)) invalid();
+  const { phase, completedTurns, tideIndex, lastRoll, players, owners, offers, openingDie = null } = value;
+  if (!classic && !rollIsValid(openingDie)) invalid();
   if (!inRange(completedTurns, turnLimit) || !inRange(tideIndex, tides.length - 1)) invalid();
   if (completedTurns === turnLimit ? phase !== "ended" :
     phase !== "act" && !(phase === "roll" && completedTurns > 0)) invalid();
   const hasRolled = completedTurns > (phase === "roll" ? 1 : 0);
-  if (hasRolled ? !rollIsValid(lastRoll) : lastRoll !== null || tideIndex !== 1) invalid();
+  if (hasRolled ? !rollIsValid(lastRoll) : lastRoll !== null || tideIndex !== openingTide(openingDie)) invalid();
 
   if (!hasFields(players, order)) invalid();
   for (const [index, seat] of order.entries()) {
     const player = players[seat];
     const turns = Math.floor((completedTurns + order.length - 1 - index) / order.length);
-    if (!hasFields(player, ["strength", "coins", "contracts", "detour"]) ||
+    if (!hasFields(player, ["strength", "coins", "contracts", "detour"])) invalid();
+    const detourIsValid = classic ? typeof player.detour === "boolean" : player.detour === null ||
+      (typeof player.detour === "string" && map.routes[player.detour]?.kind === "trail");
+    if (!detourIsValid ||
       !inRange(player.strength, 3 + 2 * turns) || !inRange(player.coins, 3 * order.length) ||
-      !inRange(player.contracts, turns) || typeof player.detour !== "boolean") invalid();
+      !inRange(player.contracts, turns)) invalid();
   }
   if (order.reduce((sum, seat) => sum + players[seat].coins, 0) !== 3 * order.length) invalid();
-  if (!hasFields(owners, Object.keys(routes)) || !Object.values(owners).every((seat) => order.includes(seat))) invalid();
+  if (!hasFields(owners, Object.keys(crossings)) || !Object.values(owners).every((seat) => order.includes(seat))) invalid();
   if (!record(offers) || Object.entries(offers).some(([key, offer]) =>
-    phase !== "act" || !Object.hasOwn(routes, key) || !passageOffers.includes(offer) ||
-    owners[key] === order[completedTurns % order.length] || routes[key].closedAt === tides[tideIndex])) invalid();
+    phase !== "act" || !Object.hasOwn(crossings, key) || !passageOffers.includes(offer) ||
+    owners[key] === order[completedTurns % order.length] || crossings[key].closedAt === tides[tideIndex])) invalid();
 
   return { ...value, players: copyPlayers(players), owners: { ...owners }, offers: { ...offers } };
 }
 
-function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpoint: saved } = {}) {
-  const initial = saved === undefined ? null : readCheckpoint(saved);
+function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpoint: saved, board = classicEstuary.id } = {}) {
+  const map = boardMap(board);
+  const classic = map === classicEstuary;
+  const crossings = Object.fromEntries(Object.entries(map.routes).filter(([, route]) => route.kind === "crossing"));
+  const initial = saved === undefined ? null : readCheckpoint(saved, map, crossings);
+  const openingDie = classic ? null : initial?.openingDie ?? rollDie();
+  if (!classic && !rollIsValid(openingDie)) throw new Error("Roll a six-sided die.");
   const players = initial?.players ?? Object.fromEntries(order.map((seat) => [
-    seat, { strength: 3, coins: 3, contracts: 0, detour: false },
+    seat, { strength: 3, coins: 3, contracts: 0, detour: classic ? false : null },
   ]));
-  const owners = initial?.owners ?? { ford: "A", ferry: "B" };
+  const owners = initial?.owners ?? Object.fromEntries(Object.entries(crossings).map(([key, { owner }]) => [key, owner]));
   const offers = new Map(Object.entries(initial?.offers ?? {}));
-  let tideIndex = initial?.tideIndex ?? 1;
+  let tideIndex = initial?.tideIndex ?? openingTide(openingDie);
   let completedTurns = initial?.completedTurns ?? 0;
   let lastRoll = initial?.lastRoll ?? null;
   let phase = initial?.phase ?? "act";
@@ -63,14 +74,15 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpo
   }
 
   function describe(key) {
-    if (!Object.hasOwn(routes, key)) throw new Error("Choose a contested crossing.");
-    const { name, closedAt } = routes[key];
+    if (!Object.hasOwn(crossings, key)) throw new Error("Choose a contested crossing.");
+    const { name, closedAt } = crossings[key];
     return { key, name, owner: owners[key], open: tide() !== closedAt, offer: offers.get(key) ?? null };
   }
 
   function deliveryProblem(route) {
     const seat = active();
-    if (players[seat].detour) return "You must finish Ridge Road on your next delivery.";
+    if (players[seat].detour) return classic ? "You must finish Ridge Road on your next delivery."
+      : "You must finish the pending trail on your next delivery.";
     if (!route.open) return "That crossing is closed.";
     if (route.owner === seat) return null;
     if (typeof route.offer !== "number") return "You do not have passage.";
@@ -107,7 +119,7 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpo
       round: Math.min(rounds, 1 + Math.floor(completedTurns / order.length)),
       active: phase === "ended" ? null : active(),
       players: copyPlayers(players),
-      crossings: Object.keys(routes).map((key) => {
+      crossings: Object.keys(crossings).map((key) => {
         const route = describe(key);
         return {
           ...route,
@@ -117,6 +129,7 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpo
         };
       }),
       winner: phase === "ended" ? resolveWinner() : null,
+      ...(!classic && { board: map.id }),
     };
   }
 
@@ -124,6 +137,7 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpo
     return {
       phase, completedTurns, tideIndex, lastRoll,
       players: copyPlayers(players), owners: { ...owners }, offers: Object.fromEntries(offers),
+      ...(!classic && { openingDie }),
     };
   }
 
@@ -151,10 +165,13 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpo
     checkAction();
     const seat = active();
     const player = players[seat];
+    const path = map.routes[key];
+    const arrival = path?.destination ? { destination: path.destination } : {};
     let toll = 0;
-    if (key === "road") {
-      player.detour = !player.detour;
-      if (player.detour) return finish({ type: "detour", seat, route: key });
+    if (path?.kind === "trail") {
+      if (!classic && player.detour && player.detour !== key) throw new Error("You must finish the pending trail first.");
+      player.detour = player.detour ? (classic ? false : null) : (classic ? true : key);
+      if (player.detour) return finish({ type: "detour", seat, route: key, ...arrival });
     } else {
       const route = describe(key);
       const problem = deliveryProblem(route);
@@ -166,7 +183,7 @@ function createGame({ rollDie = () => 1 + Math.floor(Math.random() * 6), checkpo
       }
     }
     player.contracts += 1;
-    return finish({ type: "delivery", seat, route: key, toll });
+    return finish({ type: "delivery", seat, route: key, ...arrival, toll });
   }
 
   function contest(key, attack, defense) {

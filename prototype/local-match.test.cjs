@@ -9,6 +9,27 @@ function record(game, history, action) {
   history.push({ receipt, seat: receipt.seat ?? active, round });
 }
 
+test("Three Ports reloads the exact route and rejects a different receipt destination", () => {
+  const { encodeLocalMatch, decodeLocalMatch } = require("./local-match.mjs");
+  const game = createGame({ board: "three-ports-v1", rollDie: () => 3 });
+  const history = [];
+  const seats = ["C", "A", "B"];
+  for (const route of ["lockTrail", "upperFord", "harborFerry"]) {
+    record(game, history, () => game.deliver(route));
+    record(game, history, () => ({ type: "rolled", ...game.rollTide() }));
+  }
+  const raw = encodeLocalMatch({ mode: "shared", seats, game, history });
+  assert.equal(JSON.parse(raw).version, 2);
+  const restored = decodeLocalMatch(raw);
+  assert.deepEqual(restored.game.view(), game.view());
+  assert.deepEqual(restored.history, history);
+  assert.equal(restored.game.deliver("lockTrail").destination, "lockWharf");
+  assert.equal(restored.game.view().players.C.contracts, 1);
+  const shifted = history.map((entry) => structuredClone(entry));
+  shifted[2].receipt.destination = "lockWharf";
+  assert.equal(decodeLocalMatch(encodeLocalMatch({ mode: "shared", seats, game, history: shifted })), null);
+});
+
 test("hydrates a confirmed toll, paid delivery, tide and cargo without drawing or reapplying anything", () => {
   let rolls = 0;
   const draws = [1, 1, 5];

@@ -5,6 +5,53 @@ const { createGame } = require("./game.mjs");
 const gameWithRolls = (...dice) => createGame({ rollDie: () => dice.shift() ?? 3 });
 const crossing = (game, key) => game.view().crossings.find((route) => route.key === key);
 
+test("Three Ports gives every seat one crossing and every destination two real paths", () => {
+  const { junction, threePorts } = require("./board-maps.mjs");
+  assert.equal(threePorts.id, "three-ports-v1");
+  assert.equal(threePorts.ports.length, 3);
+  const routes = Object.values(threePorts.routes);
+  assert.equal(routes.length, 6);
+  for (const port of threePorts.ports) {
+    const approaches = routes.filter(({ destination }) => destination === port.key);
+    assert.deepEqual(approaches.map(({ kind }) => kind).sort(), ["crossing", "trail"]);
+    for (const { points } of approaches) {
+      assert.deepEqual(points[0], junction);
+      assert.deepEqual(points.at(-1), port.point);
+    }
+  }
+  for (const [die, blocked] of [[1, "B"], [3, "C"], [5, "A"]]) {
+    const game = createGame({ board: threePorts.id, rollDie: () => die });
+    const state = game.view();
+    assert.equal(state.board, threePorts.id);
+    assert.deepEqual(state.crossings.map(({ owner }) => owner).sort(), ["A", "B", "C"]);
+    assert.deepEqual(state.crossings.filter(({ open }) => !open).map(({ owner }) => owner), [blocked]);
+  }
+});
+
+test("Three Ports binds a two-action load to its destination and keeps rival passage and control", () => {
+  const game = createGame({ board: "three-ports-v1", rollDie: () => 3 });
+  const play = (action) => { const result = action(); game.rollTide(); return result; };
+  assert.throws(() => game.deliver("lockBridge"), /closed/);
+  assert.deepEqual(play(() => game.deliver("lockTrail")),
+    { type: "detour", seat: "C", route: "lockTrail", destination: "lockWharf" });
+  assert.equal(game.view().players.C.contracts, 0);
+  assert.equal(play(() => game.deliver("upperFord")).destination, "grainMarket");
+  assert.equal(play(() => game.deliver("harborFerry")).destination, "harborDepot");
+  const pending = game.checkpoint();
+  assert.throws(() => game.deliver("marketTrail"), /finish/);
+  assert.throws(() => game.deliver("upperFord"), /finish/);
+  assert.deepEqual(game.checkpoint(), pending);
+  assert.deepEqual(play(() => game.deliver("lockTrail")),
+    { type: "delivery", seat: "C", route: "lockTrail", destination: "lockWharf", toll: 0 });
+
+  game.quote("harborFerry", 2);
+  assert.equal(play(() => game.deliver("harborFerry")).toll, 2);
+  assert.equal(game.view().players.A.coins, 1);
+  assert.equal(game.view().players.B.coins, 5);
+  play(() => game.contest("upperFord", 2, 1));
+  assert.equal(crossing(game, "upperFord").owner, "B");
+});
+
 test("sets up three seats and requires one action per turn after the tide roll", () => {
   const game = gameWithRolls();
   const initial = game.view();
