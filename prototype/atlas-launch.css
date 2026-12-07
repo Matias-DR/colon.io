@@ -1,0 +1,13 @@
+#match .atlas-launch {
+  display: none;
+}
+
+html[lang="en"] #match.is-setup .atlas-launch[lang="en"],
+html[lang="es"] #match.is-setup .atlas-launch[lang="es"] {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  margin-block-start: .35rem;
+  color: inherit;
+  text-underline-offset: .22em;
+}

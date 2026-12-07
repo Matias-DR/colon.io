@@ -7,7 +7,7 @@
   <title>Colon.io — Estuary playtest</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./board-entry.mjs"></script>
 </head>
 <body>
   <header class="masthead shell">
@@ -104,6 +104,8 @@
         <h2 id="command-title" tabindex="-1">Choose how to play</h2>
         <p id="prompt">Play on your own or share this screen.</p>
         <div id="controls" class="controls"></div>
+        <a class="atlas-launch" href="?board=atlas" lang="en">The Tidal Atlas · 3 players</a>
+        <a class="atlas-launch" href="?board=atlas&amp;lang=es" lang="es">Atlas de las Mareas · 3 jugadores</a>
         <p id="update" class="update" role="status"></p>
         <details class="solo-activity" id="solo-activity" hidden>
           <summary data-i18n="soloMoves">Rival moves</summary>
