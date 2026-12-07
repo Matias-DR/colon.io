@@ -46,10 +46,13 @@ async function isolatedEngine(...edits) {
 export async function openingWithout(seat) {
   assert(order.includes(seat), "Unknown seat");
   if (seat === "C") return createGame;
-  const initializer = 'const owners = { ford: "A", ferry: "B" };';
+  const initializer = 'const owners = initial?.owners ?? ';
   const ford = seat === "A" ? "C" : "A";
   const ferry = seat === "B" ? "C" : "B";
-  return isolatedEngine([initializer, `const owners = { ford: "${ford}", ferry: "${ferry}" };`]);
+  return isolatedEngine([
+    `${initializer}{ ford: "A", ferry: "B" };`,
+    `${initializer}{ ford: "${ford}", ferry: "${ferry}" };`,
+  ]);
 }
 
 export function extraStartingStrength() {
