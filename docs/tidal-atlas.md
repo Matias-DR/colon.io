@@ -8,4 +8,12 @@ Every district has two dry routes to the next district. A nearby market is five 
 
 Each seat starts with three crossings, one of each tide restriction. At each opening tide, every seat can reach a nearby market in three legs without paying a rival. This measures access, not competitive win rates.
 
+## Play a turn
+
+1. Read the tide. The game rolls at setup and again between turns. The tide can fall, stay, or rise one level; it never changes the owner of a crossing.
+2. Travel one or two connected legs, using at most one open crossing. Roads are always free. The controller of an open rival crossing can authorize free passage, ask for one or two coins, or refuse; coins move only if the caravan travels. Stop at a market other than the last one you served to earn a delivery.
+3. Instead of traveling, contest an adjacent open rival crossing or recruit two strength (maximum six). Both players spend the strength they commit privately. The defender retains control on a tie; neither caravan moves in a contest.
+
+After twelve rounds, compare deliveries, then coins, then controlled crossings. If still tied, share the win. The [Atlas engine](../prototype/atlas-game.mjs) stores its opening roll and confirmed actions under a separate local key; pending toll quotes and private selections are not saved.
+
 The [versioned map data](../prototype/atlas-map.mjs) is shared by the rules and the chart. The map was inspired by the route networks of [Colonist: Seafarers](https://colonist.io/catan-rules/seafarers) and the connected regions of [Risk](https://instructions.hasbro.com/en-gb/instruction/risk-game), not their scoring or combat systems.
