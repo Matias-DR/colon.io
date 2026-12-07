@@ -119,3 +119,35 @@ Al cerrar el hito, sigue con otro solo si está documentado, autorizado y tiene 
 - `npm test`: 9/9; `npm run test:browser`: 28/28, including both 12-turn modes, hidden commitments in shared play and both paired solo replays. Opening harness: 7/7. `npm run measure:cold -- Vite=<isolated build>`: 12/12 accepted first moves, 3 requests, 34,800 transferred bytes, 890.60 ms p50 in the lab. This is a fresh control measurement, not a performance improvement claim. RDD is user-disabled/unmanaged; no native review was started. Risk: none (test-only overlay; no game rule or shared client changed).
 - Human comparison: reference the [three reported v0.1 games](close-local-v01.md#l6--human-solo-evidence-verified), not new tests of the bilingual copy. C won the prior solo capture on order after a 2/3 tie, lost the paid solo match on coins, and had 0 contracts after a tied 3-vs-3 opening contest in the shared match. They motivate the trials and delimit the model; they cannot attest to either new rule. Candidate-versus-control human play was not run because neither trial qualified.
 - Next action requiring participants: run the two L3 blind observations on the current v0.1 build and record their exact answers. Keep both tested rules out; no further feature or publication is authorized.
+
+### L10 — Resume opening competitiveness
+
+```text
+entonces primero sigamos por dale apertura competitiva al jugador que empieza sin cruce
+```
+
+- Resumed on `feat/bilingual-static-build` at `d05519d`. Keep prior working-tree changes, open previews and browser saves untouched. The three earlier trials remain rejected; use the existing L5 screen. The opening replay test suite is RED (6/7): `openingWithout("A")` fails the exact-once engine anchor after local match recovery wrapped the default owners in `initial?.owners ?? …`. Fix the isolated diagnostic anchor, not the shipped game or checkpoint.
+
+### L11 — Pre-registered trial: escort a Ridge Road load
+
+- Only the player who started without a crossing may escort fresh cargo through Ridge Road in a single Deliver action for **1 strength**, and only while controlling neither crossing. An escort advances the turn and delivers one load, grants no coins or ownership, cannot replace a pending regular detour, and cannot be used with zero strength. Three starting strength cannot cover all four deliveries, and recruiting also consumes a turn. Losing a crossing does not transfer this opening option to another seat.
+- Use the L4 policies, slots and tide paths unchanged. Try ordinary deliveries, paid offers and contests in the existing profile-specific order; use escort only before falling back to the ordinary road or recruiting. Preserve the L5 gate exactly: +0.20 deliveries and +5 percentage points of delivery-decided wins in at least one profile, with the original limits for the other profile and A/B. Report passage use and the breakdown by winning rule. Test refusal, exhausted strength and the unchanged two-action fallback so the result cannot be mistaken for free passage or four guaranteed deliveries.
+- This is one isolated experiment, not an approved change to v0.1. If it passes, the numerical result qualifies it for a decision on the rule; it does not change a saved or new regular match on its own.
+
+### L12 — Restore the paired control
+
+- `node --test scripts/opening-balance.test.mjs`: RED 6/7 at `d05519d`, then GREEN 7/7. `node scripts/opening-balance.mjs baseline`: old exit 1 on `Engine changed; review the counterfactual`; new exit 0 with stdout and stderr identical to the last good `773976a` in an isolated copy. The engine and checkpoint codec remain unchanged.
+- `5e558d2` holds the scoped diagnostic repair. Risk: none (only the ownership-swap experiment's source anchor). Receipt-driven development is disabled globally; no native review was started.
+
+### L13 — Escort passes the paired screen, not an approval
+
+- Reproduce with `node scripts/opening-balance.mjs escort`. The report has 19,601 clamped tide paths (177,147 weighted sequences per profile). Relative to v0.1, C's deliveries went **3.000 → 4.000** in Delivery and **2.000 → 4.000** in Crossing. Crossing produced **10,923/177,147** (6.1661%) C wins, all on deliveries; Delivery still produced zero C wins since A always reached four. C won no coin or turn-order tiebreaks in either profile.
+- A/B had unchanged mean deliveries and coins in both profiles. In Crossing, B's two-behind frequency increased **5.6360% → 6.0543%** (+0.4183 percentage points, within L5); all other A/B two-behind rates were unchanged. Paid passage occurred in every weighted match in both profiles; C paid 3 coins in Delivery and 2 in Crossing as before. This is evidence under the two fixed policies, not a result for arbitrary rivals.
+- Replay `1,1,1,1,1,1,1,1,5,5,1` in Crossing: C opens by paying 2 coins at the Ford; the escort raises C from **2 deliveries / 1 coin** to **4 / 1**. A remains **3 / 7** and B **3 / 1**. C wins by deliveries, not on tied scores.
+- Candidate probes RED 0/2 before the export and command existed, GREEN 2/2 after implementation, and refactored suite 12/12. `baseline`, `strength`, and `road` stdout, stderr and exit match the isolated `5e558d2` base exactly. `--help` only added the new command. Official Node suite 16/16 and isolated Vite build passed. No regular rule, match record, preview, or running session changed.
+
+### L14 — Independent local verification
+
+- Independent build and `npm run test:browser` passed **39/39** on the official v0.1 game in an isolated copy, including full solo/shared matches and reload. The independent report matched the L5 result and the old CLI output. An invalid command kept its original assertion and exit status; Node stack locations moved with the implementation.
+- Independent refusal fixture: three escorted deliveries expend all three starting strength, leave coins and crossing control unchanged, and a rejected fourth attempt leaves state unchanged. An ordinary Ridge Road action still starts a two-action detour. The parent reran `escort` after handoff and confirmed 10,923 outright wins and zero coin or turn-order wins in Crossing.
+- Risk: item 3 (the experimental commands share policy and dispatch; no production rule or saved data changed). Receipt-driven development remained disabled. No fresh cold-load timing was needed for this test-only change. Keep v0.1 live until the owner approves the specific escort rule for both local modes.

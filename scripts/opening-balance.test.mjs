@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { createGame } from "../prototype/game.mjs";
 import {
-  extraStartingStrength, openingRoadShortcut, openingWithout, play, scoreline, weightedTides,
+  extraStartingStrength, openingRoadShortcut, openingWithout, play, ridgeRoadEscort, scoreline, weightedTides,
 } from "./opening-balance.mjs";
 
 test("weighted tide paths represent every equiprobable fall/stay/rise sequence", () => {
@@ -97,4 +99,113 @@ test("the opening detour can be finished early by paying strength, but is option
   const normal = trial();
   assert.equal(normal.deliver("road").type, "detour");
   assert.deepEqual(normal.view().players.C, { strength: 3, coins: 3, contracts: 0, detour: true });
+});
+
+test("the starting player without a crossing may escort denied loads only while eligible", async () => {
+  const trial = await ridgeRoadEscort();
+  const steady = () => trial({ rollDie: () => 3 });
+  const escort = (game) => game.deliver("road", true);
+  const advance = (game) => {
+    for (const seat of ["A", "B"]) {
+      game.rollTide();
+      assert.equal(game.view().active, seat);
+      game.recruit();
+    }
+    game.rollTide();
+    assert.equal(game.view().active, "C");
+  };
+  const reject = (game) => {
+    const before = game.view();
+    assert.throws(() => escort(game), /escort is unavailable/i);
+    assert.deepEqual(game.view(), before);
+  };
+  const game = steady();
+  for (let delivered = 1; delivered <= 3; delivered++) {
+    game.quote("ford", "refuse");
+    game.quote("ferry", "refuse");
+    const before = game.view();
+    assert.equal(before.escortCost, 1);
+    assert.deepEqual(escort(game), { type: "delivery", seat: "C", route: "road", toll: 0 });
+    const after = game.view();
+    assert.deepEqual(after.players, { ...before.players,
+      C: { strength: 3 - delivered, coins: 3, contracts: delivered, detour: false },
+    });
+    assert.deepEqual(after.crossings.map(({ owner, offer }) => [owner, offer]), [["A", null], ["B", null]]);
+    assert.equal(after.completedTurns, before.completedTurns + 1);
+    assert.equal(after.phase, "roll");
+    advance(game);
+  }
+  reject(game);
+  assert.deepEqual(game.deliver("road"), { type: "detour", seat: "C", route: "road" });
+  assert.equal(game.view().players.C.contracts, 3);
+
+  const normal = steady();
+  assert.equal(normal.deliver("road").type, "detour");
+  advance(normal);
+  reject(normal);
+  assert.equal(normal.deliver("road").type, "delivery");
+  assert.deepEqual(normal.view().players.C, { strength: 3, coins: 3, contracts: 1, detour: false });
+
+  const contested = steady();
+  assert.equal(contested.contest("ford", 1, 0).owner, "C");
+  contested.rollTide();
+  assert.equal(contested.view().active, "A");
+  reject(contested);
+  contested.recruit();
+  contested.rollTide();
+  contested.recruit();
+  contested.rollTide();
+  assert.equal(contested.view().active, "C");
+  reject(contested);
+});
+
+const harnessPath = fileURLToPath(new URL("./opening-balance.mjs", import.meta.url));
+function runReport(command) {
+  const result = spawnSync(process.execPath, [harnessPath, command], { encoding: "utf8", timeout: 45_000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.tidePaths, 19_601);
+  assert.deepEqual(Object.keys(report.profiles), ["delivery", "crossing"]);
+  return report;
+}
+
+for (const command of ["baseline", "strength", "road"]) {
+  test(`the ${command} command keeps its original weighted result`, () => {
+    const report = runReport(command);
+    const crossing = report.profiles.crossing;
+    const control = command === "baseline" ? crossing.without.C : crossing.control;
+    assert.equal(control.matches, 177_147);
+    assert.equal(control.seats.C.contracts, 2 * control.matches);
+    if (command === "baseline") {
+      assert.equal(crossing.without.A.seats.A.contracts, 2 * control.matches);
+      assert.equal(crossing.without.B.seats.B.contracts, 2 * control.matches);
+    } else {
+      const trial = crossing.trial;
+      assert.equal(trial.matches, control.matches);
+      assert.deepEqual(trial.seats.C.wins, { contracts: 0, coins: 0, seat: 0 });
+      if (command === "road") assert.equal(trial.seats.C.contracts, 3 * control.matches);
+      else assert.equal(trial.seats.C.contractLead, 26_595);
+    }
+  });
+}
+
+test("the escort comparison includes a paid opening and an outright delivery win", async () => {
+  const help = spawnSync(process.execPath, [harnessPath, "--help"], { encoding: "utf8", timeout: 5000 });
+  assert.ifError(help.error);
+  assert.equal(help.status, 0);
+  assert.equal(help.stderr, "");
+  assert.match(help.stdout, /^escort: .*Ridge Road escort\./m);
+  const report = runReport("escort");
+  const { control, trial } = report.profiles.crossing;
+  assert.equal(trial.matches, 177_147);
+  assert.equal(control.seats.C.wins.contracts, 0);
+  assert.ok(trial.seats.C.wins.contracts > 0);
+  const rolls = [1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 1];
+  const replay = play(await ridgeRoadEscort(), rolls, "crossing");
+  assert.deepEqual(play(createGame, rolls, "crossing").score, { C: [2, 1], A: [3, 7], B: [3, 1] });
+  assert.deepEqual(replay.opening, { type: "delivery", seat: "C", route: "ford", toll: 2 });
+  assert.deepEqual(replay.score, { C: [4, 1], A: [3, 7], B: [3, 1] });
+  assert.deepEqual(replay.winner, { seat: "C", reason: "contracts" });
 });

@@ -11,6 +11,8 @@ const rollsPerMatch = 11;
 const soloSeed = [1, 3, 5, 5, 3, 1, 3, 1, 5, 3, 5];
 const sharedSeed = [4, 5, 1, 3, 6, 6, 2, 4, 1, 5, 3];
 const perSeat = (value) => Object.fromEntries(order.map((seat) => [seat, value()]));
+const defaultOwners = '{ ford: "A", ferry: "B" }';
+const ownerInitializer = `const owners = initial?.owners ?? ${defaultOwners};`;
 
 export function weightedTides() {
   const paths = [];
@@ -46,12 +48,10 @@ async function isolatedEngine(...edits) {
 export async function openingWithout(seat) {
   assert(order.includes(seat), "Unknown seat");
   if (seat === "C") return createGame;
-  const initializer = 'const owners = initial?.owners ?? ';
   const ford = seat === "A" ? "C" : "A";
   const ferry = seat === "B" ? "C" : "B";
   return isolatedEngine([
-    `${initializer}{ ford: "A", ferry: "B" };`,
-    `${initializer}{ ford: "${ford}", ferry: "${ferry}" };`,
+    ownerInitializer, `const owners = initial?.owners ?? { ford: "${ford}", ferry: "${ferry}" };`,
   ]);
 }
 
@@ -73,6 +73,29 @@ export function openingRoadShortcut() {
       if (key !== "road" || cost === null || player.strength < cost) {
         throw new Error("The opening shortcut is unavailable.");
       }
+      player.strength -= cost;
+    } else if (key === "road") {`],
+  );
+}
+
+export function ridgeRoadEscort() {
+  return isolatedEngine(
+    [ownerInitializer, `const startingOwners = ${defaultOwners};
+  const owners = initial?.owners ?? { ...startingOwners };
+  const openingSeat = order.find((seat) => !Object.values(startingOwners).includes(seat));`],
+    ["function view() {", `function escortCost() {
+    const seat = active();
+    if (phase !== "act" || seat !== openingSeat || Object.values(owners).includes(seat)) return null;
+    const player = players[seat];
+    return !player.detour && player.strength >= 1 ? 1 : null;
+  }
+  function view() {`],
+    ["phase, completedTurns, tide: tide(), lastRoll, rounds,", `phase, completedTurns, tide: tide(), lastRoll, rounds,
+      escortCost: escortCost(),`],
+    ["function deliver(key) {", "function deliver(key, useEscort = false) {"],
+    ['if (key === "road") {', `if (useEscort) {
+      const cost = escortCost();
+      if (key !== "road" || cost === null) throw new Error("The escort is unavailable.");
       player.strength -= cost;
     } else if (key === "road") {`],
   );
@@ -110,6 +133,7 @@ function chooseAction(game, state, policy, paid, received, cashBlocked) {
   }
   if (quoted.length) cashBlocked[active]++;
   if (capture) return contest();
+  if (state.escortCost) return game.deliver("road", true);
   return round < rounds ? game.deliver("road") : game.recruit();
 }
 
@@ -192,17 +216,19 @@ function summarize(factory, paths, profile, toll) {
 
 async function main(command) {
   if (command === "--help") {
-    console.log("Usage: node scripts/opening-balance.mjs [baseline|strength|road]\n" +
+    console.log("Usage: node scripts/opening-balance.mjs [baseline|strength|road|escort]\n" +
       "baseline: weighted v0.1, ownership swaps, and the paid-quote diagnostic.\n" +
       "strength: pair v0.1 with the +1 opening strength trial.\n" +
-      "road: pair v0.1 with a one-action opening detour costing 2 strength.\nResults are written as JSON.");
+      "road: pair v0.1 with a one-action opening detour costing 2 strength.\n" +
+      "escort: pair v0.1 with the opening role's one-strength Ridge Road escort.\nResults are written as JSON.");
     return;
   }
-  assert(["baseline", "strength", "road"].includes(command), "Use --help for valid commands");
+  const trials = { strength: extraStartingStrength, road: openingRoadShortcut, escort: ridgeRoadEscort };
+  assert(command === "baseline" || Object.hasOwn(trials, command), "Use --help for valid commands");
   const paths = weightedTides();
   const report = { tidePaths: paths.length, profiles: {} };
   if (command !== "baseline") {
-    const trial = await (command === "strength" ? extraStartingStrength() : openingRoadShortcut());
+    const trial = await trials[command]();
     for (const profile of Object.keys(profiles)) {
       report.profiles[profile] = {
         control: summarize(createGame, paths, profile),
