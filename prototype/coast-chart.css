@@ -1,0 +1,78 @@
+.coast-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: visible;
+  color: #213e3b;
+  --chart-ink: #314b43;
+  --chart-paper: #eed9a8;
+  --chart-ocean: #8dbdb4;
+  --chart-shore: #f1deb2;
+}
+.coast-chart .sea { fill: var(--chart-ocean); }
+.coast-chart .sea-grain { fill: url(#chart-sea-lines); opacity: .25; }
+.coast-chart .sea-grain path { fill: none; stroke: #f1e4bd; stroke-width: 1; }
+.coast-chart .tile-ground { stroke: var(--chart-shore); stroke-width: 5; stroke-linejoin: round; }
+.coast-chart .tile-etch { fill: url(#chart-paper); stroke: #977b50; stroke-width: 1.25; stroke-linejoin: round; }
+.coast-chart .tile-wood .tile-ground { fill: #6f8b67; }
+.coast-chart .tile-brick .tile-ground { fill: #c58b63; }
+.coast-chart .tile-wheat .tile-ground { fill: #d7b65e; }
+.coast-chart .tile-sheep .tile-ground { fill: #94a879; }
+.coast-chart .tile-ore .tile-ground { fill: #89928b; }
+.coast-chart .tile-desert .tile-ground { fill: #d9bd7e; }
+.coast-chart .terrain-pines, .coast-chart .terrain-kiln, .coast-chart .terrain-wheat,
+.coast-chart .terrain-sheep, .coast-chart .terrain-quarry, .coast-chart .terrain-dunes { pointer-events: none; }
+.coast-chart .ground-line, .coast-chart .meadow, .coast-chart .grass { fill: none; stroke: #385b45; stroke-width: 1; }
+.coast-chart .pine-trunk { stroke: #765b3b; stroke-width: 2; }
+.coast-chart .pine { fill: #315746; stroke: #28493d; stroke-width: 1; stroke-linejoin: round; }
+.coast-chart .pine-mark { fill: none; stroke: #92a17b; stroke-width: .8; }
+.coast-chart .kiln { fill: #a4533b; stroke: #673d31; stroke-width: 1.4; stroke-linejoin: round; }
+.coast-chart .kiln-mark { fill: none; stroke: #e1b082; stroke-width: 1.1; }
+.coast-chart .kiln-smoke { fill: none; stroke: #786959; stroke-width: 1.2; }
+.coast-chart .terrace { fill: none; stroke: #9c712f; stroke-width: 1.5; }
+.coast-chart .wheat-stalk, .coast-chart .wheat-head { fill: none; stroke: #765c2a; stroke-width: 1.3; stroke-linecap: round; }
+.coast-chart .lamb { fill: #f1e8d0; stroke: #495947; stroke-width: 1; }
+.coast-chart .lamb-detail { fill: none; stroke: #495947; stroke-width: 1; }
+.coast-chart .lamb-eye { fill: #263a35; }
+.coast-chart .quarry-rock { fill: #777e79; stroke: #424f4b; stroke-width: 1.3; stroke-linejoin: round; }
+.coast-chart .ore-vein { fill: none; stroke: #ddcda5; stroke-width: 1.5; }
+.coast-chart .dune { fill: none; stroke: #a97b3d; stroke-width: 1.6; }
+.coast-chart .dune-mark { fill: none; stroke: #f3dda7; stroke-width: 1; }
+.coast-chart .number-token circle { fill: #f5e7c3; stroke: #775d3c; stroke-width: 1.35; }
+.coast-chart .number-token text { fill: #3d392d; font: 700 10px Georgia, serif; text-anchor: middle; }
+.coast-chart .number-token .number-pips circle { fill: #754638; stroke: none; }
+.coast-chart .number-hot circle { stroke: #a5412d; stroke-width: 2; }
+.coast-chart .number-hot text { fill: #a5412d; }
+.coast-chart .robber path { fill: #273b3b; stroke: #f2e2b7; stroke-width: 1.2; stroke-linejoin: round; }
+.coast-chart .robber circle { fill: #273b3b; stroke: #f2e2b7; stroke-width: 1; }
+.coast-chart .edge-ink { fill: none; stroke: #775e43; stroke-width: 2.2; stroke-linecap: round; opacity: .75; }
+.coast-chart .piece-road { fill: none; stroke: #f4e3bd; stroke-width: 6; stroke-linecap: round; }
+.coast-chart .piece-road.seat-0 { stroke: var(--seat-0); }.coast-chart .piece-road.seat-1 { stroke: var(--seat-1); }
+.coast-chart .piece-road.seat-2 { stroke: var(--seat-2); }.coast-chart .piece-road.seat-3 { stroke: var(--seat-3); }
+.coast-chart .piece-settlement, .coast-chart .piece-city { stroke: #f7e8c8; stroke-width: 1.8; stroke-linejoin: round; }
+.coast-chart .piece-settlement.seat-0, .coast-chart .piece-city.seat-0 { fill: var(--seat-0); }
+.coast-chart .piece-settlement.seat-1, .coast-chart .piece-city.seat-1 { fill: var(--seat-1); }
+.coast-chart .piece-settlement.seat-2, .coast-chart .piece-city.seat-2 { fill: var(--seat-2); }
+.coast-chart .piece-settlement.seat-3, .coast-chart .piece-city.seat-3 { fill: var(--seat-3); }
+.coast-chart .city-tier { fill: none; stroke: #f7e8c8; stroke-width: 1; }
+.coast-chart .vertex-dot { fill: #f0dfb5; stroke: #645640; stroke-width: 1.25; }
+.coast-chart .port-rope { fill: none; stroke: #705b42; stroke-width: 1.4; }
+.coast-chart .port circle { fill: #f2e2bd; stroke: #705b42; stroke-width: 1.5; }
+.coast-chart .port-icon { fill: #31534c; font: 11px Georgia, serif; text-anchor: middle; }
+.coast-chart .port-rate { fill: #273b35; font: 700 7px Georgia, serif; text-anchor: middle; }
+.coast-chart .target { fill: #f5cb54; fill-opacity: .08; stroke: #f8dc83; stroke-width: 1.3; cursor: pointer; }
+.coast-chart .target-vertex { stroke-width: 2; }
+.coast-chart .target-edge { fill: none; stroke-width: 12; stroke-opacity: .07; }
+.coast-chart .target-tile { stroke-dasharray: 4 3; }
+.coast-chart .target:hover, .coast-chart .target.is-hinted { fill-opacity: .24; stroke: #fff1ab; stroke-width: 2.4; }
+.coast-chart .target:focus { outline: none; stroke: #fff9df; stroke-width: 3; filter: drop-shadow(0 0 2px #274641); }
+.coast-chart .target:focus-visible { stroke: #fff9df; stroke-width: 4; }
+@media (max-width: 420px) {
+  .coast-chart .number-token text { font-size: 11px; }
+  .coast-chart .port circle { r: 16px; }
+  .coast-chart .target-vertex { r: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coast-chart .target { transition: fill-opacity 120ms ease, stroke-width 120ms ease; }
+}
