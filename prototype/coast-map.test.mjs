@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateIsland } from './coast-map.mjs';
+import { RESOURCES } from './coast-shared.mjs';
+
+const adjacent = (a,b) => Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r)) === 1;
+const canonical = (tiles) => {
+  const variants = [];
+  for (let reflected=0; reflected<2; reflected++) for(let rot=0;rot<6;rot++) {
+    const coords=tiles.map(({q,r})=> { let x=reflected ? -q-r : q, y=r; for(let i=0;i<rot;i++) [x,y]=[-y,x+y]; return [x,y]; });
+    const minQ=Math.min(...coords.map(p=>p[0])), minR=Math.min(...coords.map(p=>p[1]));
+    variants.push(coords.map(([q,r])=>`${q-minQ},${r-minR}`).sort().join(';'));
+  }
+  return variants.sort()[0];
+};
+
+test('generator is stable and makes a playable, varied connected island', () => {
+  const signatures = new Set();
+  for (let i=0;i<200;i++) {
+    const board=generateIsland(`sëed-${i}`);
+    assert.deepEqual(generateIsland(`sëed-${i}`),board,`seed ${i} repeats`);
+    assert.equal(board.tiles.length,19);
+    assert.equal(board.tiles.filter(t=>t.resource==='desert'&&t.number===0).length,1);
+    assert.deepEqual(RESOURCES.map(r=>board.tiles.filter(t=>t.resource===r).length),[4,3,4,4,3]);
+    assert.equal(board.tiles.filter(t=>t.number===6||t.number===8).length,4);
+    for(const tile of board.tiles) for(const other of board.tiles) if(tile.id<other.id&&adjacent(tile,other)) assert.ok(!([6,8].includes(tile.number)&&[6,8].includes(other.number)));
+    const seen=new Set([board.tiles[0].id]), queue=[board.tiles[0]];
+    while(queue.length){const t=queue.shift(); for(const n of board.tiles) if(!seen.has(n.id)&&adjacent(t,n)){seen.add(n.id);queue.push(n);}}
+    assert.equal(seen.size,19,'all playable land connected');
+    assert.equal(board.ports.length,9);
+    assert.equal(new Set(board.ports.map(p=>p.edge)).size,9);
+    const generic=board.ports.filter(p=>p.resource===null).length;
+    assert.equal(generic,4);
+    assert.deepEqual(RESOURCES.map(r=>board.ports.filter(p=>p.resource===r).length),[1,1,1,1,1]);
+    assert.ok(board.edges.length>0&&board.vertices.length>0);
+    assert.ok(board.vertices.filter(v=>v.tiles.some(i=>board.tiles[i].resource!=='desert')&&v.tiles.length>0).length>=8);
+    signatures.add(canonical(board.tiles));
+    assert.equal(board.signature, canonical(board.tiles));
+  }
+  assert.ok(signatures.size>=20,`only ${signatures.size} distinct silhouettes`);
+});
+
+test('unusual seed strings are safe and stable', () => {
+  for(const seed of ['', '🌊', '\u0000\ud800\n', 'x'.repeat(10000)]) assert.deepEqual(generateIsland(seed),generateIsland(seed));
+});
