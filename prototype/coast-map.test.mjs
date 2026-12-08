@@ -4,6 +4,24 @@ import { generateIsland } from './coast-map.mjs';
 import { RESOURCES } from './coast-shared.mjs';
 
 const adjacent = (a,b) => Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r)) === 1;
+
+test('roads meet across tile boundaries and four players can found useful settlements', () => {
+  for (let i = 0; i < 200; i++) {
+    const { tiles, vertices, edges, ports } = generateIsland('crossings-' + i);
+    const pairs = tiles.flatMap(t => tiles.filter(u => t.id < u.id && adjacent(t, u)).map(u => [t,u]));
+    assert.equal(edges.filter(e => e.tiles.length === 2).length, pairs.length, 'one shared edge per neighboring pair');
+    for (const [a,b] of pairs) assert.equal(a.vertices.filter(v => b.vertices.includes(v)).length, 2);
+    const seen = new Set([0]);
+    for (const v of seen) for (const n of vertices[v].neighbors) seen.add(n);
+    assert.equal(seen.size, vertices.length, 'roads span the island');
+    const openings = [];
+    for (const v of vertices.filter(v => v.tiles.filter(n => tiles[n].number).length >= 2)) {
+      if (v.neighbors.every(n => !openings.includes(n))) openings.push(v.id);
+    }
+    assert.ok(openings.length >= 8, 'at least eight mutually legal productive opening sites');
+    assert.equal(new Set(ports.flatMap(p => [edges[p.edge].a, edges[p.edge].b])).size, 18);
+  }
+});
 const canonical = (tiles) => {
   const variants = [];
   for (let reflected=0; reflected<2; reflected++) for(let rot=0;rot<6;rot++) {

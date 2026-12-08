@@ -70,11 +70,21 @@ function assignNumbers(tiles, random) {
 
 function topology(tiles) {
   const vertices=[], edges=[], vertexIds=new Map(), edgeIds=new Map();
-  const vertex=(x,y)=>{const k=`${x.toFixed(5)},${y.toFixed(5)}`; if(!vertexIds.has(k)){vertexIds.set(k,vertices.length);vertices.push({id:vertices.length,x,y,tiles:[],edges:[],neighbors:[]});} return vertexIds.get(k);};
+  // Flat-top hexes share exact integer lattice corners; pixels never identify a road.
+  const corners = [[2,0],[1,1],[-1,1],[-2,0],[-1,-1],[1,-1]];
+  const half = RADIUS/2, halfHeight = Math.sqrt(3)*half;
+  const vertex = (gx, gy) => {
+    const id = key(gx,gy);
+    if (!vertexIds.has(id)) {
+      vertexIds.set(id, vertices.length);
+      vertices.push({id:vertices.length,x:gx*half,y:gy*halfHeight,tiles:[],edges:[],neighbors:[]});
+    }
+    return vertexIds.get(id);
+  };
   for(const tile of tiles) {
-    const x=RADIUS*1.5*tile.q, y=RADIUS*Math.sqrt(3)*(tile.r+tile.q/2);
-    tile.x=x;tile.y=y;
-    tile.vertices=Array.from({length:6},(_,i)=>vertex(x+RADIUS*Math.cos(Math.PI/3*i-Math.PI/6),y+RADIUS*Math.sin(Math.PI/3*i-Math.PI/6)));
+    const cx=3*tile.q, cy=2*tile.r+tile.q;
+    tile.x=cx*half; tile.y=cy*halfHeight;
+    tile.vertices=corners.map(([dx,dy])=>vertex(cx+dx,cy+dy));
     for(const id of tile.vertices) vertices[id].tiles.push(tile.id);
     tile.edges=[];
     for(let i=0;i<6;i++) {
