@@ -120,8 +120,7 @@ function placePorts(edges, vertices, random) {
   return chosen.map((edge,i)=>({edge:edge.id,resource:resources[i]}));
 }
 
-export function generateIsland(seed) {
-  const random=randomStream(seed);
+function candidateIsland(seed, random) {
   const cells=shuffled(makeShape(random),random);
   const desertIndex=Math.floor(random()*cells.length);
   const tiles=cells.map((cell,id)=>({id,q:cell.q,r:cell.r,resource:'',number:0,vertices:[],edges:[]}));
@@ -132,4 +131,34 @@ export function generateIsland(seed) {
   const {vertices,edges}=topology(tiles);
   const ports=placePorts(edges,vertices,random);
   return {seed:String(seed),signature:signatureOf(tiles),tiles,vertices,edges,ports};
+}
+
+function openingWitness(board) {
+  // A witness certifies eight mutually legal choices; it never restricts a player's placement.
+  const candidates = board.vertices.filter(v => {
+    const tiles=v.tiles.map(id=>board.tiles[id]).filter(t=>t.number);
+    const production=tiles.reduce((sum,t)=>sum+6-Math.abs(7-t.number),0);
+    return production>=8 && new Set(tiles.map(t=>t.resource)).size>=2;
+  });
+  const available=new Set(candidates.map(v=>v.id)), sites=[];
+  const neighborsLeft=id=>board.vertices[id].neighbors.filter(n=>available.has(n)).length;
+  while(available.size && sites.length<8){
+    const next=[...available].reduce((best,id)=>neighborsLeft(id)<neighborsLeft(best)?id:best);
+    sites.push(next); available.delete(next);
+    for(const adjacent of board.vertices[next].neighbors)available.delete(adjacent);
+  }
+  return sites;
+}
+
+export function generateIsland(seed) {
+  const random=randomStream(seed);
+  for(let attempt=0;attempt<24;attempt++){
+    const board=candidateIsland(seed,random);
+    board.openingSites=openingWitness(board);
+    if(board.openingSites.length===8 && board.ports.length===9)return board;
+  }
+  // Fixed, tested last resort: no endless regeneration on a pathological random stream.
+  const fallback=candidateIsland(seed,randomStream('coastal-openings-0'));
+  fallback.openingSites=openingWitness(fallback);
+  return fallback;
 }

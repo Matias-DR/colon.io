@@ -5,6 +5,19 @@ import { RESOURCES } from './coast-shared.mjs';
 
 const adjacent = (a,b) => Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r)) === 1;
 
+test('each island certifies eight nonadjacent, diverse, productive opening sites', () => {
+  for (const seed of ['coastal-openings-58', ...Array.from({length:100}, (_,i)=>'harbor-'+i)]) {
+    const b=generateIsland(seed), spots=new Set(b.openingSites);
+    assert.equal(spots.size, 8);
+    for (const v of spots) {
+      const ts=b.vertices[v].tiles.map(n=>b.tiles[n]).filter(t=>t.number);
+      assert.ok(new Set(ts.map(t=>t.resource)).size>=2);
+      assert.ok(ts.reduce((sum,t)=>sum+6-Math.abs(7-t.number),0)>=8);
+      assert.ok(b.vertices[v].neighbors.every(n=>!spots.has(n)));
+    }
+  }
+});
+
 test('roads meet across tile boundaries and four players can found useful settlements', () => {
   for (let i = 0; i < 200; i++) {
     const { tiles, vertices, edges, ports } = generateIsland('crossings-' + i);
