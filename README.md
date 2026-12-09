@@ -1,6 +1,6 @@
 # Riskon.io workspace
 
-Colon.io is the working title of the game. The local v0.1 prototype implements the [paper rulebook](docs/paper-rulebook-v0.1.md): three seats play four rounds. The rules are still playtest hypotheses.
+**[Amber Coast](docs/amber-coast.md)** is the primary game: settle a procedural island, trade with three local rivals, and race to ten points. Play in English or Spanish, without an account.
 
 ## Play
 
@@ -12,7 +12,11 @@ npm run build
 npm run preview
 ```
 
-Open the loopback URL printed by the preview. The build is static (`dist/`) and needs HTTP. If you open the HTML file directly, you get launch instructions instead of the game. No account or game server is required.
+Open the loopback URL printed by the preview. Place a settlement and road by clicking the chart or using **Use suggested site**. **New island** deals a different coast; `?seed=COBRE-27&lang=es` replays a particular board in Spanish.
+
+### Historical route games
+
+Open `?board=estuary` for the old mode chooser or `?board=atlas` for the old Atlas. These are not the default game.
 
 **Play solo:** The estuary fills the screen. Your public totals and the two rivals' totals float over the board. Pick a route to see its actions and the quoted price in one action area. Two local rivals take their turns automatically. If a rival contests your crossing, choose how much strength to defend with; neither side's commitment appears until the contest resolves.
 

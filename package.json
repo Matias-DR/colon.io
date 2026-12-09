@@ -6,8 +6,8 @@
   "scripts": {
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test prototype/game.test.cjs prototype/solo.test.cjs prototype/tide-roll-window.test.cjs prototype/local-match.test.cjs",
-    "test:browser": "node --test scripts/browser-check.cjs",
+    "test": "node --test \"prototype/*.test.*\"",
+    "test:browser": "node --test --test-concurrency=1 scripts/coast-browser.test.cjs scripts/atlas-browser.test.cjs scripts/browser-check.cjs",
     "measure:cold": "node scripts/measure-cold.cjs"
   },
   "devDependencies": {

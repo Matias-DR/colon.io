@@ -1,0 +1,21 @@
+# Amber Coast
+
+One person and three local rivals settle an island. Reach **10 points on your turn**. No account, remote service, save, or second device is needed.
+
+**Open the game:** use the root of the local preview. Select a highlighted junction and then an adjoining edge for your first settlement and road. **Use suggested site** makes the same legal move without precision pointing. After all four seats place twice, roll the dice. The language control switches between English and Spanish.
+
+| Decision | Rule |
+| --- | --- |
+| Where to settle | Leave one empty junction between settlements. After setup, build onto your road network. The second setup settlement supplies one starting card per neighboring productive tile. |
+| When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the robber. Then trade and build in any order. |
+| What to pay | Road: timber + brick. Settlement: timber + brick + wool + grain. City: two grain + three ore. Development card: wool + grain + ore. |
+| Whom to trade with | Propose a bundle to a rival, who can accept or decline. The bank exchanges four matching cards for one of another type. An owned generic port charges three; a matching specialty port charges two. |
+| When seven appears | A hand over seven cards discards half, rounded down. Move the robber to another tile and, if possible, take one random card from an adjacent rival. |
+| What earns points | Settlements count one and cities two. The longest uninterrupted road (at least five) and largest army (at least three played knights) each count two. Victory cards count for their owner without announcing them to rivals during play. |
+| Development cards | Play one per turn, not on its purchase turn. Knights move the robber; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank; Monopoly collects one resource type from rivals. |
+
+**New island** starts a fresh match. The coast, neighboring hexes, production numbers, ports and legal road network are generated together. The generator checks for eight nonadjacent opening sites with useful production across at least two resources. This is a playability check, not proof of equal win rates. Generated coastlines are compared up to rotation and reflection; the current tab avoids shapes it has already dealt. A specified `?seed=COBRE-27&lang=es` intentionally reproduces the board, not a saved turn.
+
+**Check it:** `npm test` runs Node tests. Build the normal site with `npm run build`; then `npm run test:browser` exercises the new primary game, and the explicitly selected legacy boards. For an isolated normal build, set `COLON_WEB_ROOT` to the output directory before running the browser tests.
+
+The reference for the mechanics is the [Colonist base rules](https://colonist.io/catan-rules/). The engine, chart, interface and text here are independently authored. Online play and expansions are not implemented.

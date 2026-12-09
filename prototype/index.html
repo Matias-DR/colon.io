@@ -3,13 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#08191f">
-  <title>Colon.io — Estuary playtest</title>
+  <meta name="theme-color" content="#152f30">
+  <title>Amber Coast — Riskon.io</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles.css">
   <script type="module" src="./board-entry.mjs"></script>
 </head>
 <body>
+  <main id="launch-note">
+    <h1>Riskon.io</h1>
+    <p data-launch-title>Amber Coast / Costa Ámbar</p>
+    <p>Opening this HTML file directly doesn't start the game. Enable JavaScript and, from the project folder, run <code>npm run build</code>, then <code>npm run preview</code>. Open the printed local address.</p>
+    <p lang="es">Para jugar, activa JavaScript y, desde la carpeta del proyecto, ejecuta <code>npm run build</code> y después <code>npm run preview</code>. Abre la dirección local indicada.</p>
+  </main>
+  <template id="legacy-layout">
   <header class="masthead shell">
     <div>
       <p class="eyebrow" data-i18n="board">Estuary trading board</p>
@@ -122,5 +128,6 @@
     </details>
   </main>
   <footer class="shell"><span data-i18n="fieldTrial">Colon.io field trial</span> <span class="disclaimer" data-i18n="provisional">Rules and values are provisional.</span></footer>
+  </template>
 </body>
 </html>

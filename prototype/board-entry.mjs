@@ -1,7 +1,19 @@
-import "./atlas-launch.css";
-
-if (new URLSearchParams(window.location.search).get("board") === "atlas") {
-  import("./atlas-view.mjs").then(({ mountAtlas }) => mountAtlas());
+const board = new URLSearchParams(window.location.search).get("board");
+if (board === "atlas" || board === "estuary" || board === "ports") {
+  document.body.replaceChildren(document.querySelector("#legacy-layout").content.cloneNode(true));
+  Promise.all([import("./styles.css"), import("./atlas-launch.css")]).then(() => {
+    if (board === "atlas") return import("./atlas-view.mjs").then(({ mountAtlas }) => mountAtlas());
+    return import("./app.mjs");
+  });
 } else {
-  import("./app.mjs");
+  const pending = document.createElement("main");
+  const spanish = new URLSearchParams(location.search).get("lang") === "es" || navigator.language.startsWith("es");
+  document.title = (spanish ? "Costa Ámbar" : "Amber Coast") + " — Riskon.io";
+  pending.textContent = spanish ? "Preparando la isla…" : "Preparing the island…";
+  document.body.replaceChildren(pending);
+  import("./coast-app.mjs").then(({ mountCoast }) => mountCoast()).catch(error => {
+    pending.textContent = spanish ? "No se pudo abrir la isla. Recarga la página." : "The island could not open. Reload this page.";
+    document.body.replaceChildren(pending);
+    console.error(error);
+  });
 }

@@ -40,7 +40,9 @@ async function openMatch(t, draws, viewport, reducedMotion = "reduce") {
       };
     }, draws);
   }
-  await page.goto(server.origin);
+  const legacy = new URL(server.origin);
+  legacy.searchParams.set("board", "estuary");
+  await page.goto(legacy.href);
   return page;
 }
 
@@ -68,6 +70,8 @@ test("direct file launch shows bilingual preview instructions instead of inactiv
   const page = await browser.newPage();
   t.after(() => page.close());
   await page.goto(pathToFileURL(resolve(webRoot, "index.html")).href);
+  assert.equal(await page.title(), "Amber Coast — Riskon.io");
+  assert.equal(await page.locator("[data-launch-title]").textContent(), "Amber Coast / Costa Ámbar");
   const instructions = page.getByRole("main");
   assert.equal(await instructions.getByText(/opening this HTML file directly/i).isVisible(), true);
   assert.equal(await instructions.locator('[lang="es"]').isVisible(), true);

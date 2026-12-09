@@ -49,7 +49,7 @@ async function approachPine(page, onChart = false) {
 }
 
 test("the option opens a large playable chart without replacing a classic save", async (t) => {
-  const page = await open(t, { url: "" });
+  const page = await open(t, { url: "?board=estuary" });
   await button(page, "Three Ports · 3 players").click();
   const legacy = await save(page, keys.classic);
   assert.ok(legacy, "legacy checkpoint must exist before opening the Atlas");

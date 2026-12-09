@@ -58,7 +58,7 @@ async function sample(browser, origin) {
       });
       observer.observe(document, { childList: true, subtree: true });
     }, firstMoveMark);
-    await page.goto(origin, { waitUntil: "load" });
+    await page.goto(origin + "/?board=estuary", { waitUntil: "load" });
     await page.waitForFunction((mark) => performance.getEntriesByName(mark).length === 1, firstMoveMark);
     const result = await page.evaluate((mark) => {
       const entries = [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")]

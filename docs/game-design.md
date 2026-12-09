@@ -1,8 +1,10 @@
-# Current game design: contested routes
+# Current game design: Amber Coast
 
-**Status:** design brief, not a completed or playtested rulebook. Colon.io remains the working title. The goal is an original turn-based web strategy game in which one player can force another to change plans. Risk and Colonist are conceptual references, not templates to copy.
+**Current direction:** Riskon.io opens on [Amber Coast](amber-coast.md): a person and three local rivals trade and build on a different playable hex island each match. Dice produce resources, settlements and cities earn points, and the first seat with ten on its turn wins. The base-game mechanics follow Colonist; the implementation, interface, artwork and rule text are original. The generator varies the coastline and ports as well as the tiles and numbers. Competitive balance has not been established.
 
-## Direction to preserve
+## Archived design: contested routes
+
+The notes below describe the previous estuary and Atlas games, not the rules of the default game.
 
 - Players share crossings. Control grants a practical power: allow passage, set a toll, or refuse entry. Rivals may negotiate, take a slower route, or contest ownership.
 - The tide can rise, fall, or stay unchanged at random between individual turns. It changes which routes are open, not who owns them. A fixed schedule and independent delivery puzzles were rejected.
