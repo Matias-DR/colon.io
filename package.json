@@ -5,9 +5,10 @@
   "engines": { "node": "^24.13.1" },
   "scripts": {
     "build": "vite build",
+    "build:offline": "node scripts/build-coast-offline.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test \"prototype/*.test.*\"",
-    "test:browser": "node --test --test-concurrency=1 scripts/coast-browser.test.cjs scripts/atlas-browser.test.cjs scripts/browser-check.cjs",
+    "test:browser": "node --test --test-concurrency=1 scripts/coast-browser.test.cjs scripts/coast-offline.test.mjs scripts/atlas-browser.test.cjs scripts/browser-check.cjs",
     "measure:cold": "node scripts/measure-cold.cjs"
   },
   "devDependencies": {

@@ -16,6 +16,8 @@ One person and three local rivals settle an island. Reach **10 points on your tu
 
 **New island** starts a fresh match. The coast, neighboring hexes, production numbers, ports and legal road network are generated together. The generator checks for eight nonadjacent opening sites with useful production across at least two resources. This is a playability check, not proof of equal win rates. Generated coastlines are compared up to rotation and reflection; the current tab avoids shapes it has already dealt. A specified `?seed=COBRE-27&lang=es` intentionally reproduces the board, not a saved turn.
 
-**Check it:** `npm test` runs Node tests. Build the normal site with `npm run build`; then `npm run test:browser` exercises the new primary game, and the explicitly selected legacy boards. For an isolated normal build, set `COLON_WEB_ROOT` to the output directory before running the browser tests.
+**Play offline:** `npm run build:offline` creates `dist/amber-coast.html`. Open that file directly in a browser. It contains the same game, artwork and local opponents as the web entry.
+
+**Check it:** `npm test` runs Node tests. Build the normal site with `npm run build`; then `npm run test:browser` exercises the new primary game, the standalone file, and the explicitly selected legacy boards. For an isolated normal build, set `COLON_WEB_ROOT` to the output directory before running the browser tests.
 
 The reference for the mechanics is the [Colonist base rules](https://colonist.io/catan-rules/). The engine, chart, interface and text here are independently authored. Online play and expansions are not implemented.

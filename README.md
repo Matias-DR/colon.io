@@ -14,6 +14,8 @@ npm run preview
 
 Open the loopback URL printed by the preview. Place a settlement and road by clicking the chart or using **Use suggested site**. **New island** deals a different coast; `?seed=COBRE-27&lang=es` replays a particular board in Spanish.
 
+**No server:** run `npm run build:offline` and open `dist/amber-coast.html` in a browser. The normal `dist/index.html` still requires HTTP.
+
 ### Historical route games
 
 Open `?board=estuary` for the old mode chooser or `?board=atlas` for the old Atlas. These are not the default game.
