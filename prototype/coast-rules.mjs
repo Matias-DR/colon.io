@@ -87,13 +87,13 @@ function validRandom(random) {
   return Number.isFinite(value) ? Math.min(Math.max(value, 0), 1 - Number.EPSILON) : 0;
 }
 
-export function createMatch(board, { players = 4, random = Math.random } = {}) {
+export function createMatch(board, { players = 4, random = Math.random, checkpointState } = {}) {
   if (!board?.vertices || !board?.edges || !board?.tiles
     || !Number.isInteger(players) || players < 2 || players > 4) {
     throw new TypeError('Invalid board or player count');
   }
 
-  const playerStates = Array.from({ length: players }, (_, id) => ({
+  const playerStates = checkpointState?.players ?? Array.from({ length: players }, (_, id) => ({
     id,
     resources: emptyResources(),
     points: 0,
@@ -102,7 +102,7 @@ export function createMatch(board, { players = 4, random = Math.random } = {}) {
     development: { knight: 0, 'road-building': 0, plenty: 0, monopoly: 0, vp: 0 },
   }));
   const desert = board.tiles.find(tile => tile.resource === 'desert');
-  const state = {
+  const state = checkpointState ?? {
     phase: 'setup-settlement',
     turn: 0,
     actor: 0,

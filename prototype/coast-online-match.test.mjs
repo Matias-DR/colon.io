@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createOnlineMatch } from '../server/coast-match.mjs';
+import { createOnlineMatch, restoreOnlineMatch } from '../server/coast-match.mjs';
 import { createPilot } from './coast-bot.mjs';
 import { generateIsland } from './coast-map.mjs';
 import { randomStream } from './coast-shared.mjs';
@@ -151,4 +151,43 @@ test('a complete match exposes the winner total but never the other seats’ hid
     assert.equal(view.state.players.filter(player => Object.hasOwn(player, 'points')).length, 1);
     assert.deepEqual(view.legal, []);
   }
+});
+
+test('JSON checkpoint restores a pending private offer and continues like the live match', () => {
+  const create = () => createOnlineMatch({ players: 3, seed: 'checkpoint-offer', random: () => 0 });
+  const live = create();
+  opening(live, 3);
+  const first = live.view(0).state.actor;
+  assert.equal(live.act(first, { type: 'roll' }), true);
+  const hand = live.view(first).state.players[first].resources;
+  const giveResource = Object.keys(hand).find(resource => hand[resource] > 0);
+  const getResource = Object.keys(hand).find(resource => resource !== giveResource);
+  assert(giveResource && getResource);
+  const recipient = (first + 1) % 3;
+  assert.equal(live.act(first, {
+    type: 'offer', player: recipient,
+    give: { [giveResource]: 1 }, get: { [getResource]: 1 },
+  }), true);
+
+  const checkpoint = live.checkpoint();
+  const encoded = JSON.stringify(checkpoint);
+  let restoreRandomCalls = 0;
+  const restored = restoreOnlineMatch(JSON.parse(encoded), { random: () => { restoreRandomCalls += 1; return 0; } });
+  assert.equal(restoreRandomCalls, 0, 'restore must not reshuffle or consume future random values');
+  assert.deepEqual(restored.view(first), live.view(first));
+  assert.deepEqual(restored.view(recipient), live.view(recipient));
+  assert.deepEqual(restored.view((first + 2) % 3), live.view((first + 2) % 3));
+  assert.deepEqual(Object.keys(restored.view(recipient).state.offer).sort(), ['from', 'get', 'give', 'to']);
+  assert.equal('bank' in restored.view(recipient).state, false);
+  assert.equal('deck' in restored.view(recipient).state, false);
+  assert.equal('checkpoint' in restored.view(recipient), false);
+
+  assert.equal(live.act(recipient, { type: 'decline' }), true);
+  assert.equal(restored.act(recipient, { type: 'decline' }), true);
+  for (let seat = 0; seat < 3; seat += 1) assert.deepEqual(restored.view(seat), live.view(seat));
+  assert.deepEqual(restored.checkpoint(), live.checkpoint());
+
+  checkpoint.state.players[0].resources.wood = 999;
+  assert.notEqual(live.view(0).state.players[0].resources.wood, 999);
+  assert.throws(() => restoreOnlineMatch({ ...JSON.parse(encoded), version: 999 }), /checkpoint/i);
 });

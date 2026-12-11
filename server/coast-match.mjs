@@ -8,6 +8,8 @@ const DEVELOPMENT = ['knight', 'road-building', 'plenty', 'monopoly', 'vp'];
 const DEVELOPMENT_SET = new Set(DEVELOPMENT);
 const MAX_BUNDLE_AMOUNT = 19;
 const JOURNAL_LIMIT = 24;
+const CHECKPOINT_VERSION = 1;
+const MATCH_PHASES = new Set(['setup-settlement', 'setup-road', 'roll', 'discard', 'robber', 'steal', 'free-road', 'offer', 'main', 'finished']);
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const isRecord = value => value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
 
@@ -60,6 +62,136 @@ function clone(value) {
   return structuredClone(value);
 }
 
+function validCheckpoint(checkpoint) {
+  if (!isRecord(checkpoint) || Object.keys(checkpoint).length !== 6
+    || checkpoint.version !== CHECKPOINT_VERSION
+    || !(typeof checkpoint.seed === 'string' && checkpoint.seed.length <= 128
+      || Number.isSafeInteger(checkpoint.seed) && checkpoint.seed >= 0)
+    || !Number.isInteger(checkpoint.players) || checkpoint.players < 2 || checkpoint.players > 4
+    || !isRecord(checkpoint.state) || !Array.isArray(checkpoint.journal)
+    || checkpoint.journal.length > JOURNAL_LIMIT
+    || !Number.isSafeInteger(checkpoint.nextEvent) || checkpoint.nextEvent < 1) return false;
+  try {
+    if (JSON.stringify(checkpoint) === undefined) return false;
+    const state = checkpoint.state;
+    const board = generateIsland(checkpoint.seed);
+    const counts = (value, keys) => {
+      const expected = [...keys];
+      return isRecord(value) && Object.keys(value).length === expected.length
+        && expected.every(key => own(value, key) && Number.isInteger(value[key]) && value[key] >= 0);
+    };
+    const owner = value => Number.isInteger(value) && value >= 0 && value < checkpoint.players;
+    const keys = ['phase', 'turn', 'actor', 'turnNumber', 'players', 'buildings', 'roads', 'robber', 'dice',
+      'bank', 'winner', 'longestRoad', 'largestArmy', 'offer', 'deck', 'newDevelopment', 'setupIndex',
+      'setupVertex', 'discardQueue', 'robberReturnPhase', 'freeRoadReturnPhase', 'freeRoads', 'playedDevelopment'];
+    if (Object.keys(state).length !== keys.length || !keys.every(key => own(state, key))
+      || !MATCH_PHASES.has(state.phase)
+      || !Number.isInteger(state.turn) || state.turn < 0 || state.turn >= checkpoint.players
+      || !Number.isInteger(state.actor) || state.actor < 0 || state.actor >= checkpoint.players
+      || !Number.isInteger(state.turnNumber) || state.turnNumber < 1
+      || !Array.isArray(state.players) || state.players.length !== checkpoint.players
+      || !Array.isArray(state.buildings) || state.buildings.length !== board.vertices.length
+      || !Array.isArray(state.roads) || state.roads.length !== board.edges.length
+      || !Array.isArray(state.newDevelopment) || state.newDevelopment.length !== checkpoint.players
+      || !Array.isArray(state.deck) || !Array.isArray(state.discardQueue)
+      || !state.deck.every(card => DEVELOPMENT_SET.has(card))
+      || !state.buildings.every(building => building === null || isRecord(building)
+        && owner(building.owner) && ['settlement', 'city'].includes(building.kind))
+      || !state.roads.every(seat => seat === null || owner(seat))
+      || !Number.isInteger(state.robber) || !board.tiles.some(tile => tile.id === state.robber)
+      || state.dice !== null && (!Array.isArray(state.dice) || state.dice.length !== 2
+        || !state.dice.every(value => Number.isInteger(value) && value >= 1 && value <= 6))
+      || state.winner !== null && !owner(state.winner)
+      || state.longestRoad !== null && !owner(state.longestRoad)
+      || state.largestArmy !== null && !owner(state.largestArmy)
+      || !counts(state.bank, RESOURCE_SET)
+      || !Number.isInteger(state.setupIndex) || state.setupIndex < 0 || state.setupIndex > checkpoint.players * 2
+      || state.setupVertex !== null && (!Number.isInteger(state.setupVertex) || !board.vertices[state.setupVertex])
+      || !Number.isInteger(state.freeRoads) || state.freeRoads < 0 || state.freeRoads > 2
+      || typeof state.playedDevelopment !== 'boolean') return false;
+    if (state.players.some((player, id) => !isRecord(player) || player.id !== id
+      || !counts(player.resources, RESOURCE_SET) || !counts(player.development, DEVELOPMENT_SET)
+      || !Number.isInteger(player.points) || !Number.isInteger(player.publicPoints)
+      || !Number.isInteger(player.knights) || player.points < 0 || player.publicPoints < 0 || player.knights < 0)) return false;
+    if (state.newDevelopment.some(values => !counts(values, DEVELOPMENT_SET))
+      || state.discardQueue.some(entry => !isRecord(entry) || !owner(entry.seat)
+        || !Number.isInteger(entry.remaining) || entry.remaining < 1)
+      || state.offer !== null && (!isRecord(state.offer) || !owner(state.offer.from) || !owner(state.offer.to)
+        || state.offer.from === state.offer.to || !validateBundle(state.offer.give) || !validateBundle(state.offer.get))) return false;
+    if (!checkpoint.journal.every(entry => isRecord(entry) && Number.isSafeInteger(entry.number)
+      && Number.isInteger(entry.actor) && entry.actor >= 0 && entry.actor < checkpoint.players
+      && isRecord(entry.a) && typeof entry.a.type === 'string')) return false;
+    const lastNumber = checkpoint.journal.at(-1)?.number ?? 0;
+    return checkpoint.nextEvent > lastNumber;
+  } catch {
+    return false;
+  }
+}
+
+function createMatchAdapter({ players, seed, random, state, journal: savedJournal = [], nextEvent: savedNextEvent = 1 }) {
+  const board = generateIsland(seed);
+  const engine = createMatch(board, { players, random: random ?? secureRandom, checkpointState: state });
+  const journal = clone(savedJournal);
+  let nextEvent = savedNextEvent;
+
+  function view(seat) {
+    const validSeat = Number.isInteger(seat) && seat >= 0 && seat < players;
+    const current = engine.state;
+    const projected = {
+      turn: current.turn,
+      actor: current.actor,
+      turnNumber: current.turnNumber,
+      phase: current.phase,
+      buildings: clone(current.buildings),
+      roads: clone(current.roads),
+      robber: current.robber,
+      dice: current.dice === null ? null : clone(current.dice),
+      winner: current.winner,
+      longestRoad: current.longestRoad,
+      largestArmy: current.largestArmy,
+      players: current.players.map(player => {
+        const result = { id: player.id, publicPoints: player.publicPoints, knights: player.knights };
+        if (validSeat && player.id === seat) {
+          result.resources = clone(player.resources);
+          result.development = clone(player.development);
+          result.points = player.points;
+        }
+        return result;
+      }),
+    };
+    if (current.winner !== null) projected.winnerPoints = current.players[current.winner].points;
+    const offer = validSeat ? visibleOffer(current, seat) : null;
+    if (offer) projected.offer = offer;
+    const legal = validSeat && seat === current.actor ? clone(engine.legalActions()) : [];
+    return { seed, state: projected, legal, journal: clone(journal) };
+  }
+
+  function act(seat, action) {
+    if (!Number.isInteger(seat) || seat < 0 || seat >= players || seat !== engine.state.actor) return false;
+    if (!validAction(action, board.vertices.length, board.edges.length, board.tiles.length, players)) return false;
+    const actor = engine.state.actor;
+    if (!engine.act(clone(action))) return false;
+    const entry = { number: nextEvent++, actor, a: safeEvent(action) };
+    if (action.type === 'roll') entry.dice = clone(engine.state.dice);
+    journal.push(entry);
+    if (journal.length > JOURNAL_LIMIT) journal.splice(0, journal.length - JOURNAL_LIMIT);
+    return true;
+  }
+
+  function checkpoint() {
+    return clone({ version: CHECKPOINT_VERSION, seed, players, state: engine.state, journal, nextEvent });
+  }
+
+  return Object.freeze({ view, act, checkpoint });
+}
+
+export function restoreOnlineMatch(checkpoint, { random } = {}) {
+  if (!validCheckpoint(checkpoint)) throw new TypeError('Invalid match checkpoint');
+  if (random !== undefined && typeof random !== 'function') throw new TypeError('Invalid random source');
+  return createMatchAdapter({ players: checkpoint.players, seed: checkpoint.seed, random,
+    state: clone(checkpoint.state), journal: checkpoint.journal, nextEvent: checkpoint.nextEvent });
+}
+
 function safeEvent(action) {
   const event = { type: action.type };
   if (action.type === 'steal' || action.type === 'offer') event.player = action.player;
@@ -86,59 +218,5 @@ export function createOnlineMatch({ players, seed, random } = {}) {
     throw new TypeError('Invalid seed');
   }
   if (random !== undefined && typeof random !== 'function') throw new TypeError('Invalid random source');
-  const board = generateIsland(publicSeed);
-  const engine = createMatch(board, { players, random: random ?? secureRandom });
-  const journal = [];
-  let nextEvent = 1;
-
-  function view(seat) {
-    const validSeat = Number.isInteger(seat) && seat >= 0 && seat < players;
-    const state = engine.state;
-    const projected = {
-      turn: state.turn,
-      actor: state.actor,
-      turnNumber: state.turnNumber,
-      phase: state.phase,
-      buildings: clone(state.buildings),
-      roads: clone(state.roads),
-      robber: state.robber,
-      dice: state.dice === null ? null : clone(state.dice),
-      winner: state.winner,
-      longestRoad: state.longestRoad,
-      largestArmy: state.largestArmy,
-      players: state.players.map(player => {
-        const result = { id: player.id, publicPoints: player.publicPoints, knights: player.knights };
-        if (validSeat && player.id === seat) {
-          result.resources = clone(player.resources);
-          result.development = clone(player.development);
-          result.points = player.points;
-        }
-        return result;
-      }),
-    };
-    if (state.winner !== null) projected.winnerPoints = state.players[state.winner].points;
-    const offer = validSeat ? visibleOffer(state, seat) : null;
-    if (offer) projected.offer = offer;
-    const legal = validSeat && seat === state.actor ? clone(engine.legalActions()) : [];
-    return {
-      seed: publicSeed,
-      state: projected,
-      legal,
-      journal: clone(journal),
-    };
-  }
-
-  function act(seat, action) {
-    if (!Number.isInteger(seat) || seat < 0 || seat >= players || seat !== engine.state.actor) return false;
-    if (!validAction(action, board.vertices.length, board.edges.length, board.tiles.length, players)) return false;
-    const actor = engine.state.actor;
-    if (!engine.act(clone(action))) return false;
-    const entry = { number: nextEvent++, actor, a: safeEvent(action) };
-    if (action.type === 'roll') entry.dice = clone(engine.state.dice);
-    journal.push(entry);
-    if (journal.length > JOURNAL_LIMIT) journal.splice(0, journal.length - JOURNAL_LIMIT);
-    return true;
-  }
-
-  return Object.freeze({ view, act });
+  return createMatchAdapter({ players, seed: publicSeed, random });
 }
