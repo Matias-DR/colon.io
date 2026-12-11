@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { request as httpRequest } from 'node:http';
+import { startPrivateRoomServer } from '../server/private-room-server.mjs';
+
+const matchFactory = ({ players }) => {
+  let turn = 0;
+  return {
+    view(seat) { return { seed: 7, state: { actor: turn % players, resources: [seat] }, legal: turn % players === seat ? [{ type: 'pass' }] : [], journal: [] }; },
+    act(seat) { if (seat !== turn % players) return false; turn++; return true; },
+  };
+};
+
+// Node fetch supplies its own Host header. Exercise the proxy contract with an explicit HTTP Host.
+function requestThroughProxy(upstream, options) {
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(upstream, { method: options.method, headers: options.headers }, async response => {
+      try {
+        const chunks = [];
+        for await (const chunk of response) chunks.push(chunk);
+        resolve(new Response(Buffer.concat(chunks), { status: response.statusCode, headers: response.headers }));
+      } catch (error) { reject(error); }
+    });
+    req.on('error', reject);
+    req.end(options.body);
+  });
+}
+
+async function harness(options = {}) {
+  const server = await startPrivateRoomServer({ matchFactory, ...options });
+  const origin = server.origin;
+  const close = server.close;
+  const makeClient = () => ({ cookie: '', csrf: '', room: null, async request(path = '/api/v1/private-room', body, method = body ? 'POST' : 'GET', headers = {}) {
+    const transmit = headers.host ? requestThroughProxy : fetch;
+    const response = await transmit(origin + path, { method, headers: { ...(body ? { 'content-type': 'application/json', origin, 'x-riskon-csrf': this.csrf } : {}), ...(this.cookie ? { cookie: this.cookie } : {}), ...headers }, body: body && JSON.stringify(body) });
+    const setCookie = response.headers.get('set-cookie'); if (setCookie) this.cookie = setCookie.split(';')[0];
+    const data = await response.json(); if (data.csrf) this.csrf = data.csrf; if ('room' in data) this.room = data.room;
+    return { response, data };
+  } });
+  return { origin, close, makeClient };
+}
+
+test('private room lifecycle: invite rotation, one-use admission, start lock, authorized moves and leave', async t => {
+  const h = await harness(); t.after(h.close);
+  const host = h.makeClient();
+  let { response, data } = await host.request(undefined, { type: 'create' });
+  assert.equal(response.status, 200); assert.equal(data.room.status, 'lobby'); assert.equal(data.room.playerCount, 1);
+  const first = await host.request(undefined, { type: 'invite', roomId: data.room.id, revision: data.room.revision });
+  assert.equal(first.response.status, 200); assert.match(first.data.invite, /^[A-Za-z0-9_-]{24}$/);
+  const rotated = await host.request(undefined, { type: 'invite', roomId: first.data.room.id, revision: first.data.room.revision });
+  assert.notEqual(rotated.data.invite, first.data.invite);
+  const guest = h.makeClient();
+  const rejectedOld = await guest.request(undefined, { type: 'join', invite: first.data.invite });
+  assert.equal(rejectedOld.response.status, 404); assert.deepEqual(rejectedOld.data, { error: 'invite_unavailable' });
+  const joined = await guest.request(undefined, { type: 'join', invite: rotated.data.invite });
+  assert.equal(joined.response.status, 200); assert.equal(joined.data.room.playerCount, 2);
+  const reuse = h.makeClient(); const used = await reuse.request(undefined, { type: 'join', invite: rotated.data.invite });
+  assert.equal(used.response.status, 404); assert.deepEqual(used.data, { error: 'invite_unavailable' });
+  const started = await host.request(undefined, { type: 'start', roomId: joined.data.room.id, revision: joined.data.room.revision });
+  assert.equal(started.response.status, 200); assert.equal(started.data.room.status, 'match');
+  assert.equal(started.data.room.match.legal.length, 1);
+  const move = await host.request(undefined, { type: 'move', roomId: joined.data.room.id, revision: started.data.room.revision, action: { type: 'pass' } });
+  assert.equal(move.response.status, 200);
+  const left = await guest.request(undefined, { type: 'leave', roomId: move.data.room.id, revision: move.data.room.revision });
+  assert.equal(left.response.status, 200); assert.equal(left.data.room, null);
+});
+
+test('rejects invalid origin, CSRF, stale and cross-room writes without applying a move twice', async t => {
+  const h = await harness(); t.after(h.close); const a = h.makeClient(), b = h.makeClient();
+  const created = await a.request(undefined, { type: 'create' });
+  const isolated = h.makeClient(); const otherRoom = await isolated.request(undefined, { type: 'create' });
+  const invite = await a.request(undefined, { type: 'invite', roomId: created.data.room.id, revision: created.data.room.revision });
+  const joined = await b.request(undefined, { type: 'join', invite: invite.data.invite });
+  const start = await a.request(undefined, { type: 'start', roomId: joined.data.room.id, revision: joined.data.room.revision });
+  const wrongOrigin = await a.request(undefined, { type: 'move', roomId: start.data.room.id, revision: start.data.room.revision, action: { type: 'pass' } }, 'POST', { origin: 'https://attacker.invalid' });
+  assert.equal(wrongOrigin.response.status, 403);
+  const wrongCsrf = await fetch(h.origin + '/api/v1/private-room', { method: 'POST', headers: { origin: h.origin, cookie: a.cookie, 'content-type': 'application/json', 'x-riskon-csrf': 'wrong' }, body: JSON.stringify({ type: 'move', roomId: start.data.room.id, revision: start.data.room.revision, action: { type: 'pass' } }) });
+  assert.equal(wrongCsrf.status, 403);
+  const wrongRoom = await a.request(undefined, { type: 'move', roomId: otherRoom.data.room.id, revision: otherRoom.data.room.revision, action: { type: 'pass' } });
+  assert.equal(wrongRoom.response.status, 409);
+  const writes = await Promise.all([1, 2].map(() => a.request(undefined, { type: 'move', roomId: start.data.room.id, revision: start.data.room.revision, action: { type: 'pass' } })));
+  assert.deepEqual(writes.map(result => result.response.status).sort(), [200, 409]);
+  assert.equal(writes.find(result => result.response.status === 409).data.error, 'stale_room');
+});
+
+test('polling does not renew room life; bounds and security headers are enforced', async t => {
+  let now = 1000; const h = await harness({ now: () => now }); t.after(h.close); const c = h.makeClient();
+  const created = await c.request(undefined, { type: 'create' });
+  assert.equal(created.response.headers.get('cache-control'), 'no-store');
+  assert.equal(created.response.headers.get('x-content-type-options'), 'nosniff');
+  assert.match(created.response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  const cookie = created.response.headers.get('set-cookie'); assert.match(cookie, /HttpOnly/); assert.match(cookie, /SameSite=Strict/); assert.doesNotMatch(cookie, /; Secure/);
+  for (let i = 0; i < 4; i++) await c.request();
+  now += 30 * 60 * 1000 + 1;
+  const expired = await c.request(); assert.equal(expired.data.room, null);
+  const huge = await fetch(h.origin + '/api/v1/private-room', { method: 'POST', headers: { origin: h.origin, 'content-type': 'application/json' }, body: JSON.stringify({ x: 'x'.repeat(70000) }) });
+  assert.equal(huge.status, 413);
+  const unsupported = await fetch(h.origin + '/api/v1/private-room', { method: 'POST', headers: { origin: h.origin, 'content-type': 'text/plain' }, body: '{}' });
+  assert.equal(unsupported.status, 415);
+  const malformed = await fetch(h.origin + '/api/v1/private-room', { method: 'POST', headers: { origin: h.origin, 'content-type': 'application/json' }, body: '{"type":"create","extra":true}' });
+  assert.equal(malformed.status, 400);
+});
+
+test('HTTPS public-origin mode emits a secure host cookie; invitation expiry is uniform', async t => {
+  const h = await harness({ publicOrigin: 'https://rooms.example.test' }); t.after(h.close); const c = h.makeClient();
+  const expected = { origin: 'https://rooms.example.test', host: 'rooms.example.test' };
+  const spoof = await c.request(undefined, { type: 'create' }, 'POST', { origin: expected.origin, 'x-forwarded-host': expected.host });
+  assert.equal(spoof.response.status, 400);
+  const created = await c.request(undefined, { type: 'create' }, 'POST', expected);
+  assert.equal(created.response.status, 200);
+  assert.match(created.response.headers.get('set-cookie'), /^__Host-riskon_room=.*; Path=\/; HttpOnly; SameSite=Strict; Secure$/);
+  const invited = await c.request(undefined, { type: 'invite', roomId: created.data.room.id, revision: created.data.room.revision }, 'POST', expected);
+  const missing = h.makeClient();
+  const invalid = await missing.request(undefined, { type: 'join', invite: 'AAAAAAAAAAAAAAAAAAAAAAAA' }, 'POST', expected);
+  assert.equal(invalid.response.status, 404); assert.deepEqual(invalid.data, { error: 'invite_unavailable' });
+  assert.match(invited.data.invite, /^[A-Za-z0-9_-]{24}$/);
+});
+
+test('an active room retains every seat and refuses cross-origin reads', async t => {
+  let clock = 1000;
+  const h = await harness({ now: () => clock }); t.after(h.close);
+  const host = h.makeClient(), guest = h.makeClient();
+  const send = (client, type, room, extra) => client.request(undefined, { type, roomId: room.id, revision: room.revision, ...extra });
+  const { data: opened } = await host.request(undefined, { type: 'create' });
+  const { data: invited } = await send(host, 'invite', opened.room);
+  const { data: joined } = await guest.request(undefined, { type: 'join', invite: invited.invite });
+  const { data: started } = await send(host, 'start', joined.room);
+  const read = await guest.request(undefined, undefined, 'GET', { 'sec-fetch-site': 'same-site', origin: 'https://sibling.example.test' });
+  assert.equal(read.response.status, 403);
+  assert.deepEqual(read.data, { error: 'forbidden' });
+  clock += 20 * 60_000;
+  const { data: moved } = await send(host, 'move', started.room, { action: { type: 'pass' } });
+  clock += 11 * 60_000;
+  const { data: resumed } = await guest.request();
+  assert.equal(resumed.room.revision, moved.room.revision);
+  assert.equal(resumed.room.seat, 1);
+  assert.equal(resumed.room.match.state.actor, 1);
+});
+
+test('a failed start leaves the lobby and outstanding invitation unchanged', async t => {
+  const h = await harness({ matchFactory() { throw new Error('Fixture rejected start'); } }); t.after(h.close);
+  const host = h.makeClient(), first = h.makeClient(), second = h.makeClient();
+  const send = (type, room) => host.request(undefined, { type, roomId: room.id, revision: room.revision });
+  const { data: opened } = await host.request(undefined, { type: 'create' });
+  const { data: firstInvite } = await send('invite', opened.room);
+  const { data: joined } = await first.request(undefined, { type: 'join', invite: firstInvite.invite });
+  const { data: secondInvite } = await send('invite', joined.room);
+  const stopped = await send('start', secondInvite.room);
+  assert.equal(stopped.response.status, 500);
+  assert.deepEqual(stopped.data, { error: 'server_error' });
+  assert.deepEqual((await host.request()).data.room, secondInvite.room);
+  const next = await second.request(undefined, { type: 'join', invite: secondInvite.invite });
+  assert.equal(next.response.status, 200);
+  assert.equal(next.data.room.playerCount, 3);
+});

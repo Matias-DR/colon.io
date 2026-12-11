@@ -1,0 +1,43 @@
+# Private online Amber Coast
+
+The server runs the existing two-to-four-seat Amber Coast rules. Players open the same `/online` page on separate browsers, join by one-time invitation, and play the same island. The browser submits a move, not a score, a die result, or a state. Local and portable play remain separate.
+
+## Design decision
+
+Use same-origin HTTP and short polling for a turn-based game. A single in-memory Node process owns room membership, match state, revisions, and cryptographic randomness. One synchronous check-and-apply operation per request commits a move only at its expected revision. A retry at the same revision cannot apply twice; the browser refreshes rather than resending an uncertain move. No prediction, peer discovery, accounts, database, or third-party backend. WebSockets would reduce polling delay but add a connection and subscription authorization lifecycle; peer-to-peer would put hidden state or authority on a player device.
+
+| Data | Who can see it |
+| --- | --- |
+| Seat numbers, island seed and layout, roads and buildings, dice, phase, actor, public score, outcome, abbreviated move journal | Current room members |
+| Exact resources, development-card holdings, score before public reveal, and available moves | Their seat only; moves only when acting |
+| Pending trade terms | The two participants only; never in the journal |
+| Unplayed deck, bank inventory, random source, other players' session credentials, internal engine state | Server only |
+
+A player may infer some information from public play. The server does not promise anonymity from the service operator, end-to-end encryption, or privacy if a participant shares their screen or code.
+
+## Room lifecycle
+
+- The host opens a lobby. No names, emails, chat, room search, or persistent identity. The host issues one code at a time and sends it directly to one friend; generating another invalidates the previous code. Each code is valid once, for up to 15 minutes, and is sent in a POST body, never a URL.
+- The host starts when 2–4 people have joined. Start revokes any outstanding code and locks membership. Closing the tab keeps the seat: reload in the same browser to resume. The host can close the room; a guest can leave a lobby or explicitly end an in-progress game by leaving. There is no bot substitution or cross-device recovery.
+- Rooms and credentials expire after 30 minutes without a successful mutation or at eight hours from creation, and are lost on server restart. Polling does not renew them. The app does not retain IP addresses, write access logs, or emit tracking events. This milestone caps the single process at 64 rooms, 4 KiB per API request body, and 24 journal entries per match, with separate bounds on reads, writes, and admissions.
+
+## Local run and deployment boundary
+
+```sh
+npm run build
+node server/serve.mjs
+```
+
+Open `http://127.0.0.1:8787/online`, or choose **Private multiplayer** from the local game on that server. Use a second browser profile or private window to join; tabs in the same profile share a seat. Set `RISKON_WEB_ROOT` to serve a build in another directory and `RISKON_PORT` to choose a different loopback port.
+
+For internet play, keep the Node listener on loopback. Set `RISKON_PUBLIC_ORIGIN` to the exact HTTPS origin of a dedicated hostname, and terminate TLS at a reverse proxy on that host. Preserve the original `Host` and `Origin`; the app does not trust forwarding headers. Redirect HTTP to HTTPS at the edge, set HSTS, cap connections and per-client rates, and disable caching and logging of cookies, bodies, and authorization headers. Do not share the origin with untrusted content. Proxy setup and public deployment require a separate authorization and are not part of local verification.
+
+## Interface v1
+
+`GET /api/v1/private-room` returns `{room:null}` without a valid seat or `{room,csrf}` for the current seat. The API denies cross-origin reads and writes and sends `no-store`. `POST` requires JSON and the exact configured origin. Create takes `{type:'create'}`; join takes `{type:'join',invite}`. Every other request includes `roomId` and the current nonnegative integer `revision`, plus the `X-Riskon-CSRF` header from the seat response. Operations: `invite`, `start`, `leave`, and `move` with an additional `action` object. No command accepts a seat or a game state from the browser. The auth cookie is host-only, `HttpOnly` and `SameSite=Strict`; public-origin mode also applies `Secure` and the `__Host-` prefix. Use a dedicated public hostname, not a shared hostname on another port.
+
+Success is `{room,csrf}` (issue adds `invite`, leave returns `{room:null}`). A room view is `{id,revision,status,host,seat,playerCount,inviteRevision,match}`. `status` is `lobby` or `match`; `host` indicates the viewer, `inviteRevision` is the host-only active code's issuance revision or `null`, and `match` is null until start. The match view is `{seed,state,legal,journal}`; `state` contains public engine rendering fields and only the viewer's `resources`, `development`, and `points`. `winnerPoints` is public when the game ends. Legal commands are scoped to the acting seat. Journal entries contain `{number,actor,a}` and `dice` for a roll; `a` contains a type and a public target seat only when applicable. Offers have no terms in the journal.
+
+Errors carry `{error}` only. `invalid_request` (400/413/415), `forbidden` (403), `invite_unavailable` (404), `stale_room` and `action_unavailable` (409), `rate_limited` (429), `capacity` (503), and `server_error` (500) do not include internal state or credential material. An unavailable invitation always has the same response, whether it was invalid, expired, consumed, or revoked.
+
+Code review focus: [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
