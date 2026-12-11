@@ -1,5 +1,15 @@
 # Current handoff
 
+## Start here: Amber Coast
+
+Open the [Spanish local game](http://127.0.0.1:60230/?lang=es), or open [the standalone HTML](../dist/amber-coast.html) in a browser. If needed, regenerate that file with `npm run build:offline`. The default game now opens on a playable island with three local rivals; the Atlas and its saves are not prerequisites.
+
+The [rules and controls](amber-coast.md) explain settlement, trade, development and victory. **New island** changes the playable coast. **Use suggested site** is a legal opening move, not autoplay.
+
+**Evidence:** The independent check passed 65 Node tests, the production build and 50 browser tests, including a visible trade and a match ending at ten points. A separate probe started a new island during a rival turn and confirmed the old turn did not affect the new game. The Spanish opening worked at 320 px in Chromium and Firefox; the standalone file played with networking disabled. A comparison against the old Atlas build was inconclusive because the isolated baseline lacked a Vite file. Next: try a few openings against the local rivals; there is no online mode or competitive balance claim.
+
+### Earlier route prototypes
+
 **Try the animated turns in the [new local preview](http://127.0.0.1:60168/).** Choose **Play solo**, then **Recruit +2** once the dock offers it. Watch the reinforcement, tide rolls, and rivals on the map. **Skip animation** goes straight to the next decision; reduced motion shows the settled state without movement. The [previous preview](http://127.0.0.1:63506/) and open player matches were left untouched.
 
 ## Player feedback

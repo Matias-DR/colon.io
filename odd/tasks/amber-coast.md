@@ -20,14 +20,19 @@ Implementation assumptions for this iteration: four seats, one person and three 
 
 ## Tasks
 
-- T1 · S2 · delegated / active · procedural graph + generator tests, independent data output · commit pending.
-- T2 · S1 · delegated / active · turn/economy/score rules + rule tests against an independent graph fixture · commit pending.
-- T3 · S2,S3 · delegated / active · illustrated interactive map and chart checks against a contract fixture · commit pending.
-- T4 · S1,S3 · inline / active · playable local rivals and full-match simulations via legal commands · commit pending.
-- T5 · S1–S3 · inline / active · default entry, controls, trade, browser checks, local preview, rules and handoff · commit pending.
+- T1 · S2 · delegated + inline correction / verified · `07378d5`, `4138971`, `1acda0d`; 4/4 Node checks, including 200-seed road topology and a runtime witness for eight legal productive starting sites.
+- T2 · S1 · delegated + scoped correction / verified · `991e60c`, `710ab6f`; 17 rules tests and 3 scoring tests, including shortages, multiple purchases, card timing, awards and end-of-turn victory.
+- T3 · S2,S3 · delegated / verified · `c06afe6`; 3/3 chart checks and clickable Spanish chart exercised in Chromium.
+- T4 · S1,S3 · delegated + inline correction / verified · `294bdfc`; 3/3 pilot checks. Beneficial offers were initially declined due to a reversed perspective; a paired offer test now proves both responses. Three seeded matches reach a real win through the public engine.
+- T5 · S1–S3 · inline / verified · `e13b430` default entry, controls, trade, rules and browser checks; `505c617` offline build. Opened the Spanish game in the in-app browser; standalone HTML is also available.
 
 ## Log
 
 - L1 · "el juego actual no me gusta, podriamos copiar y pegar las reglas y la jugabilidad de colonist?, y que los mapas tengan armado procedural para que siempre sean diffs"
 - L2 · 2026-12-07 · "no me importa el atlas ni las partidas guardadas, dale play al cambio en iteracion continua, quiero por favor ver resultado"
 - L3 · Public rules and existing startup inspected. The current route game is not a migration target. Preserve unrelated dirty files; no reset, publication, or remote work. The generator, rules and SVG are independently testable from the fixed interface and own disjoint files; the parent owns git, shared contract, bot and browser integration. RDD is globally OFF; ordinary verification still applies.
+- L4 · 2026-12-07 · "continue". Foundation `a1e88c4`, 1/1 test after observed RED. First generator suite reproduced 2/2 green across 200 seeds, but it checks tile connectivity rather than the road graph. Test shared intersections directly before accepting T1. The available writer takes the independent rival policy while the parent implements controls and checks the geometry.
+- L5 · Shared-edge regression: 0 of 39 neighboring pairs shared an edge on the failing seed; flat-top centers had pointy-top corners. Integer flat-top lattice now identifies roads exactly. Browser RED: the old default never mounted an Amber Coast game. First build exercised founding, reroll, replay and a narrow viewport; true match-end and the 320 px header prompted another iteration. Three-rival simulations ran naturally to victory; rules and shell remain under final checks. Shared price/rate table in `c991dcd`, 2/2 tests. RDD remained disabled/unmanaged.
+- L6 · 2026-12-08 · "continue". The prior preview process was no longer listening after resumption. To make the result usable without any process, the same source now also builds one offline HTML file. Observed RED missing portable builder; GREEN under Chromium network-offline. Responsive checks uncovered a 6 px overflow at 320 px; the condensed header and scroll-contained board zoom pass. Base rules corrections now cover the five-road threshold, per-resource bank shortages, multiple development purchases, legal card parameters and actual victory. Node suite: 65/65.
+- L7 · 2026-12-10 · "continue". Independent verification: S1 met (65/65 Node, production build, 50/50 browser tests, real trade and visible ten-point win); S2 met (distinct coasts, repeatable seed, connected shared roads, nine ports and eight nonadjacent openings); S3 met (Spanish opening at 320 px in Chromium and Firefox, offline play, and a rival's delayed turn could not act on the new island). The baseline legacy-route differential remained inconclusive after its isolated dependency copy omitted a Vite file. No compatibility claim for the old build. Preview: http://127.0.0.1:60230/?lang=es. Offline: `dist/amber-coast.html`.
+- Local feature commits through `505c617`: 2,537 insertions and 18 deletions, excluding this closing note. No push or publication. Risk: item 3 (the default entry changed by request), item 4 (pending local rival turns are cancelled on restart); both covered by independent checks. RDD disabled/unmanaged.
