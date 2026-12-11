@@ -1,37 +1,82 @@
-# Private rooms on Vercel Hobby
+# Desplegar las salas privadas en Vercel Hobby
 
-Use one Vercel project for the Vite build and `/api/v1/private-room`. Connect one free, single-primary Upstash Redis database for the private rooms. The local Node server and standalone game do not require Redis credentials.
+El juego y su API se publican en **un solo proyecto de Vercel**: Vite sirve la web y una función atiende las salas en `/api/v1/private-room`. Upstash guarda las partidas; no necesitas Next.js ni un segundo servidor. El modo local y el juego sin conexión siguen funcionando sin credenciales.
 
-## Deploy checklist
+## 1. Crear el proyecto en Vercel
 
-1. Import the feature branch into a single Vercel project on **Hobby** for a personal, non-commercial playtest. Set **Root Directory** to the repository root (`.`), not `prototype`: both `api/` and `vercel.json` must be visible. Use the Vite preset, Node 24, the repository's build settings, and `dist` output. The same domain serves `/online` and the Function. Do not set an external API URL.
-2. Connect [Upstash for Redis](https://vercel.com/marketplace/upstash/upstash-kv) with its **Free** plan. Use one primary close to the Function region and **no read regions**: membership revocation must not depend on replication delay. Use a dedicated Redis database for this production site. Attach the credentials only to the **Production** environment.
-3. Enable [system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) so the Function can require `VERCEL_ENV=production`. Select the branch to use for the production deployment. Set the variables below. Preview/Development builds must not have access to production rooms.
-4. After publishing, open the configured origin's `/online` in two browser profiles. Create a room, join once, start, take a turn, reload and confirm the same seat. Check that an expired or used invitation cannot enter and that an incognito browser without an invitation cannot see the room. Confirm the API responses are not cached.
+1. Abre el repositorio [Matias-DR/colon.io](https://github.com/Matias-DR/colon.io) y selecciona la rama `prod`. Comprueba que en la raíz aparecen `vercel.json` y la carpeta `api/`. No hace falta cambiar la rama predeterminada de GitHub.
+2. En tu cuenta personal de [Vercel Hobby](https://vercel.com/docs/plans/hobby), abre **New Project** e importa el repositorio. Este plan es para uso personal y no comercial.
+3. Selecciona **Vite**, **Node.js 24.x** y la **raíz del repositorio** (`.`) como **Root Directory**. No elijas `prototype`: Vercel también necesita encontrar `api/` y [`vercel.json`](../vercel.json). Deja que ese archivo configure la compilación (`npm run build -- --mode vercel`) y la salida (`dist`).
+4. Crea el proyecto. En **Settings → Environments → Production → Branch Tracking**, selecciona `prod` y guarda el cambio. En **Domains**, copia el dominio estable del proyecto; lo necesitarás en el paso 3. No uses la URL temporal de una vista previa. [Cómo elige Vercel la rama de producción](https://vercel.com/docs/git#production-branch).
 
-| Production variable | Value |
+Si Vercel hace un primer despliegue al importar el repositorio, todavía no lo uses para jugar: faltan las credenciales.
+
+## 2. Conectar Upstash sin activar un plan de pago
+
+1. Abre [Upstash for Redis en Vercel Marketplace](https://vercel.com/marketplace/upstash/upstash-kv). Crea una base **Redis** dedicada a este proyecto. Antes de confirmar, comprueba que el plan diga **Free ($0)**, no *Pay as You Go*.
+2. Elige una región primaria cercana a la función de Vercel y **no añadas regiones de lectura**. Así, una invitación revocada no depende de que se actualice una réplica.
+3. Conecta la base a **este proyecto** y selecciona **solo Production**. Deja **Preview** y **Development** sin acceso. Si la integración no permite restringir el entorno, no le des acceso a todos: usa la URL REST y el token de la base para configurarlos manualmente en el paso siguiente. [Instrucciones de la integración](https://upstash.com/docs/redis/howto/vercelintegration).
+
+## 3. Configurar las variables y los secretos
+
+Abre **Environment Variables** en el proyecto de Vercel. Activa **Enable access to System Environment Variables**: Vercel debe asignar `VERCEL_ENV=production` por sí mismo. **No crees esa variable a mano** para habilitar una vista previa. [Variables del sistema de Vercel](https://vercel.com/docs/environment-variables/system-environment-variables).
+
+Comprueba estos cuatro valores. En cada uno, selecciona **Production** como único entorno:
+
+| Variable | Qué poner |
 | --- | --- |
-| `RISKON_PUBLIC_ORIGIN` | Exact public HTTPS origin, e.g. `https://riskon.example` (no path or trailing slash). Use this same origin to open the application. |
-| `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Upstash HTTPS endpoint and read/write REST token. The integration's `KV_REST_API_URL` and `KV_REST_API_TOKEN` complete pair is also accepted. Do not mix the pairs. |
-| `RISKON_ROOM_STATE_KEY` | Separate 32 cryptographically random bytes encoded as base64url. Generate with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`; paste directly into the production secret setting. |
+| `RISKON_PUBLIC_ORIGIN` | El origen HTTPS exacto que abrirán los jugadores. Ejemplo: `https://mi-juego.vercel.app`. Sustituye el ejemplo por tu dominio, **sin** `/online` ni barra final. |
+| `KV_REST_API_URL` | La URL **HTTPS REST** de Upstash. Si el Marketplace ya la añadió, no la dupliques. No uses una URL `redis://`. |
+| `KV_REST_API_TOKEN` | El token REST de **lectura y escritura** de esa misma base. No uses el token de solo lectura. |
+| `RISKON_ROOM_STATE_KEY` | Una clave independiente para cifrar las salas. No reutilices el token de Upstash. Genera la clave como se indica abajo y consérvala entre despliegues. |
 
-Do not add secrets to Git, the build command, Vite-prefixed variables, URLs, or logs. Infrastructure providers have their own access logs and retention policies.
+Si configuras Redis manualmente, también se admite el par `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`. Usa **un solo par completo**: no mezcles un nombre `KV_` con otro `UPSTASH_` ni dejes un par incompleto.
 
-**Free-tier capacity:** [Upstash Free](https://upstash.com/pricing/redis) includes 500,000 commands/month. Four visible player tabs polling every 1.25 seconds can make up to about 11,500 polls/hour before network latency; each authenticated poll sends three top-level Redis commands. Moves cost extra, and hidden tabs pause polling. Use the Upstash and [Vercel Hobby](https://vercel.com/docs/plans/hobby) usage dashboards rather than assuming unlimited free play. Select Free, not a paid usage-based plan.
+Para generar `RISKON_ROOM_STATE_KEY`, ejecuta esto **una sola vez en una terminal privada de tu equipo** con Node.js:
 
-**Local preflight:** Run `npm test`. In a shell with `VERCEL_ENV=production`, run `npm run build -- --mode vercel` followed by `node --test scripts/vercel-room-browser.test.mjs` with Playwright Chromium installed. This opens two isolated browser profiles against the built UI and Function handlers using a local Redis API model; it needs no provider keys and does not replace the post-deploy check above.
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
 
-## Privacy and consistency
+Copia los **43 caracteres** resultantes al campo de Vercel. No compartas la clave ni el token por chat, capturas de pantalla o registros; no los pongas en Git, en una URL ni en el comando de compilación. No uses el prefijo `VITE_` para secretos: deben quedarse en el servidor.
 
-- The HTTP contract and authorization policy are shared with the [local room mode](private-online-rooms.md). Membership, exact Origin/Host, the session cookie, CSRF, strict schemas and per-revision writes still apply. Browser responses contain only the authenticated seat's projection. No public discovery, accounts, or chat is added.
-- A Function restores one encrypted room snapshot (and the complete private engine state) when it needs it. This is encryption at the storage boundary, not end-to-end encryption between players: the game server must see the moves and hands to judge legality. AES-GCM authenticates the snapshot and binds it to its room key. Lookup indexes contain credential digests and opaque room IDs, never raw session cookies or invitation codes. The Redis token and encryption key are separate server-only credentials.
-- Redis commits the checked snapshot and membership/invitation index changes together. Two instances cannot consume the same invitation or apply the same revision twice. A version conflict or uncertain write does not trigger a blind retry. Redis enforces the room cap and shared rate buckets; authorized reads do not renew room life.
-- Snapshots and their indexes expire by the existing 30-minute idle or eight-hour absolute cap; invites have a maximum of 15 minutes. Closing a room removes its data and indices. Rotating the encryption key or changing the public origin creates an isolated namespace: open rooms cannot resume there, and old records expire by their existing deadlines.
+## 4. Desplegar y comprobar una partida
 
-## Internal interfaces
+1. En **Deployments**, crea un **nuevo despliegue de la rama de producción** ya configurada. Si ya existe un despliegue **Production** de la rama correcta, puedes usar **Redeploy**. Los cambios de variables **no modifican** un despliegue anterior. Espera a que figure como **Ready**. [Cuándo se aplican las variables](https://vercel.com/docs/environment-variables/managing-environment-variables).
+2. En un navegador, abre tu dominio de producción seguido de `/online`. Crea una sala y genera una invitación. Comparte **solo el código de invitación**, no las credenciales del proyecto.
+3. En otro perfil de navegador o en una ventana privada, abre el mismo `/online` y usa el código. Inicia la partida desde el primer perfil, haz una jugada y recarga el segundo: **debe volver al mismo asiento y mostrar la jugada**.
+4. En un tercer perfil sin sesión, comprueba que no se vea la sala y que no se pueda entrar con el código ya usado o con uno caducado. En la pestaña **Red** de las herramientas del navegador, la respuesta de `/api/v1/private-room` debe llevar `Cache-Control: no-store`.
 
-- `createOnlineMatch(options)` returns `{view(seat), act(seat, action), checkpoint()}`; `restoreOnlineMatch(checkpoint, {random}?)` reconstructs it. The versioned checkpoint is a detached, JSON-safe server object containing the seed, player count, authoritative rule state, journal, and journal sequence needed for exact continuity. Never return it through the HTTP API. Production RNG stays server-owned and independent of the public seed.
-- `handlePrivateRoomRequest(request, {origin, repository, matchFactory, readBody?})` accepts a Web Request or request-like `{method, url, headers}` and produces a Web Response. `readBody(maxBytes)` is an optional bounded raw-body adapter for Node HTTP. The protocol exports `roomApiPath`, `roomSecurityHeaders`, `roomRateScope(store, input)`, and `createMemoryRoomRepository({now}?)`. Storage uses `repository.run(input, transition)` with `{token, csrf, body}` (`body:null` for GET). The synchronous transition runs existing `PrivateRoomStore` methods and returns `{status, body, cookie?, changedRoomId?}`; `cookie:null` clears it and `changedRoomId` appears only on an accepted mutation. Stores check scope/rate before applying the transition. On Redis, commit must compare against the loaded ciphertext before returning the result.
-- `PrivateRoomStore` exports `roomCredentialDigest`, `roomExpiresAt`, `ROOM_LIMIT`, and `ROOM_MAX_AGE_MS` so cloud storage does not redefine identity or expiry rules. `createUpstashRoomRepository({redis, origin, key, now}?)` uses a Redis `command(args)` client and the checkpoint interfaces above. The Vercel entry point must pass the canonical configured HTTPS origin, not a forwarded host supplied by the request.
+Si la web carga pero las salas no están disponibles, revisa primero que estés en **Production**, que uses exactamente el dominio de `RISKON_PUBLIC_ORIGIN` y que hayas vuelto a desplegar después de guardar las variables. No habilites los secretos en **Preview** para resolverlo.
 
-Vercel API/runtime reference: [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) and [Node.js Functions](https://vercel.com/docs/functions/runtimes/node-js). Storage reference: [Upstash REST commands](https://upstash.com/docs/redis/features/restapi) and [primary/read-region behavior](https://upstash.com/docs/redis/features/globaldatabase).
+## Límites gratuitos y prueba local
+
+[Upstash Free](https://upstash.com/pricing/redis) incluye **500.000 comandos al mes**. Con cuatro pestañas visibles que consultan cada 1,25 segundos, una sala puede alcanzar unas 11.500 consultas por hora antes de contar la latencia. Cada consulta autenticada envía tres comandos a Redis y las jugadas consumen comandos adicionales. Las pestañas ocultas dejan de consultar. Revisa el consumo en Upstash y Vercel: gratuito no significa ilimitado.
+
+Para comprobar el proyecto **sin credenciales reales**, ejecuta `npm test`. Con Chromium de Playwright instalado, estos comandos de PowerShell prueban además la compilación de producción:
+
+```powershell
+$env:VERCEL_ENV = 'production'
+npm run build -- --mode vercel
+node --test scripts/vercel-room-browser.test.mjs
+```
+
+La prueba usa dos perfiles de navegador y un sustituto local de Redis. No reemplaza la prueba del paso 4 contra tu despliegue real.
+
+## Privacidad y duración de las salas
+
+- Como en el [modo de salas local](private-online-rooms.md), el servidor comprueba la pertenencia a la sala, la cookie de sesión, el origen y el host exactos, la protección CSRF, la estructura de las solicitudes y la revisión de cada jugada. Cada jugador recibe solo lo que puede ver desde su asiento. No hay directorio público de salas, cuentas ni chat.
+- El servidor cifra y autentica el estado de cada sala con AES-GCM antes de guardarlo en Redis, y lo vincula a su identificador. **No es cifrado de extremo a extremo**: el servidor necesita ver manos y jugadas para validar las reglas. Los índices guardan resúmenes criptográficos de las credenciales e identificadores opacos, no cookies ni códigos de invitación en claro. Los proveedores conservan sus propias políticas de registro y retención.
+- Redis guarda el nuevo estado y los cambios de miembros e invitaciones en una sola operación. Dos instancias no pueden consumir el mismo código ni aplicar dos veces la misma revisión. Ante un conflicto de versión o una escritura de resultado incierto, no se reintenta a ciegas. Los límites de salas y de frecuencia también se comparten entre instancias.
+- Una invitación dura como máximo **15 minutos**. La sala y sus índices caducan a los **30 minutos de inactividad** o al cumplir **8 horas desde su creación**, lo que ocurra primero. Consultar la sala no prolonga su vida; cerrarla elimina sus datos e índices. Cambiar la clave de cifrado o el origen público aísla las salas anteriores: ya no se pueden reanudar y sus datos caducan en el plazo original.
+
+## Referencia técnica para mantenimiento
+
+No necesitas cambiar estas interfaces para desplegar:
+
+- **Motor:** `createOnlineMatch(options)` devuelve `{view(seat), act(seat, action), checkpoint()}`; `restoreOnlineMatch(checkpoint, {random}?)` reconstruye la partida. La copia de estado está versionada, es independiente del objeto en memoria y se puede serializar como JSON. Contiene semilla, número de jugadores, estado de las reglas, historial y secuencia de eventos. Nunca se devuelve por HTTP. El servidor controla el azar de producción independientemente de la semilla pública.
+- **HTTP:** `handlePrivateRoomRequest(request, {origin, repository, matchFactory, readBody?})` recibe una petición web o un objeto `{method, url, headers}` y devuelve una respuesta web. El adaptador opcional `readBody(maxBytes)` limita el cuerpo en Node. El protocolo exporta `roomApiPath`, `roomSecurityHeaders`, `roomRateScope(store, input)` y `createMemoryRoomRepository({now}?)`.
+- **Persistencia:** `repository.run(input, transition)` recibe `{token, csrf, body}` (`body: null` para GET). Tras comprobar el alcance y el límite de frecuencia, la transición síncrona usa `PrivateRoomStore` y devuelve `{status, body, cookie?, changedRoomId?}`. Con `cookie: null` se borra la cookie; `changedRoomId` solo aparece tras un cambio aceptado. En Redis se compara el estado cifrado con el que se leyó antes de confirmar la escritura y devolver el resultado.
+- **Contrato compartido:** del módulo de `PrivateRoomStore` se exportan `roomCredentialDigest`, `roomExpiresAt`, `ROOM_LIMIT` y `ROOM_MAX_AGE_MS` para no duplicar las reglas de identidad y caducidad. `createUpstashRoomRepository({redis, origin, key, now})` usa un cliente Redis con `command(args)` y las copias del motor. La función usa el origen HTTPS configurado, nunca el valor de una cabecera de host reenviada por el cliente.
+
+Documentación oficial: [Vite en Vercel](https://vercel.com/docs/frameworks/frontend/vite), [funciones de Node.js](https://vercel.com/docs/functions/runtimes/node-js), [API REST de Upstash](https://upstash.com/docs/redis/features/restapi) y [regiones de lectura de Redis](https://upstash.com/docs/redis/features/globaldatabase).
