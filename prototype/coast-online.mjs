@@ -1,0 +1,222 @@
+import './coast-online.css';
+import { mountCoast } from './coast-app.mjs';
+import { icon, seatMarks } from './coast-ui-kit.mjs';
+
+const endpoint = '/api/v1/private-room';
+const problems = {
+  invite_unavailable: ['That invitation is no longer available. Ask the host for a new code.', 'La invitación ya no está disponible. Pide un código nuevo al anfitrión.'],
+  stale_room: ['The room changed. Check the latest turn before trying again.', 'La sala cambió. Revisa el turno antes de volver a intentarlo.'],
+  action_unavailable: ['That action is not available on this turn.', 'Esa acción no está disponible en este turno.'],
+  forbidden: ['Your seat could not be verified.', 'No se pudo verificar tu puesto.'],
+  rate_limited: ['Too many requests. Try again in a moment.', 'Demasiadas solicitudes. Inténtalo en un momento.'],
+  capacity: ['The server has no room for another table right now.', 'No hay espacio para otra sala en el servidor.'],
+  closed: ['This room closed or expired.', 'La sala se cerró o caducó.'],
+  unknown_move: ['The move could not be confirmed. Check the board before trying again.', 'No se pudo confirmar la jugada. Revisa el tablero antes de volver a intentarlo.'],
+  failed: ['The request could not be completed.', 'No se pudo completar la solicitud.'],
+  copied: ['Invitation copied. Send it to one friend.', 'Invitación copiada. Envíala a una sola persona.'],
+  copy_manually: ['Use your browser’s copy command on the selected code.', 'Usa el comando de copiar del navegador sobre el código seleccionado.'],
+};
+
+async function exchange(signal, body, csrf) {
+  const options = { signal, cache: 'no-store', mode: 'same-origin', credentials: 'same-origin', redirect: 'error' };
+  if (body) {
+    options.method = 'POST';
+    // Keep the exact Origin on same-origin writes without sending a user-supplied URL.
+    options.referrerPolicy = 'same-origin';
+    options.referrer = new URL('/online', location.origin).href;
+    options.headers = { 'Content-Type': 'application/json' };
+    if (csrf) options.headers['X-Riskon-CSRF'] = csrf;
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(endpoint, options);
+  const result = await response.json();
+  if (!response.ok) throw new Error(Object.hasOwn(problems, result.error) ? result.error : 'failed');
+  return result;
+}
+
+export function mountPrivateRooms() {
+  const preference = new URLSearchParams(location.search).get('lang');
+  let lang = preference === 'es' || preference === 'en' ? preference : navigator.language.startsWith('es') ? 'es' : 'en';
+  const t = (en, es) => lang === 'es' ? es : en;
+  const lobby = document.createElement('div');
+  lobby.id = 'amber-coast';
+  lobby.className = 'ac-lobby';
+  document.documentElement.classList.add('ac-page');
+  document.body.className = 'ac-body';
+  let current = { room: null }, invite, draft = '', notice = '', connection = 'connecting';
+  let table, tableKey, lobbyKey, reading, sending = false, timer;
+
+  function changeLanguage(next) {
+    lang = next;
+    history.replaceState(null, '', '/online?lang=' + lang);
+    if (!table) paint();
+  }
+
+  function statusText() {
+    if (connection === 'connecting') return t('Connecting to the room server…', 'Conectando con el servidor de salas…');
+    if (connection === 'lost') return t('Connection lost. Reconnecting…', 'Se perdió la conexión. Reconectando…');
+    if (sending) return t('Sending…', 'Enviando…');
+    return notice ? t(...problems[notice]) : '';
+  }
+
+  function paint() {
+    const room = current.room;
+    const locked = sending || connection !== 'ready';
+    const message = statusText();
+    if (room?.status === 'match') {
+      const key = room.id + ':' + room.seat;
+      if (tableKey !== key) {
+        tableKey = key;
+        table = mountCoast({ lang, network: { move: action => send('move', { action }), leave: () => send('leave'), changeLanguage } });
+      }
+      table.update(room, { locked, message });
+      return;
+    }
+    table = tableKey = null;
+    const key = JSON.stringify([lang, room?.id, room?.revision, invite?.revision, locked]);
+    if (key !== lobbyKey || !lobby.isConnected) {
+      const focus = lobby.contains(document.activeElement) ? document.activeElement.id : null;
+      const changedStage = Boolean(lobby.querySelector('.ac-lobby-table')) !== Boolean(room);
+      lobbyKey = key;
+      document.documentElement.lang = lang;
+      document.title = t('Private room', 'Sala privada') + ' — Riskon.io';
+      const disabled = locked ? 'disabled' : '';
+      lobby.innerHTML = `<header class="ac-top"><div class="ac-width ac-bar">
+        <a class="ac-brand" href="/?lang=${lang}">${icon('rose',31)}<strong>RISKON<span>.io</span></strong></a>
+        <nav aria-label="${t('Game modes', 'Modos de juego')}"><a class="ac-nav" href="/?lang=${lang}">${t('Local play','Partida local')}</a>
+        <button class="ac-nav ac-lang" type="button" data-room="language" id="coast-room-language" aria-label="${lang === 'es' ? 'English' : 'Español'}">${lang === 'es' ? 'EN' : 'ES'}</button></nav>
+        </div></header><main class="ac-width ac-lobby-main"><p class="ac-kicker">${t('AMBER COAST / ONLINE TABLE','COSTA ÁMBAR / MESA EN LÍNEA')}</p>
+        <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
+        <p class="ac-sub">${t('Two to four players. By invitation only.','De dos a cuatro jugadores. Solo por invitación.')}</p>
+        <p id="coast-room-status" class="ac-lobby-status" role="status" aria-atomic="true"></p>
+        ${room ? lobbyTable(room, disabled) : `<div class="ac-lobby-cards">
+          <section><h2>${t('Invite friends','Invitar a amigos')}</h2><p>${t('Open a table and give each friend a one-use code.','Abre una mesa y da a cada amigo un código de un solo uso.')}</p>
+            <button id="coast-create" class="ac-primary" type="button" data-room="create" ${disabled}>${t('Create private room','Crear sala privada')}</button></section>
+          <form id="coast-join" action="${endpoint}" method="post" aria-labelledby="coast-join-heading">
+            <h2 id="coast-join-heading">${t('Join with a code','Unirse con código')}</h2>
+            <label for="coast-join-code">${t('Invitation code','Código de invitación')}</label>
+            <input id="coast-join-code" name="invite" required minlength="24" maxlength="24" autocapitalize="none" spellcheck="false" autocorrect="off" enterkeyhint="go" aria-describedby="coast-room-status">
+            <button id="coast-join-submit" class="ac-alt" type="submit" ${disabled}>${t('Join room','Unirse a la sala')}</button>
+          </form></div>`}</main>`;
+      if (!lobby.isConnected) document.body.replaceChildren(lobby);
+      const code = lobby.querySelector('#coast-join-code');
+      if (code) code.value = draft;
+      const share = lobby.querySelector('#coast-invite-code');
+      if (share) share.value = invite.code;
+      if (changedStage || (focus && !document.getElementById(focus))) document.getElementById('coast-room-title').focus();
+      else if (focus) document.getElementById(focus)?.focus();
+    }
+    const status = lobby.querySelector('#coast-room-status');
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  function lobbyTable(room, disabled) {
+    const seats = seatMarks.map((mark, id) => `<li class="s${id}" ${id >= room.playerCount ? 'data-empty' : ''}>
+      <i aria-hidden="true">${mark}</i>${t('Seat ','Puesto ')}${id+1}<small>${id === room.seat ? t('You','Tú') :
+        id >= room.playerCount ? t('Open','Disponible') : t('Joined','Ocupado')}</small></li>`).join('');
+    return `<section class="ac-lobby-table" aria-labelledby="coast-crew-title">
+      <h2 id="coast-crew-title">${t('At the table','En la mesa')} <span>${room.playerCount} / 4</span></h2>
+      <ol class="ac-lobby-seats">${seats}</ol>
+      ${room.host ? `<p>${t('Share a new code with one friend at a time. A code expires in 15 minutes or when replaced.', 'Comparte cada código con una sola persona. Caduca en 15 minutos o al reemplazarlo.')}</p>
+        ${invite ? `<label for="coast-invite-code">${t('Share this code','Comparte este código')}</label><div class="ac-invite-line">
+          <input id="coast-invite-code" readonly spellcheck="false"><button id="coast-copy" type="button" class="ac-alt" data-room="copy" ${disabled}>${t('Copy code','Copiar código')}</button></div>` : ''}
+        <button id="coast-invite" class="ac-alt" type="button" data-room="invite" ${room.playerCount >= 4 ? 'disabled' : disabled}>${t('Generate invitation','Generar invitación')}</button>
+        <button id="coast-start" class="ac-primary" type="button" data-room="start" ${room.playerCount < 2 ? 'disabled' : disabled}>${t('Start match','Iniciar partida')}</button>` :
+        `<p>${t('The host will start the match. You can reload this page to return to your seat.','El anfitrión iniciará la partida. Puedes recargar esta página para volver a tu puesto.')}</p>`}
+      <button id="coast-leave" class="ac-text" type="button" data-room="leave" ${disabled}>${room.host ? t('Close room','Cerrar sala') : t('Leave room','Salir de la sala')}</button></section>`;
+  }
+
+  function accept({ invite: code, ...next }) {
+    if (current.room && !next.room) notice = 'closed';
+    current = next;
+    if (next.room) draft = '';
+    if (code) invite = { code, revision: next.room.inviteRevision };
+    if (!next.room?.host || invite?.revision !== next.room.inviteRevision) invite = null;
+  }
+
+  function schedule(delay = 1250) {
+    clearTimeout(timer);
+    if (!document.hidden && !sending && (current.room || connection !== 'ready')) timer = setTimeout(refresh, delay);
+  }
+
+  async function refresh() {
+    if (reading || sending || document.hidden) return;
+    const request = new AbortController();
+    const deadline = setTimeout(() => request.abort(), 6000);
+    reading = request;
+    try {
+      const next = await exchange(request.signal);
+      if (reading === request) { connection = 'ready'; accept(next); }
+    } catch {
+      if (reading === request) connection = 'lost';
+    } finally {
+      clearTimeout(deadline);
+      if (reading === request) { reading = null; paint(); schedule(connection === 'lost' ? 2200 : 1250); }
+    }
+  }
+
+  async function send(type, fields = {}) {
+    if (sending || connection !== 'ready') return false;
+    const { room, csrf } = current;
+    const body = { type, ...fields, ...(room ? { roomId: room.id, revision: room.revision } : {}) };
+    sending = true;
+    notice = '';
+    clearTimeout(timer);
+    reading?.abort();
+    reading = null;
+    const request = new AbortController();
+    const deadline = setTimeout(() => request.abort(), 6000);
+    paint();
+    let resync = false;
+    try {
+      accept(await exchange(request.signal, body, csrf));
+      if (type === 'leave') notice = '';
+      return true;
+    } catch (error) {
+      const known = Object.hasOwn(problems, error.message);
+      notice = known ? error.message : type === 'move' ? 'unknown_move' : 'failed';
+      if (!known) connection = 'lost';
+      resync = !known || ['stale_room','forbidden','action_unavailable'].includes(notice);
+      return false;
+    } finally {
+      clearTimeout(deadline);
+      sending = false;
+      paint();
+      if (resync) void refresh();
+      else schedule();
+    }
+  }
+
+  lobby.addEventListener('input', event => {
+    if (event.target.id === 'coast-join-code') {
+      draft = event.target.value;
+      event.target.removeAttribute('aria-invalid');
+      if (notice === 'invite_unavailable') { notice = ''; paint(); }
+    }
+  });
+  lobby.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (event.target.id !== 'coast-join') return;
+    draft = String(new FormData(event.target).get('invite') ?? '');
+    if (!await send('join', { invite: draft.trim() }) && notice === 'invite_unavailable') {
+      const input = lobby.querySelector('#coast-join-code');
+      input?.setAttribute('aria-invalid', 'true');
+      input?.focus();
+    }
+  });
+  lobby.addEventListener('click', async event => {
+    const type = event.target.closest('[data-room]')?.dataset.room;
+    if (type === 'language') changeLanguage(lang === 'es' ? 'en' : 'es');
+    if (['create','invite','start','leave'].includes(type)) void send(type);
+    if (type === 'copy' && invite) {
+      try { await navigator.clipboard.writeText(invite.code); notice = 'copied'; }
+      catch { const input = lobby.querySelector('#coast-invite-code'); input?.focus(); input?.select(); notice = 'copy_manually'; }
+      paint();
+    }
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+  window.addEventListener('pageshow', refresh);
+  window.addEventListener('online', refresh);
+  paint();
+  void refresh();
+}

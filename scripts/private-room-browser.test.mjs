@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import { after, before, test } from 'node:test';
+import { chromium } from 'playwright-core';
+import staticFiles from './serve-static.cjs';
+
+const webRoot = resolve(process.env.COLON_WEB_ROOT ?? 'dist');
+const api = '/api/v1/private-room';
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser?.close(); });
+
+async function open(t, options = {}) {
+  const context = await browser.newContext(options);
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  t.after(() => assert.deepEqual(errors, []));
+  return { page, context };
+}
+
+test('the online entry presents a labeled POST form without replacing the local entry', async t => {
+  const web = await staticFiles.serveStatic({ '/': webRoot });
+  t.after(() => web.close());
+  const { page } = await open(t, { viewport: { width: 320, height: 700 } });
+  // Serve the same built HTML at both paths and stub only the anonymous read.
+  await page.route(url => url.pathname === '/online', async route => {
+    await route.fulfill({ response: await route.fetch({ url: web.origin + '/' }) });
+  });
+  await page.route(url => url.pathname === api, route => route.fulfill({ json: { room: null } }));
+  await page.goto(web.origin + '/online?lang=es');
+  await page.getByRole('heading', { name: 'Sala privada', exact: true }).waitFor();
+  const join = page.getByRole('form', { name: 'Unirse con código' });
+  assert.equal(await join.getAttribute('method'), 'post');
+  assert.equal(await join.getByLabel('Código de invitación').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.getByRole('link', { name: 'Partida local' }).click();
+  await page.getByRole('button', { name: 'Nueva isla', exact: true }).waitFor();
+});
+
+test('two isolated browsers join privately, play setup and a turn, and resume after a disconnect', { timeout: 60000 }, async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: ({ players }) =>
+    createOnlineMatch({ players, seed: 'PRIVATE-ROOM-BROWSER', random: () => 0 }) });
+  t.after(() => web.close());
+  const { page: host } = await open(t, { viewport: { width: 320, height: 760 } });
+  const { page: guest, context: guestContext } = await open(t);
+  await host.goto(web.origin + '/?lang=es');
+  await host.getByRole('link', { name: 'Multijugador privado' }).click();
+  await guest.goto(web.origin + '/online?lang=en');
+  await host.getByRole('button', { name: 'Crear sala privada' }).click();
+  await host.getByRole('button', { name: 'Generar invitación' }).click();
+  const code = await host.locator('#coast-invite-code').inputValue();
+  assert.match(code, /^[A-Za-z0-9_-]{24}$/);
+  await guest.getByLabel('Invitation code').fill(code);
+  await guest.getByRole('button', { name: 'Join room' }).click();
+  await guest.getByRole('heading', { name: 'Private lobby' }).waitFor();
+  assert.equal(await guest.getByRole('button', { name: 'Start match' }).count(), 0);
+  assert.ok(!guest.url().includes(code) && !host.url().includes(code));
+  assert.equal(await guest.evaluate(code => document.cookie === '' &&
+    !JSON.stringify(localStorage).includes(code) && !JSON.stringify(sessionStorage).includes(code), code), true);
+  await host.getByRole('button', { name: 'Iniciar partida' }).click();
+  const board = '#amber-coast[data-room-revision]';
+  await host.locator(board).waitFor();
+  await guest.locator(board).waitFor();
+  const seed = await host.locator(board).getAttribute('data-seed');
+  assert.equal(await guest.locator(board).getAttribute('data-seed'), seed);
+  assert.equal(await guest.locator('[data-ui="advance"]').count(), 0);
+
+  async function move(page, selector) {
+    const revision = Number(await page.locator(board).getAttribute('data-room-revision'));
+    await page.locator(selector).click();
+    for (const peer of [host, guest]) await peer.waitForFunction(previous =>
+      Number(document.querySelector('#amber-coast')?.dataset.roomRevision) > previous, revision);
+  }
+  for (const player of [host, guest, guest, host]) {
+    await move(player, '#coast-command [data-ui="suggest"]');
+    await move(player, '#coast-command [data-ui="suggest"]');
+  }
+  await move(host, '#coast-command [data-ui="act"]');
+  assert.equal(await host.locator(board).getAttribute('data-phase'), 'main');
+  await move(host, '#coast-command [data-ui="act"]');
+  assert.equal(await guest.locator(board).getAttribute('data-actor'), '1');
+
+  const revision = await guest.locator(board).getAttribute('data-room-revision');
+  await guestContext.setOffline(true);
+  await guest.getByRole('status').filter({ hasText: 'Connection lost' }).waitFor();
+  assert.equal(await guest.locator('#coast-command .ac-controlset').getAttribute('inert'), '');
+  await guestContext.setOffline(false);
+  await guest.reload();
+  await guest.locator(board).waitFor();
+  assert.equal(await guest.locator(board).getAttribute('data-room-revision'), revision);
+  assert.equal(await guest.locator(board).getAttribute('data-seed'), seed);
+  assert.equal(await guest.getByRole('button', { name: 'Roll dice' }).isEnabled(), true);
+
+  await host.getByRole('button', { name: 'Salir de la sala', exact: true }).click();
+  await host.getByRole('dialog').getByRole('button', { name: 'Salir y cerrar la sala' }).click();
+  await guest.getByRole('status').filter({ hasText: 'This room closed or expired' }).waitFor();
+  assert.equal(await guest.locator(board).count(), 0);
+});

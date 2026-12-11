@@ -30,6 +30,7 @@ body.ac-body { display:block; min-height:100dvh; margin:0; padding:0; color:#243
 .ac-over span { color:#a4a797; }
 #amber-coast h1 { margin:2px 0 4px; font-size:clamp(39px,4vw,62px); font-weight:500; line-height:1.04; letter-spacing:-.057em; }
 .ac-sub { color:var(--muted); font-size:14px; }
+#amber-coast .ac-private-link { display:inline-flex; align-items:center; min-height:44px; margin-top:4px; color:#365d53; font-weight:650; text-underline-offset:3px; }
 .ac-table-tag { flex:none; text-align:right; color:#45594e; padding-right:11px; border-right:2px solid #bb915b; }
 .ac-table-tag i,.ac-chartfoot i,.ac-turnline i { display:inline-block;width:7px;height:7px;border-radius:50%;background:#70975b;margin-right:6px;vertical-align:2%; }
 .ac-table-tag small { display:block; font:10px var(--mono); color:#67736a; letter-spacing:.06em; margin-top:4px; }

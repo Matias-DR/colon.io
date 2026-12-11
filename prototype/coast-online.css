@@ -1,0 +1,30 @@
+#amber-coast.ac-lobby { min-height:100dvh; }
+#amber-coast .ac-lobby-main { width:min(820px,calc(100% - 32px)); padding-block:clamp(30px,7vw,76px); }
+.ac-lobby-main > .ac-kicker { color:var(--rust); }
+#amber-coast .ac-lobby-main h1 { margin:8px 0 10px; }
+.ac-lobby-main h1:focus { outline:none; }
+.ac-lobby .ac-bar nav { gap:3px; }
+.ac-lobby .ac-bar a.ac-nav { text-decoration:none; }
+.ac-lobby-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.ac-lobby-cards > *, .ac-lobby-table { display:grid; min-width:0; align-content:start; gap:12px; padding:clamp(16px,4vw,28px); background:var(--paper); border:1px solid var(--rule); border-top:3px solid #b1854e; border-radius:5px; }
+.ac-lobby-table { justify-items:start; }
+.ac-lobby-table h2 span { margin-inline-start:8px; font:700 13px var(--mono); color:var(--muted); }
+#amber-coast .ac-lobby-status, #amber-coast .ac-network { color:#714023; padding-block:8px; min-height:1.6em; }
+#amber-coast .ac-network:empty { min-height:0; padding:0; }
+#amber-coast.ac-lobby input { background:white; min-height:48px; width:100%; padding:10px; border:1px solid #748478; border-radius:4px; font:1rem var(--mono); }
+#amber-coast.ac-lobby input[aria-invalid=true] { border:2px solid var(--rust); }
+#amber-coast.ac-lobby button { min-height:48px; }
+.ac-lobby-seats { width:100%; padding:0; list-style:none; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.ac-lobby-seats li { min-width:0; display:grid; padding:10px; font-weight:700; background:#eee9db; border:1px solid var(--rule); border-radius:4px; }
+.ac-lobby-seats li[data-empty] { background:transparent; border-style:dashed; }
+.ac-lobby-seats i { font:700 19px Georgia,serif; color:var(--seat,#2c5e54); }
+.ac-lobby-seats small { font-weight:400; color:var(--muted); }
+.ac-invite-line { display:flex; align-items:stretch; width:100%; gap:8px; }
+.ac-invite-line input { min-width:0; }
+.ac-invite-line button { flex:none; }
+.ac-network + .ac-layout .ac-controlset[inert] { opacity:.55; }
+@media (max-width:600px) {
+  .ac-lobby-cards, .ac-lobby-seats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ac-lobby-cards { grid-template-columns:minmax(0,1fr); }
+  .ac-invite-line { flex-wrap:wrap; }
+}

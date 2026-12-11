@@ -33,7 +33,13 @@ const labels = {
   monopoly:['Monopoly','Monopolio'],vp:['Victory point','Punto de victoria'],
 };
 export function label(id, lang) { return labels[id]?.[Number(lang==='es')] || id; }
-export function seat(id, lang) { return [lang==='es'?'Tú':'You','Alba','Bruno','Vega'][id] ?? '—'; }
+export function seat(id, lang, table) {
+  if (table?.online && Number.isInteger(id) && id >= 0 && id < seatMarks.length) {
+    if (id === table.viewer) return lang === 'es' ? 'Tú' : 'You';
+    return (lang === 'es' ? 'Puesto ' : 'Seat ') + (id + 1);
+  }
+  return [lang==='es'?'Tú':'You','Alba','Bruno','Vega'][id] ?? '—';
+}
 export const seatMarks = ['◆','●','▲','■'];
 export const total = obj => Object.values(obj).reduce((s,n)=>s+n,0);
 export function die(value) {

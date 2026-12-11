@@ -1,5 +1,11 @@
 const board = new URLSearchParams(window.location.search).get("board");
-if (board === "atlas" || board === "estuary" || board === "ports") {
+if (location.pathname === "/online") {
+  import("./coast-online.mjs").then(({ mountPrivateRooms }) => mountPrivateRooms()).catch(() => {
+    const spanish = new URLSearchParams(location.search).get("lang") === "es";
+    document.body.textContent = spanish ? "No se pudo abrir la sala privada. Recarga la página." :
+      "The private room could not open. Reload this page.";
+  });
+} else if (board === "atlas" || board === "estuary" || board === "ports") {
   document.body.replaceChildren(document.querySelector("#legacy-layout").content.cloneNode(true));
   Promise.all([import("./styles.css"), import("./atlas-launch.css")]).then(() => {
     if (board === "atlas") return import("./atlas-view.mjs").then(({ mountAtlas }) => mountAtlas());
