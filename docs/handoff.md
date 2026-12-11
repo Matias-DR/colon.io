@@ -1,12 +1,18 @@
 # Current handoff
 
-## Start here: Amber Coast
+## Start here: Amber Coast private rooms
+
+Run `npm run build`, then `node server/serve.mjs`. Open the [private room](http://127.0.0.1:8787/online?lang=es) in two separate browser profiles to create a lobby, share a single-use code, and play. [Design, privacy boundaries, and hosting instructions](private-online-rooms.md) cover the 2–4 seat limit, server-owned play, and memory-only rooms.
+
+**Evidence:** Node 78/78, production build, existing browser suite 50/50, and new room browser suite 2/2. Independent checks confirmed room isolation, expiry, and HTTPS-origin cookie settings; the Spanish local opening matched the pre-feature build. See the [milestone](../odd/tasks/private-online-rooms.md) for details. **Next:** Configure a dedicated HTTPS origin before testing across devices over the internet. No deployment or live TLS test ran.
+
+## Local and standalone Amber Coast
 
 Open the [Spanish local game](http://127.0.0.1:60230/?lang=es), or open [the standalone HTML](../dist/amber-coast.html) in a browser. If needed, regenerate that file with `npm run build:offline`. The default game now opens on a playable island with three local rivals; the Atlas and its saves are not prerequisites.
 
 The [rules and controls](amber-coast.md) explain settlement, trade, development and victory. **New island** changes the playable coast. **Use suggested site** is a legal opening move, not autoplay.
 
-**Evidence:** The independent check passed 65 Node tests, the production build and 50 browser tests, including a visible trade and a match ending at ten points. A separate probe started a new island during a rival turn and confirmed the old turn did not affect the new game. The Spanish opening worked at 320 px in Chromium and Firefox; the standalone file played with networking disabled. A comparison against the old Atlas build was inconclusive because the isolated baseline lacked a Vite file. Next: try a few openings against the local rivals; there is no online mode or competitive balance claim.
+**Earlier local evidence:** The independent check passed 65 Node tests, the production build and 50 browser tests, including a visible trade and a match ending at ten points. A separate probe started a new island during a rival turn and confirmed the old turn did not affect the new game. The Spanish opening worked at 320 px in Chromium and Firefox; the standalone file played with networking disabled. A comparison against the old Atlas build was inconclusive because the isolated baseline lacked a Vite file. These checks do not establish competitive balance.
 
 ### Earlier route prototypes
 
