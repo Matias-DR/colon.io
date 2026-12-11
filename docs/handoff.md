@@ -1,6 +1,12 @@
 # Current handoff
 
-## Start here: Amber Coast private rooms
+## Start here: deployable private rooms on Vercel
+
+Keep the repository root as one Vercel Hobby project: Vite serves the game and one same-origin Function runs the invitation-only rooms, with encrypted, expiring state in free Upstash Redis. The [deployment checklist](vercel-private-rooms.md) covers Production-only variables, quotas and a two-browser smoke test. No credentials, cloud resources or deployment were created.
+
+**Local proof:** 88/88 Node tests, normal/Production/Preview builds, 2/2 local-room browser tests, and 1/1 production-build browser test. That last test used two profiles, alternating real handlers and a local model of Redis. The broader browser suite passed 24/25; the missing Three Ports button also fails on the clean baseline. A fresh offline install lacked the Vite tarball, so the clean build used installed dependencies matching the lockfile. **Next:** connect the Free integration and confirm a real invite, turn and reconnect on the production domain; neither hosted behavior nor Redis Lua was exercised here. [Verification record](../odd/tasks/vercel-private-rooms.md).
+
+## Private rooms on the local Node server
 
 Run `npm run build`, then `node server/serve.mjs`. Open the [private room](http://127.0.0.1:8787/online?lang=es) in two separate browser profiles to create a lobby, share a single-use code, and play. [Design, privacy boundaries, and hosting instructions](private-online-rooms.md) cover the 2–4 seat limit, server-owned play, and memory-only rooms.
 
