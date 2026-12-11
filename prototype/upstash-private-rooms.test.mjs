@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createUpstashRedis } from '../server/upstash-redis.mjs';
+import { createUpstashRoomRepository } from '../server/upstash-room-repository.mjs';
+import { handlePrivateRoomRequest } from '../server/private-room-api.mjs';
+import { createOnlineMatch } from '../server/coast-match.mjs';
+import { roomRedisFixture } from '../scripts/upstash-room-fixture.mjs';
+
+const origin = 'https://rooms.example.test';
+const api = '/api/v1/private-room';
+const time = 1_795_000_000_000;
+const fakeSecret = 'synthetic-test-bearer-not-a-real-credential';
+
+test('Upstash REST uses JSON POST at the configured HTTPS origin and hides upstream errors', async () => {
+  const url = 'https://fixture.upstash.io';
+  let calls = 0;
+  const redis = createUpstashRedis({ url, token: fakeSecret, fetch: async (target, options) => {
+    calls++;
+    assert.equal(String(target), url);
+    assert.equal(options.method, 'POST');
+    const headers = new Headers(options.headers);
+    assert.equal(headers.get('authorization'), 'Bearer ' + fakeSecret);
+    assert.equal(headers.get('content-type'), 'application/json');
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.cache, 'no-store');
+    assert.deepEqual(JSON.parse(options.body), ['GET', 'room:fixture']);
+    return Response.json(calls === 1 ? { result: 'encrypted' } : { error: `credential ${fakeSecret}` });
+  } });
+  assert.equal(await redis.command(['GET', 'room:fixture']), 'encrypted');
+  await assert.rejects(redis.command(['GET', 'room:fixture']), error => !error.message.includes(fakeSecret));
+  for (const bad of ['http://fixture.upstash.io', 'https://fixture.upstash.io.other.test', 'https://fixture.upstash.io/path', 'https://user@fixture.upstash.io', 'https://fixture.upstash.io/?token=x']) {
+    assert.throws(() => createUpstashRedis({ url: bad, token: fakeSecret }));
+  }
+  assert.equal(calls, 2);
+});
+
+function harness(t) {
+  let clock = time;
+  const now = () => clock;
+  const redis = roomRedisFixture(now);
+  const key = Buffer.alloc(32, 12);
+  const matchFactory = ({ players }) => createOnlineMatch({ players, seed: 'CLOUD-ROOM-FIXTURE' });
+  const handler = (selectedKey = key) => {
+    // Each handler has its own repository and restores from shared storage on every request.
+    const repository = createUpstashRoomRepository({ redis, origin, key: selectedKey, now });
+    return request => handlePrivateRoomRequest(request, { origin, repository, matchFactory });
+  };
+  const send = async (handle, body, client = {}, headers = {}) => {
+    const response = await handle(new Request(origin + api, {
+      method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+      headers: { Host: 'rooms.example.test', ...(body ? { Origin: origin, 'Content-Type': 'application/json' } : {}),
+        ...(client.cookie ? { Cookie: client.cookie, 'X-Riskon-CSRF': client.csrf } : {}), ...headers },
+    }));
+    const data = await response.json();
+    const cookie = response.headers.get('set-cookie');
+    if (cookie) client.cookie = cookie.split(';')[0];
+    if (data.csrf) client.csrf = data.csrf;
+    return { status: response.status, data, headers: response.headers };
+  };
+  const command = (type, room, extra) => ({ type, roomId: room.id, revision: room.revision, ...extra });
+  return { redis, handler, send, command, advance: ms => { clock += ms; }, key };
+}
+
+test('private rooms survive fresh handlers, admit once, and serialize same-revision moves across instances', async t => {
+  const { redis, handler, send, command } = harness(t);
+  const a = handler(), b = handler();
+  const host = {}, guest = {}, other = {};
+  const { data: created, headers } = await send(a, { type: 'create' }, host);
+  assert.match(headers.get('set-cookie'), /^__Host-riskon_room=[\w-]+; Path=\/; HttpOnly; SameSite=Strict; Secure$/);
+  const { data: invited } = await send(b, command('invite', created.room), host);
+  assert.equal(invited.invite.length, 24);
+  const admissions = await Promise.all([send(a, { type: 'join', invite: invited.invite }, guest), send(b, { type: 'join', invite: invited.invite }, other)]);
+  assert.deepEqual(admissions.map(x => x.status).sort(), [200, 404]);
+  const member = admissions[0].status === 200 ? guest : other;
+  const { data: lobby } = await send(handler(), null, host);
+  const { data: started } = await send(a, command('start', lobby.room), host);
+  assert.equal(started.room.playerCount, 2);
+  const action = started.room.match.legal[0];
+  const move = command('move', started.room, { action });
+  assert.equal((await send(b, move, member)).status, 409);
+  assert.equal((await send(b, move, host, { Origin: 'https://other.example.test' })).status, 403);
+  const writes = await Promise.all([send(a, move, host), send(handler(), move, host)]);
+  assert.deepEqual(writes.map(w => w.status).sort(), [200, 409]);
+  assert.ok(redis.conflicts >= 1);
+  const { data: resumed, headers: responseHeaders } = await send(handler(), null, member);
+  assert.equal(responseHeaders.get('cache-control'), 'no-store');
+  assert.equal(resumed.room.revision, started.room.revision + 1);
+  assert.equal(resumed.room.match.state.phase, 'setup-road');
+  assert.equal(resumed.room.match.state.players[0].resources, undefined);
+  assert.equal(resumed.room.match.state.deck, undefined);
+  assert.equal(resumed.room.match.journal.length, 1);
+  assert.deepEqual((await send(handler())).data, { room: null });
+  const db = JSON.stringify([...redis.records]);
+  for (const privateValue of [host.cookie.split('=')[1], member.cookie.split('=')[1], invited.invite, started.csrf, 'CLOUD-ROOM-FIXTURE', 'resources', 'development']) {
+    assert.ok(!db.includes(privateValue), 'Redis must not contain raw credentials or plaintext private state');
+  }
+  const closer = await send(b, command('leave', resumed.room), member);
+  assert.equal(closer.status, 200);
+  assert.deepEqual((await send(handler(), null, host)).data, { room: null });
+  assert.equal([...redis.records.keys()].filter(key => /:(room|seat|invite):/.test(key)).length, 0);
+});
+
+test('Redis deadlines protect idle rooms and invitations even when a new handler polls', async t => {
+  const { redis, handler, send, command, advance } = harness(t);
+  const host = {};
+  const { data: opened } = await send(handler(), { type: 'create' }, host);
+  const { data: invited } = await send(handler(), command('invite', opened.room), host);
+  advance(15 * 60_000 + 1);
+  assert.equal((await send(handler(), { type: 'join', invite: invited.invite })).status, 404);
+  const poll = await send(handler(), null, host);
+  assert.equal(poll.data.room.revision, invited.room.revision);
+  assert.equal(poll.data.room.inviteRevision, null);
+  assert.ok([...redis.records.values()].some(record => record.until === time + 30 * 60_000));
+  advance(15 * 60_000);
+  assert.deepEqual((await send(handler(), null, host)).data, { room: null });
+});
+
+test('bad storage and an isolated deployment never fall back to per-instance state', async t => {
+  const { redis, handler, send } = harness(t);
+  const host = {};
+  const { data: opened } = await send(handler(), { type: 'create' }, host);
+  const record = [...redis.records].find(([key]) => key.endsWith(':room:' + opened.room.id));
+  assert.ok(record);
+  assert.deepEqual((await send(handler(Buffer.alloc(32, 13)), null, host)).data, { room: null });
+  record[1].value = record[1].value.slice(0, -5) + 'AAAAA';
+  const corrupt = await send(handler(), null, host);
+  assert.equal(corrupt.status, 503);
+  assert.deepEqual(corrupt.data, { error: 'server_error' });
+  redis.fail();
+  const failed = await send(handler(), { type: 'create' });
+  assert.equal(failed.status, 503);
+  assert.equal(failed.headers.has('set-cookie'), false);
+});
+
+test('cold handlers share capacity and write throttling', async t => {
+  const { handler, send, command } = harness(t);
+  const host = {};
+  let { data: state } = await send(handler(), { type: 'create' }, host);
+  for (let i = 0; i < 90; i++) {
+    const issued = await send(handler(), command('invite', state.room), host);
+    assert.equal(issued.status, 200);
+    state = issued.data;
+  }
+  const throttled = await send(handler(), command('invite', state.room), host);
+  assert.equal(throttled.status, 429);
+  assert.equal((await send(handler(), null, host)).data.room.revision, state.room.revision);
+  for (let i = 0; i < 63; i++) assert.equal((await send(handler(), { type: 'create' })).status, 200);
+  const full = await send(handler(), { type: 'create' });
+  assert.equal(full.status, 503);
+  assert.deepEqual(full.data, { error: 'capacity' });
+});
