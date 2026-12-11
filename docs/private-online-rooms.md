@@ -1,6 +1,6 @@
 # Private online Amber Coast
 
-The server runs the existing two-to-four-seat Amber Coast rules. Players open the same `/online` page on separate browsers, join by one-time invitation, and play the same island. The browser submits a move, not a score, a die result, or a state. Local and portable play remain separate.
+The server runs the existing two-to-four-seat Amber Coast rules. Players open the same `/online` page on separate browsers, join by one-time invitation, and play the same island. The browser submits a move, not a score, a die result, or a state. Local and portable play remain separate. This document describes the single-process server; see [Vercel Hobby deployment](vercel-private-rooms.md) for the stateless Function and Redis-backed mode.
 
 ## Design decision
 
