@@ -115,6 +115,32 @@ test('Redis deadlines protect idle rooms and invitations even when a new handler
   assert.deepEqual((await send(handler(), null, host)).data, { room: null });
 });
 
+test('rejected access cannot rewrite the encrypted room or extend its deadline', async t => {
+  const { redis, handler, send, command, advance } = harness(t);
+  const host = {};
+  const { data: opened } = await send(handler(), { type: 'create' }, host);
+  const { data: invited } = await send(handler(), command('invite', opened.room), host);
+  const key = [...redis.records.keys()].find(key => key.endsWith(':room:' + opened.room.id));
+  assert.ok(key);
+  const snapshot = structuredClone(redis.records.get(key)); // ciphertext and absolute expiry
+  advance(1_000);
+  const mutation = command('leave', invited.room);
+  for (const [body, client, headers, status, error] of [
+    [mutation, host, { 'X-Riskon-CSRF': '0'.repeat(43) }, 403, 'forbidden'],
+    [mutation, host, { Origin: 'https://other.example.test' }, 403, 'forbidden'],
+    [{ ...mutation, revision: -1 }, host, {}, 400, 'invalid_request'],
+    [{ type: 'join', invite: invited.invite.slice(0, -1) + '!' }, {}, {}, 404, 'invite_unavailable'],
+  ]) {
+    const rejected = await send(handler(), body, client, headers);
+    assert.equal(rejected.status, status);
+    assert.deepEqual(rejected.data, { error });
+    assert.equal(rejected.headers.has('set-cookie'), false);
+    assert.deepEqual(redis.records.get(key), snapshot);
+  }
+  assert.deepEqual((await send(handler())).data, { room: null });
+  assert.deepEqual(redis.records.get(key), snapshot);
+});
+
 test('bad storage and an isolated deployment never fall back to per-instance state', async t => {
   const { redis, handler, send } = harness(t);
   const host = {};
