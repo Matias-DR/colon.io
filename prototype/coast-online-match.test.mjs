@@ -1,0 +1,154 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createOnlineMatch } from '../server/coast-match.mjs';
+import { createPilot } from './coast-bot.mjs';
+import { generateIsland } from './coast-map.mjs';
+import { randomStream } from './coast-shared.mjs';
+
+function opening(match, players) {
+  const sites = match.view(0).legal.filter(action => action.type === 'settlement');
+  const used = new Set();
+  for (let step = 0; step < players * 2; step += 1) {
+    const seat = match.view(0).state.actor;
+    const legal = match.view(seat).legal;
+    const settlement = legal.find(action => action.type === 'settlement' && !used.has(action.vertex));
+    assert(settlement, `seat ${seat} has a legal opening site`);
+    assert.equal(match.act(seat, settlement), true);
+    used.add(settlement.vertex);
+    const road = match.view(seat).legal.find(action => action.type === 'road');
+    assert(road, `seat ${seat} has a legal opening road`);
+    assert.equal(match.act(seat, road), true);
+  }
+  assert.equal(match.view(0).state.phase, 'roll');
+  assert.equal(sites.length > 0, true);
+}
+
+test('2- and 4-seat matches complete legal openings and advance through server rolls', () => {
+  for (const players of [2, 4]) {
+    const match = createOnlineMatch({ players, seed: `opening-${players}`, random: () => 0 });
+    assert.equal(match.view(0).seed, `opening-${players}`);
+    opening(match, players);
+    const actor = match.view(0).state.actor;
+    assert.equal(match.act(actor, { type: 'roll' }), true);
+    assert.deepEqual(match.view(actor).state.dice, [1, 1]);
+    assert.equal(match.view(actor).state.phase, 'main');
+    assert.equal(match.view(actor).journal.at(-1).dice instanceof Array, true);
+  }
+});
+
+test('seat authorization, malformed DTOs, and client dice fields are atomic', () => {
+  const match = createOnlineMatch({ players: 2, seed: 'guards', random: () => 0 });
+  const before = match.view(0);
+  assert.equal(match.act(1, { type: 'settlement', vertex: 0 }), false);
+  assert.equal(match.act(0, { type: 'settlement', vertex: 0, extra: true }), false);
+  assert.equal(match.act(0, { type: 'roll', dice: [6, 6] }), false);
+  assert.equal(match.act(0, ['roll']), false);
+  assert.equal(match.act(0, { type: 'settlement', vertex: 1.5 }), false);
+  assert.deepEqual(match.view(0), before);
+});
+
+test('returned projections and legal actions are detached and scoped to the acting seat', () => {
+  const match = createOnlineMatch({ players: 2, seed: 'detached', random: () => 0 });
+  const firstView = match.view(0);
+  assert(firstView.legal.length > 0);
+  assert.deepEqual(match.view(1).legal, []);
+  firstView.state.buildings.fill({ owner: 1, kind: 'city' });
+  firstView.legal[0].type = 'roll';
+  firstView.journal.push({ number: 1, actor: 1, a: { type: 'end' } });
+  assert.equal(match.view(0).state.buildings.every(building => building === null), true);
+  assert.equal(match.view(0).legal[0].type, 'settlement');
+  assert.deepEqual(match.view(0).journal, []);
+});
+
+test('journal retains only the newest 24 accepted actions with monotonic numbers', () => {
+  const match = createOnlineMatch({ players: 2, seed: 'bounded-journal', random: () => 0 });
+  opening(match, 2);
+  for (let turn = 0; turn < 14; turn += 1) {
+    let actor = match.view(0).state.actor;
+    assert.equal(match.act(actor, { type: 'roll' }), true);
+    actor = match.view(0).state.actor;
+    assert.equal(match.act(actor, { type: 'end' }), true);
+  }
+  const entries = match.view(0).journal;
+  assert.equal(entries.length, 24);
+  assert.deepEqual(entries.map(entry => entry.number), entries.map((_, index) => entries[0].number + index));
+  assert.equal(entries.at(-1).number, 36);
+});
+
+test('views isolate seat secrets, pending offers, future randomness, and event details', () => {
+  const match = createOnlineMatch({ players: 2, seed: 'projection', random: () => 0 });
+  opening(match, 2);
+  const actor = match.view(0).state.actor;
+  assert.equal(match.act(actor, { type: 'roll' }), true);
+  assert.equal(match.act(actor, { type: 'end' }), true);
+  const next = match.view(0).state.actor;
+  // Fixture-only state cannot be exposed through the public adapter; progress via legal engine moves.
+  assert.equal(match.act(next, { type: 'roll' }), true);
+  const state = match.view(0).state;
+  assert.equal(state.players.every(player => Object.hasOwn(player, 'id')
+    && Object.hasOwn(player, 'publicPoints') && Object.hasOwn(player, 'knights')
+    && (player.id === 0 || (!Object.hasOwn(player, 'resources')
+      && !Object.hasOwn(player, 'development') && !Object.hasOwn(player, 'points')))), true);
+  assert.deepEqual(Object.keys(state).sort(), [
+    'actor', 'buildings', 'dice', 'longestRoad', 'largestArmy', 'phase', 'players',
+    'robber', 'roads', 'turn', 'turnNumber', 'winner',
+  ].sort());
+  assert.equal(match.view(next).state.players[next].resources instanceof Object, true);
+  assert.equal(match.view((next + 1) % 2).state.players[next].resources, undefined);
+  assert.equal('bank' in state, false);
+  assert.equal('deck' in state, false);
+  assert.equal('offer' in state, false);
+  assert.equal(match.view(next).journal.every(entry => !('give' in entry.a)
+    && !('get' in entry.a) && !('resource' in entry.a)), true);
+  assert.equal(match.view(next).journal.length <= 24, true);
+});
+
+test('only offer participants see pending terms and journal never records them', () => {
+  const match = createOnlineMatch({ players: 3, seed: 'offer', random: () => 0 });
+  opening(match, 3);
+  const first = match.view(0).state.actor;
+  assert.equal(match.act(first, { type: 'roll' }), true);
+  const current = match.view(first);
+  // No resources are exposed to opponents; the server accepts bounded multi-resource offers
+  // only when the active seat can cover the offered bundle.
+  const hand = current.state.players[first].resources;
+  const bundle = Object.fromEntries(Object.keys(hand).map(resource => [resource, 0]));
+  const giveResource = Object.keys(hand).find(resource => hand[resource] > 0);
+  const getResource = Object.keys(hand).find(resource => resource !== giveResource);
+  assert(giveResource && getResource);
+  const requested = { ...bundle, [getResource]: 1 };
+  const offered = { ...bundle, [giveResource]: 1 };
+  const recipient = (first + 1) % 3;
+  const spectator = (first + 2) % 3;
+  assert.equal(match.act(first, { type: 'offer', player: recipient, give: { ...offered, [getResource]: null }, get: requested }), false);
+  assert.deepEqual(match.view(first), current);
+  assert.equal(match.act(first, { type: 'offer', player: recipient, give: offered, get: requested }), true);
+  const terms = { from: first, to: recipient, give: offered, get: requested };
+  assert.deepEqual(match.view(first).state.offer, terms);
+  assert.deepEqual(match.view(recipient).state.offer, terms);
+  assert.equal(match.view(spectator).state.offer, undefined);
+  assert.equal('give' in match.view(first).journal.at(-1).a, false);
+});
+
+test('a complete match exposes the winner total but never the other seats’ hidden scores', () => {
+  const seed = 'COBRE-27';
+  const players = 4;
+  const board = generateIsland(seed);
+  const match = createOnlineMatch({ players, seed, random: randomStream('match/v1/' + seed) });
+  const pilot = createPilot({ offers: false });
+  for (let steps = 0; steps < 2000; steps++) {
+    const { state } = match.view(0);
+    if (state.phase === 'finished') break;
+    const { state: acting, legal } = match.view(state.actor);
+    assert.equal(match.act(state.actor, pilot({ state: acting, board, legalActions: () => legal })), true);
+  }
+  const { state } = match.view(0);
+  assert.equal(state.phase, 'finished');
+  for (let seat = 0; seat < players; seat++) {
+    const view = match.view(seat);
+    assert.equal(view.state.winnerPoints, match.view(state.winner).state.players[state.winner].points);
+    assert.ok(view.state.winnerPoints >= 10);
+    assert.equal(view.state.players.filter(player => Object.hasOwn(player, 'points')).length, 1);
+    assert.deepEqual(view.legal, []);
+  }
+});
