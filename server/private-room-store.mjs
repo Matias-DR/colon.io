@@ -1,12 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
+export const roomCredentialDigest = hash;
 const opaque = () => randomBytes(32).toString('base64url');
 const inviteCode = () => randomBytes(18).toString('base64url');
 const minute = 60_000;
-const roomLimit = 64;
+export const ROOM_LIMIT = 64;
 const seatLimit = 4;
-const expired = (room, now) => now - room.touched >= 30 * minute || now - room.created >= 480 * minute;
+export const ROOM_MAX_AGE_MS = 480 * minute;
+export const roomExpiresAt = room => Math.min(room.touched + 30 * minute, room.created + ROOM_MAX_AGE_MS);
+const expired = (room, now) => roomExpiresAt(room) <= now;
 
 export class PrivateRoomStore {
   constructor(now) {
@@ -18,7 +21,7 @@ export class PrivateRoomStore {
 
   create() {
     this.sweep();
-    if (this.rooms.size >= roomLimit) return null;
+    if (this.rooms.size >= ROOM_LIMIT) return null;
     let id;
     do { id = randomBytes(16).toString('base64url'); } while (this.rooms.has(id));
     const now = this.now();

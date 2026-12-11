@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request as httpRequest } from 'node:http';
 import { startPrivateRoomServer } from '../server/private-room-server.mjs';
+import { createMemoryRoomRepository, handlePrivateRoomRequest } from '../server/private-room-api.mjs';
 
 const matchFactory = ({ players }) => {
   let turn = 0;
@@ -10,6 +11,33 @@ const matchFactory = ({ players }) => {
     act(seat) { if (seat !== turn % players) return false; turn++; return true; },
   };
 };
+
+test('shared Web Request handler creates a room with the cloud origin and security headers', async () => {
+  const origin = 'https://rooms.example.test';
+  const response = await handlePrivateRoomRequest(new Request(`${origin}/api/v1/private-room`, {
+    method: 'POST', headers: { origin, host: 'rooms.example.test', 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'create' }),
+  }), { origin, repository: createMemoryRoomRepository(), matchFactory });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.match(response.headers.get('set-cookie'), /^__Host-riskon_room=.*; Path=\//);
+  assert.equal((await response.json()).room.status, 'lobby');
+});
+
+test('shared handler keeps cloud writes same-origin and bounds streaming request bodies', async () => {
+  const origin = 'https://rooms.example.test';
+  const options = { origin, repository: createMemoryRoomRepository(), matchFactory };
+  const wrongOrigin = await handlePrivateRoomRequest(new Request(`${origin}/api/v1/private-room`, {
+    method: 'POST', headers: { origin: 'https://attacker.invalid', host: 'rooms.example.test', 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'create' }),
+  }), options);
+  assert.equal(wrongOrigin.status, 403);
+  const oversized = await handlePrivateRoomRequest(new Request(`${origin}/api/v1/private-room`, {
+    method: 'POST', headers: { origin, host: 'rooms.example.test', 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'create', extra: 'x'.repeat(5000) }),
+  }), options);
+  assert.equal(oversized.status, 413);
+});
 
 // Node fetch supplies its own Host header. Exercise the proxy contract with an explicit HTTP Host.
 function requestThroughProxy(upstream, options) {
