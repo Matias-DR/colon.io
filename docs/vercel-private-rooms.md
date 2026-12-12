@@ -49,6 +49,8 @@ Copia los **43 caracteres** resultantes al campo de Vercel. No compartas la clav
 
 Si la web carga pero las salas no están disponibles, revisa primero que estés en **Production**, que uses exactamente el dominio de `RISKON_PUBLIC_ORIGIN` y que hayas vuelto a desplegar después de guardar las variables. No habilites los secretos en **Preview** para resolverlo.
 
+Si el `503` persiste incluso en una ventana privada, abre **Logs** en el proyecto de Vercel, selecciona **Production** y busca `[private-room]` justo después de volver a cargar `/online`. Un aviso `startup_failed` identifica la comprobación de arranque que falló; `request_failed` identifica un error inesperado al procesar la solicitud. La API sigue devolviendo el mismo error genérico. Comparte solo el código del aviso, nunca valores de variables, claves ni tokens.
+
 ## Límites gratuitos y prueba local
 
 [Upstash Free](https://upstash.com/pricing/redis) incluye **500.000 comandos al mes**. Con cuatro pestañas visibles que consultan cada 1,25 segundos, una sala puede alcanzar unas 11.500 consultas por hora antes de contar la latencia. Cada consulta autenticada envía tres comandos a Redis y las jugadas consumen comandos adicionales. Las pestañas ocultas dejan de consultar. Revisa el consumo en Upstash y Vercel: gratuito no significa ilimitado.

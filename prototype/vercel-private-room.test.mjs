@@ -34,21 +34,59 @@ test('one Vercel project packages the Vite frontend and the private-room Functio
   assert.equal(typeof roomFunction.fetch, 'function');
 });
 
-test('preview, missing or mixed secrets, and malformed origin fail closed without talking to Upstash', async () => {
+test('startup failures log only their reason once and keep the public 503 unchanged', async () => {
   let attempts = 0;
-  const dependencies = { fetch: async () => { attempts++; throw new Error('Unexpected Redis call'); } };
-  for (const overrides of [
-    { VERCEL_ENV: 'preview' }, { VERCEL_ENV: undefined }, { RISKON_ROOM_STATE_KEY: 'not-a-key' },
-    { RISKON_PUBLIC_ORIGIN: origin + '/' }, { RISKON_PUBLIC_ORIGIN: origin.replace('https:', 'http:') },
-    { UPSTASH_REDIS_REST_TOKEN: undefined, KV_REST_API_TOKEN: 'synthetic-unpaired-token' },
+  for (const [overrides, reason] of [
+    [{ VERCEL_ENV: 'preview' }, 'not_production'],
+    [{ VERCEL_ENV: undefined }, 'not_production'],
+    [{ RISKON_PUBLIC_ORIGIN: undefined }, 'invalid_public_origin'],
+    [{ RISKON_PUBLIC_ORIGIN: origin + '/synthetic-private-path' }, 'invalid_public_origin'],
+    [{ RISKON_PUBLIC_ORIGIN: origin.replace('https:', 'http:') }, 'invalid_public_origin'],
+    [{ RISKON_ROOM_STATE_KEY: 'synthetic-invalid-secret' }, 'invalid_room_state_key'],
+    [{ RISKON_ROOM_STATE_KEY: configuration.RISKON_ROOM_STATE_KEY.slice(0, -1) + 'B' }, 'invalid_room_state_key'],
+    [{ UPSTASH_REDIS_REST_URL: 'not-a-url' }, 'invalid_redis_rest_url'],
+    [{ UPSTASH_REDIS_REST_URL: 'https://synthetic-user:synthetic-password@fixture.upstash.io' }, 'invalid_redis_rest_url'],
+    [{ UPSTASH_REDIS_REST_TOKEN: undefined, KV_REST_API_TOKEN: 'synthetic-unpaired-token' }, 'invalid_redis_rest_token'],
   ]) {
-    const handle = createVercelRoomHandler({ ...configuration, ...overrides }, dependencies);
-    const response = await handle(createRequest());
+    const reports = [];
+    const handle = createVercelRoomHandler({ ...configuration, ...overrides }, {
+      warn: (...args) => reports.push(args),
+      fetch: async () => { attempts++; throw new Error('Unexpected Redis call'); },
+    });
+    for (let i = 0; i < 3; i++) {
+      const response = await handle(createRequest({ url: origin + api + '?diagnostico=1', create: false }));
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { error: 'server_error' });
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.equal(response.headers.has('set-cookie'), false);
+    }
+    assert.deepEqual(reports, [['[private-room] startup_failed ' + reason]]);
+  }
+  assert.equal(attempts, 0);
+});
+
+test('unexpected request errors are logged once without copying the exception or breaking subsequent reads', async () => {
+  const reports = [];
+  let attempts = 0;
+  const handle = createVercelRoomHandler(configuration, {
+    warn: (...args) => {
+      reports.push(args);
+      throw new Error('Synthetic logging sink failure');
+    },
+    fetch: async () => { attempts++; throw new Error('Unexpected Redis call'); },
+  });
+  for (let i = 0; i < 3; i++) {
+    const request = createRequest({ create: false });
+    Object.defineProperty(request, 'headers', { get() { throw new Error('synthetic-private-exception'); } });
+    const response = await handle(request);
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { error: 'server_error' });
-    assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.equal(response.headers.has('set-cookie'), false);
   }
+  const read = await handle(createRequest({ create: false }));
+  assert.equal(read.status, 200);
+  assert.deepEqual(await read.json(), { room: null });
+  assert.deepEqual(reports, [['[private-room] request_failed unexpected_request_error']]);
   assert.equal(attempts, 0);
 });
 
