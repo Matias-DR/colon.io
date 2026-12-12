@@ -26,8 +26,8 @@
     <div class="masthead-tools">
       <p class="edition"><span data-i18n="edition">Local playtest</span> <span class="version">v0.1</span></p>
       <div class="language-picker" id="language-picker" hidden>
-        <label for="language" data-i18n="language">Language</label>
-        <select id="language">
+        <label for="language" data-i18n="language" data-ui="label">Language</label>
+        <select id="language" data-ui="select">
           <option lang="en" value="en">English</option>
           <option lang="es" value="es">Español</option>
         </select>
@@ -44,7 +44,7 @@
       <section class="chart">
         <div class="chart-head">
           <h2 data-i18n="estuary">The Estuary</h2>
-          <p id="tide" class="tide">Middle tide</p>
+          <p id="tide" class="tide" data-ui="badge">Middle tide</p>
         </div>
         <figure class="estuary-map">
           <svg viewBox="0 0 640 244" preserveAspectRatio="none" role="img" aria-labelledby="map-title">
@@ -93,13 +93,13 @@
             <span class="preview-route" data-i18n="road">Ridge Road</span>
           </div>
           <div id="map-routes" class="map-routes" hidden>
-            <button type="button" class="map-route" data-route="ford" aria-pressed="false" aria-controls="controls">
+            <button type="button" class="map-route" data-route="ford" aria-pressed="false" aria-controls="controls" data-ui="button" data-variant="outline">
               <strong data-i18n="ford">Stone Ford</strong><span class="map-route-state"></span>
             </button>
-            <button type="button" class="map-route" data-route="ferry" aria-pressed="false" aria-controls="controls">
+            <button type="button" class="map-route" data-route="ferry" aria-pressed="false" aria-controls="controls" data-ui="button" data-variant="outline">
               <strong data-i18n="ferry">Harbor Ferry</strong><span class="map-route-state"></span>
             </button>
-            <button type="button" class="map-route" data-route="road" aria-pressed="false" aria-controls="controls">
+            <button type="button" class="map-route" data-route="road" aria-pressed="false" aria-controls="controls" data-ui="button" data-variant="secondary">
               <strong data-i18n="road">Ridge Road</strong><span class="map-route-state"></span>
             </button>
           </div>
@@ -107,13 +107,13 @@
         </figure>
       </section>
 
-      <section class="command" aria-labelledby="command-title">
+      <section class="command" aria-labelledby="command-title" data-ui="card">
         <p id="turn" class="eyebrow">Before the first turn</p>
         <h2 id="command-title" tabindex="-1">Choose how to play</h2>
         <p id="prompt">Play on your own or share this screen.</p>
         <div id="controls" class="controls"></div>
-        <a class="atlas-launch" href="?board=atlas" lang="en">The Tidal Atlas · 3 players</a>
-        <a class="atlas-launch" href="?board=atlas&amp;lang=es" lang="es">Atlas de las Mareas · 3 jugadores</a>
+        <a class="atlas-launch" href="?board=atlas" lang="en" data-ui="link" data-variant="link">The Tidal Atlas · 3 players</a>
+        <a class="atlas-launch" href="?board=atlas&amp;lang=es" lang="es" data-ui="link" data-variant="link">Atlas de las Mareas · 3 jugadores</a>
         <p id="update" class="update" role="status"></p>
         <details class="solo-activity" id="solo-activity" hidden>
           <summary data-i18n="soloMoves">Rival moves</summary>

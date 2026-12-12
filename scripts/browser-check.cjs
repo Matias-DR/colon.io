@@ -32,12 +32,19 @@ async function openMatch(t, draws, viewport, reducedMotion = "reduce") {
   t.after(() => assert.deepEqual(errors, []));
   if (draws) {
     await page.addInitScript((sequence) => {
-      const values = sequence.values();
-      Math.random = () => {
-        const { value, done } = values.next();
-        if (done) throw new Error("Unexpected seat draw or tide roll");
-        return (value - 0.5) / 6;
-      };
+      let used = 0;
+      // Framework initialization also uses Math.random. Start the deterministic
+      // seat/die stream only when the game has rendered its first controls.
+      const ready = new MutationObserver(() => {
+        if (!document.querySelector("#controls button")) return;
+        ready.disconnect();
+        Math.random = () => {
+          if (used >= sequence.length) throw new Error("Unexpected seat draw or tide roll");
+          const value = sequence[used++];
+          return (value - 0.5) / 6;
+        };
+      });
+      ready.observe(document, { childList: true, subtree: true });
     }, draws);
   }
   const legacy = new URL(server.origin);

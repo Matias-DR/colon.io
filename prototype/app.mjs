@@ -3,9 +3,12 @@ import { translator } from "./i18n.mjs";
 import { createSoloMatch } from "./solo.mjs";
 import { createTurnPlayback } from "./turn-playback.mjs";
 
+import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLegacyControls } from "./legacy-controls.mjs";
+
 (() => {
   "use strict";
 
+  materializeLegacyControls();
   const byId = (id) => document.getElementById(id);
   const offers = [0, 1, 2, "refuse"];
   const match = byId("match");
@@ -17,7 +20,7 @@ import { createTurnPlayback } from "./turn-playback.mjs";
     const active = document.activeElement;
     render(match.contains(active) && !active.closest(".rules"));
   });
-  const skipPlayback = node("button", "");
+  const skipPlayback = createLegacyButton(document, "");
   skipPlayback.id = "skip-playback";
   skipPlayback.type = "button";
   skipPlayback.addEventListener("click", playback.skip);
@@ -43,8 +46,10 @@ import { createTurnPlayback } from "./turn-playback.mjs";
   }
 
   function button(label, action, primary = false) {
-    const element = node("button", label, primary ? "primary" : "");
-    element.type = "button";
+    const element = createLegacyButton(document, label, {
+      primary,
+      className: primary ? "primary" : "",
+    });
     element.addEventListener("click", () => {
       if (!element.isConnected || playback.current()) return;
       action();
@@ -168,10 +173,12 @@ import { createTurnPlayback } from "./turn-playback.mjs";
     const cards = displayOrder.map((seat) => {
       const data = state.players[seat];
       const own = seat === solo?.human;
-      const card = node("li", "");
-      card.dataset.seat = seat;
-      if (own) card.dataset.player = "you";
-      if (!state.winner && state.active === seat) card.setAttribute("aria-current", "true");
+      const item = node("li", "");
+      item.dataset.seat = seat;
+      if (own) item.dataset.player = "you";
+      if (!state.winner && state.active === seat) item.setAttribute("aria-current", "true");
+      const card = createLegacyCard(document, "", "crew-card");
+      item.append(card);
       const stats = node("dl", "");
       for (const [name, label] of [["contracts", "contractHeading"], ["coins", "coinHeading"], ["strength", "strengthHeading"]]) {
         const stat = node("div", "");
@@ -185,13 +192,15 @@ import { createTurnPlayback } from "./turn-playback.mjs";
         : t("sharedPlayer", { seat, player: seats.indexOf(seat) + 1 });
       card.append(node("h3", label));
       if (state.winner?.seat === seat) {
-        card.dataset.winner = "";
-        card.append(node("p", t("winnerTag"), "crew-winner"));
+        item.dataset.winner = "";
+        const winner = createLegacyBadge(document, t("winnerTag"), "crew-winner");
+        winner.textContent = t("winnerTag");
+        card.append(winner);
       }
       const status = node("p", t("detourHeading") + ": ", "crew-cargo");
       status.append(node("span", cargo));
       card.append(stats, status);
-      return card;
+      return item;
     });
     crew.setAttribute("aria-label", t("publicStandings"));
     crew.replaceChildren(...cards);
