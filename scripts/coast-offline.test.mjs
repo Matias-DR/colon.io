@@ -12,13 +12,17 @@ test('the single HTML file plays with the network offline and no local server', 
   const browser=await chromium.launch();
   try {
     const file=join(temp.path,'amber-coast.html');
-    await writeFile(file,await buildCoastHtml());
+    const html = await buildCoastHtml();
+    assert.match(html, /Space Grotesk Project Authors/);
+    await writeFile(file,html);
     const ctx=await browser.newContext({offline:true,locale:'es-AR'});
     const page=await ctx.newPage();
     const errors=[],requests=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
     await page.goto(pathToFileURL(file).href);
+    assert.ok(await page.evaluate(async () =>
+      (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
     await page.getByRole('button',{name:'Usar ubicación sugerida'}).click({timeout:4000});
     assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'),'setup-road');
     const old=await page.locator('#amber-coast').getAttribute('data-shape');

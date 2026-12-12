@@ -4,17 +4,17 @@
   height: 100%;
   min-width: 0;
   overflow: visible;
-  color: #213e3b;
-  --chart-ink: #314b43;
-  --chart-paper: #eed9a8;
-  --chart-ocean: #8dbdb4;
-  --chart-shore: #f1deb2;
+  color: var(--chart-1);
+  --chart-ink: var(--chart-1);
+  --chart-paper: var(--chart-2);
+  --chart-ocean: #16444a;
+  --chart-shore: #83c8b1;
 }
 .coast-chart .sea { fill: var(--chart-ocean); }
 .coast-chart .sea-grain { fill: url(#chart-sea-lines); opacity: .25; }
-.coast-chart .sea-grain path { fill: none; stroke: #f1e4bd; stroke-width: 1; }
+.coast-chart .sea-grain path { fill: none; stroke: #83c8b1; stroke-width: 1; }
 .coast-chart .tile-ground { stroke: var(--chart-shore); stroke-width: 5; stroke-linejoin: round; }
-.coast-chart .tile-etch { fill: url(#chart-paper); stroke: #977b50; stroke-width: 1.25; stroke-linejoin: round; }
+.coast-chart .tile-etch { fill: url(#chart-paper); stroke: var(--chart-1); stroke-width: 1.25; stroke-linejoin: round; }
 .coast-chart .tile-wood .tile-ground { fill: #6f8b67; }
 .coast-chart .tile-brick .tile-ground { fill: #c58b63; }
 .coast-chart .tile-wheat .tile-ground { fill: #d7b65e; }
@@ -47,14 +47,8 @@
 .coast-chart .robber path { fill: #273b3b; stroke: #f2e2b7; stroke-width: 1.2; stroke-linejoin: round; }
 .coast-chart .robber circle { fill: #273b3b; stroke: #f2e2b7; stroke-width: 1; }
 .coast-chart .edge-ink { fill: none; stroke: #775e43; stroke-width: 2.2; stroke-linecap: round; opacity: .75; }
-.coast-chart .piece-road { fill: none; stroke: #f4e3bd; stroke-width: 6; stroke-linecap: round; }
-.coast-chart .piece-road.seat-0 { stroke: var(--seat-0); }.coast-chart .piece-road.seat-1 { stroke: var(--seat-1); }
-.coast-chart .piece-road.seat-2 { stroke: var(--seat-2); }.coast-chart .piece-road.seat-3 { stroke: var(--seat-3); }
-.coast-chart .piece-settlement, .coast-chart .piece-city { stroke: #f7e8c8; stroke-width: 1.8; stroke-linejoin: round; }
-.coast-chart .piece-settlement.seat-0, .coast-chart .piece-city.seat-0 { fill: var(--seat-0); }
-.coast-chart .piece-settlement.seat-1, .coast-chart .piece-city.seat-1 { fill: var(--seat-1); }
-.coast-chart .piece-settlement.seat-2, .coast-chart .piece-city.seat-2 { fill: var(--seat-2); }
-.coast-chart .piece-settlement.seat-3, .coast-chart .piece-city.seat-3 { fill: var(--seat-3); }
+.coast-chart .piece-road { fill: none; stroke: var(--seat); stroke-width: 6; stroke-linecap: round; }
+.coast-chart .piece-settlement, .coast-chart .piece-city { fill: var(--seat); stroke: var(--background); stroke-width: 1.8; stroke-linejoin: round; }
 .coast-chart .city-tier { fill: none; stroke: #f7e8c8; stroke-width: 1; }
 .coast-chart .vertex-dot { fill: #f0dfb5; stroke: #645640; stroke-width: 1.25; }
 .coast-chart .port-rope { fill: none; stroke: #705b42; stroke-width: 1.4; }

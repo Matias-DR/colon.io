@@ -1,12 +1,17 @@
 import './coast.css';
 import './coast-chart.css';
-import { RESOURCES, tradeRate, randomStream } from './coast-shared.mjs';
+import { RESOURCES, randomStream } from './coast-shared.mjs';
 import { generateIsland } from './coast-map.mjs';
 import { createMatch } from './coast-rules.mjs';
 import { createPilot } from './coast-bot.mjs';
 import { renderIsland } from './coast-chart.mjs';
 import { shell, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks } from './coast-ui-kit.mjs';
+import { button, label as uiLabel, nativeSelect } from './ui/primitives.jsx';
+import { createElement } from 'react';
+import { TradeForm } from './coast-trade.jsx';
+import { createDisclosure } from './ui/game-disclosure.jsx';
+import { createGameDialog } from './ui/game-dialog.jsx';
 
 const sessionKey = 'riskon.coast.v1.shapes';
 const freshSeed = () => Array.from(crypto.getRandomValues(new Uint16Array(2)), n=>n.toString(36).toUpperCase().padStart(4,'0')).join('-');
@@ -37,14 +42,15 @@ function describe(entry,lang,table) {
 export function mountCoast({ network, lang: initialLanguage } = {}) {
   const query = new URLSearchParams(location.search);
   let lang=initialLanguage ?? (query.get('lang')==='es'?'es':query.get('lang')==='en'?'en':navigator.language.startsWith('es')?'es':'en');
-  let board, match, pilot, mode, panel, legal, timer, tradeError='', journal=[], logLimit=6;
+  let board, match, pilot, mode, panel, legal, timer, journal=[], logLimit=6;
   let fast=false, suspended=false, zoom=1;
   let viewer=0, revision=-1, networkLocked=false, networkMessage='';
   const table={ viewer, online:Boolean(network) };
   const seen=network?null:seenShapes(), root=document.createElement('div');
   const t=(en,es)=>lang==='es'?es:en;
   const $=id=>document.getElementById(id);
-  const dialog=()=>$('coast-dialog');
+  let gameDialog;
+  const locations = createDisclosure();
   root.id='amber-coast';
   document.documentElement.classList.add('ac-page');
   document.body.className='ac-body';
@@ -53,10 +59,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   function frame() {
     document.documentElement.lang=lang;
     document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#142f31');
     const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
+    locations.clear();
     root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
-    dialog().addEventListener('close',()=>{suspended=false; schedule();});
+    gameDialog=createGameDialog($('coast-dialog-host'), { id:'coast-dialog', className:'ac-game-dialog', onClose:()=>{ suspended=false; schedule(); } });
     zoom=1; setZoom(1);
   }
   function setZoom(level) {
@@ -108,12 +114,14 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-map').innerHTML=renderIsland(board,s,{lang,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind]),hint:panel.hintId});
     $('coast-map-guide').textContent=panel.guide;
     $('coast-seed').textContent=t('SEED / ','SEMILLA / ')+board.seed;
+    locations.clear();
     $('coast-command').innerHTML=panel.html;
+    if (panel.locations) locations.render($('coast-locations'), panel.locations);
     $('coast-round').textContent=s.phase.startsWith('setup')?t('Setup','Fundación'):t('Turn ','Turno ')+s.turnNumber;
     const inv=drawInventory(s,lang,table);
     $('coast-hand').innerHTML=inv.hand; $('coast-count').textContent=inv.count; $('coast-seats').innerHTML=inv.seats;
     $('coast-log').innerHTML=journal.length?journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${seat(e.actor,lang,table)}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
-      (journal.length>logLimit?`<li><button type="button" data-ui="more" class="ac-text">${t('Earlier moves','Jugadas anteriores')}</button></li>`:''):
+      (journal.length>logLimit?`<li>${button(t('Earlier moves','Jugadas anteriores'),{type:'button','data-ui':'more',class:'ac-text',variant:'ghost'})}</li>`:''):
       `<li class="ac-log-empty">${t('The island is ready. Your first settlement starts the log.','La isla está lista. Tu primer poblado abre la bitácora.')}</li>`;
     $('coast-speed')?.setAttribute('aria-pressed',String(fast));
     if(network) paintNetwork();
@@ -141,7 +149,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     journal=room.match.journal;
     mode=null;
     if(first) frame();
-    else if(dialog().open && dialog().querySelector('form')) dialog().close();
+    else if(gameDialog.open && gameDialog.element.querySelector('form')) gameDialog.close();
     root.dataset.roomRevision=revision;
     render();
     const latest=journal.at(-1);
@@ -177,28 +185,18 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function popup(title,html) {
     clearTimeout(timer);suspended=true;
-    const d=dialog();
-    d.innerHTML=`<header><span class="ac-kicker">RISKON / ${t('TABLE NOTES','CUADERNO DE MESA')}</span><button type="button" data-ui="close" aria-label="${t('Close','Cerrar')}">×</button></header><h2 id="coast-dialog-title">${title}</h2>${html}`;
-    if(!d.open) d.showModal();
+    gameDialog.show({title,html,closeLabel:t('Close','Cerrar')});
   }
   function trade() {
-    const options=(selected)=>RESOURCES.map(r=>`<option value="${r}" ${r===selected?'selected':''}>${label(r,lang)}</option>`).join('');
-    const me=match.state.players[viewer], off=legal.find(a=>a.type==='offer'), bank=legal.filter(a=>a.type==='bank');
-    const usefulGive=RESOURCES.find(r=>me.resources[r]>0)||'wood', usefulGet=RESOURCES.find(r=>r!==usefulGive && !me.resources[r])||RESOURCES.find(r=>r!==usefulGive);
-    popup(t('Trade','Comerciar'),`<p>${t('Send a voluntary offer. No cards move unless the rival accepts.','Envía una oferta. Las cartas solo cambian de mano si el rival acepta.')}</p>
-      <form id="coast-offer"${network?' method="post"':''}><label>${t('Trade with','Negociar con')}<select name="partner">${match.state.players.filter(p=>p.id!==viewer).map(p=>`<option value="${p.id}">${seat(p.id,lang,table)}</option>`).join('')}</select></label>
-      <table class="ac-trades"><thead><tr><th>${t('Resource','Recurso')}</th><th>${t('Give','Dar')}</th><th>${t('Ask','Pedir')}</th></tr></thead><tbody>
-      ${RESOURCES.map(r=>`<tr><th scope="row">${icon(r,16)} ${label(r,lang)}</th><td><input type="number" min="0" max="${me.resources[r]}" step="1" value="${r===usefulGive && me.resources[r]?1:0}" name="give-${r}" aria-label="${t('Give ','Dar ')+label(r,lang)}"></td><td><input type="number" min="0" max="19" step="1" value="${r===usefulGet?1:0}" name="get-${r}" aria-label="${t('Ask ','Pedir ')+label(r,lang)}"></td></tr>`).join('')}</tbody></table>
-      <div id="coast-trade-error" role="alert">${esc(tradeError)}</div><button class="ac-primary" type="submit" ${off||RESOURCES.some(r=>me.resources[r])?'':'disabled'}>${t('Send offer','Enviar oferta')}</button></form>
-      <h3>${t('Bank & ports','Banco y puertos')}</h3><p>${t('4:1 normally; an owned port improves your rate.','Normalmente 4:1; un puerto propio mejora la tasa.')}</p>
-      ${bank.length?`<form id="coast-bank"${network?' method="post"':''}><label>${t('Available exchanges','Cambios disponibles')}<select name="action">${bank.map(a=>`<option value="${legal.indexOf(a)}">${tradeRate(board,match.state.buildings,viewer,a.give)} ${label(a.give,lang)} → 1 ${label(a.get,lang)}</option>`).join('')}</select></label><button class="ac-alt">${t('Make exchange','Cambiar')}</button></form>`:
-      `<p class="ac-muted">${t('No bank exchanges available with your current hand.','Tu mano todavía no alcanza para cambiar con el banco.')}</p>`}`);
+    popup(t('Trade','Comerciar'), createElement(TradeForm, {
+      state: match.state, board, legal, lang, table, t,
+    }));
   }
   function card(kind) {
     const choices=legal.filter(a=>a.type===kind);
     if(!choices.length)return;
     if(choices.length===1 && !['plenty','monopoly'].includes(kind)){play(choices[0]);return;}
-    popup(label(kind,lang),`<form id="coast-card"${network?' method="post"':''}><label>${t('Choose resources','Elige recursos')}<select name="action">${choices.map(a=>`<option value="${legal.indexOf(a)}">${a.first?label(a.first,lang)+' + '+label(a.second,lang):label(a.resource||a.type,lang)}</option>`).join('')}</select></label><button class="ac-primary">${t('Play card','Jugar carta')}</button></form>`);
+    popup(label(kind,lang),`<form id="coast-card"${network?' method="post"':''}>${uiLabel(t('Choose resources','Elige recursos'),{class:'ac-form-label',for:'coast-choices-choice'})}${nativeSelect(choices.map(a=>`<option value="${legal.indexOf(a)}">${a.first?label(a.first,lang)+' + '+label(a.second,lang):label(a.resource||a.type,lang)}</option>`).join(''),{id:'coast-choices-choice',name:'action'})}${button(t('Play card','Jugar carta'),{class:'ac-primary',type:'submit',variant:'default'})}</form>`);
   }
   function pick(id) { return play(panel.choices.find(a=>a[panel.kind]===Number(id))); }
   root.addEventListener('click',event=>{
@@ -213,14 +211,13 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       if(!network) start();
       else popup(t('Leave the private room?','¿Salir de la sala privada?'),
         `<p>${t('This closes the room for everyone. Close the tab instead if you want to come back.', 'Esto cierra la sala para todos. Cierra la pestaña si quieres volver más tarde.')}</p>
-        <button type="button" class="ac-alt" data-ui="leave-room">${t('Leave and close room','Salir y cerrar la sala')}</button>`);
+        ${button(t('Leave and close room','Salir y cerrar la sala'),{type:'button',class:'ac-alt','data-ui':'leave-room',variant:'secondary'})}`);
       return;
     }
-    if(ui==='leave-room'){dialog().close();void network.leave();return;}
+    if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
     if(ui==='zoom-in'||ui==='zoom-out'){setZoom(zoom+(ui==='zoom-in'?.5:-.5));return;}
     if(ui==='language'){lang=lang==='es'?'en':'es';frame();address();render();schedule();return;}
     if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang));return;}
-    if(ui==='close'){dialog().close();return;}
     if(ui==='speed'){fast=!fast;target.setAttribute('aria-pressed',String(fast));schedule();return;}
     if(ui==='advance'){advance();return;}
     if(ui==='more'){logLimit+=12;render();return;}
@@ -230,7 +227,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     else if(ui==='act')play(legal[Number(target.dataset.index)]);
     else if(ui==='cancel'){mode=null;render();}
     else if(ui==='build'){const type=target.dataset.build;if(type==='buy')play(legal.find(a=>a.type==='buy'));else{ mode=type;render();}}
-    else if(ui==='trade'){tradeError='';trade();}
+    else if(ui==='trade')trade();
     else if(ui==='dev')card(target.dataset.card);
   });
   root.addEventListener('keydown',e=>{
@@ -248,13 +245,20 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       a={type:'offer',player:Number(data.get('partner')),give:bundle('give'),get:bundle('get')};
     }
     const finish=ok=>{
-      if(ok) dialog()?.close();
+      if(ok) gameDialog?.close();
       else if($('coast-trade-error')) $('coast-trade-error').textContent=t('Offer something you own and ask for different resources.','Ofrece recursos que tengas y pide otros distintos.');
     };
     const result=play(a);
     if(network) void result.then(finish);
     else finish(result);
   });
-  if(network) return {update};
+  if(network) return {
+    update,
+    dispose() {
+      // Unmount the modal before replacing the board so the lobby is interactive.
+      gameDialog?.close();
+      locations.clear();
+    },
+  };
   start(query.get('seed'));
 }

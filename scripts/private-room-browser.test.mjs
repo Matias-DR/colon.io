@@ -23,8 +23,8 @@ async function open(t, options = {}) {
 
 test('the online entry presents a labeled POST form without replacing the local entry', async t => {
   const web = await staticFiles.serveStatic({ '/': webRoot });
-  t.after(() => web.close());
   const { page } = await open(t, { viewport: { width: 320, height: 700 } });
+  t.after(() => web.close());
   // Serve the same built HTML at both paths and stub only the anonymous read.
   await page.route(url => url.pathname === '/online', async route => {
     await route.fulfill({ response: await route.fetch({ url: web.origin + '/' }) });
@@ -45,10 +45,13 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
   const web = await startPrivateRoomServer({ webRoot, matchFactory: ({ players }) =>
     createOnlineMatch({ players, seed: 'PRIVATE-ROOM-BROWSER', random: () => 0 }) });
-  t.after(() => web.close());
   const { page: host } = await open(t, { viewport: { width: 320, height: 760 } });
   const { page: guest, context: guestContext } = await open(t);
+  t.after(() => web.close());
   await host.goto(web.origin + '/?lang=es');
+  await host.getByRole('link', { name: 'Multijugador privado' }).waitFor();
+  assert.ok(await host.evaluate(async () =>
+    (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
   await host.getByRole('link', { name: 'Multijugador privado' }).click();
   await guest.goto(web.origin + '/online?lang=en');
   await host.getByRole('button', { name: 'Crear sala privada' }).click();
@@ -96,8 +99,12 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.equal(await guest.locator(board).getAttribute('data-seed'), seed);
   assert.equal(await guest.getByRole('button', { name: 'Roll dice' }).isEnabled(), true);
 
+  await guest.getByRole('button', { name: 'Rules', exact: true }).click();
+  await guest.getByRole('dialog').waitFor();
   await host.getByRole('button', { name: 'Salir de la sala', exact: true }).click();
   await host.getByRole('dialog').getByRole('button', { name: 'Salir y cerrar la sala' }).click();
   await guest.getByRole('status').filter({ hasText: 'This room closed or expired' }).waitFor();
   assert.equal(await guest.locator(board).count(), 0);
+  assert.equal(await guest.getByRole('dialog').count(), 0);
+  await guest.getByRole('button', { name: 'Create private room' }).click({ trial: true });
 });

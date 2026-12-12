@@ -1,9 +1,13 @@
 import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
 import { icon, label, seat, seatMarks, total, die, escapeText as esc } from './coast-ui-kit.mjs';
+import { button, badge, card, label as uiLabel, nativeSelect } from './ui/primitives.jsx';
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
 const points = (n,t) => t(n===1?'point':'points',n===1?'punto':'puntos');
-const btn = (key,text,style='',extra='') => `<button type="button" data-ui="${key}" class="${style}" ${extra}>${text}</button>`;
+const variantFor = style => style.includes('ac-primary') || style.includes('ac-new') ? 'default' : style.includes('ac-alt') || style.includes('ac-build') || style.includes('ac-card') ? 'secondary' : 'ghost';
+const btn = (key, text, style = '', attrs = {}) => button(text, {
+  'data-ui': key, class: style, variant: variantFor(style), ...attrs,
+});
 
 export function shell(lang, onlineCount = 0, showPrivateLink = false) {
   const t=dict(lang);
@@ -11,7 +15,7 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
     <a class="ac-brand" href="?lang=${lang}">${icon('rose',31)}<strong>RISKON<span>.io</span></strong></a>
     <span class="ac-topline">${t('Independent board games','Juegos de tablero')}</span>
     <nav aria-label="${t('Table controls','Controles de mesa')}">${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav') }
-    ${btn('language',lang==='es'?'EN':'ES','ac-nav ac-lang',`aria-label="${lang==='es'?'English':'Español'}"`)}
+    ${btn('language',lang==='es'?'EN':'ES','ac-nav ac-lang',{'aria-label':lang==='es'?'English':'Español'})}
     ${btn('new',icon('islands',19)+(onlineCount?t('Leave room','Salir de la sala'):t('New island','Nueva isla')),'ac-new')}</nav></div></header>
     <main class="ac-width ac-main"><header class="ac-intro"><div>
       <p class="ac-over"><i></i> ${t('STRATEGY TABLE','MESA DE ESTRATEGIA')} <span>/</span> 01</p>
@@ -22,20 +26,20 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
       ${onlineCount?'<p id="coast-network" class="ac-network" role="status" aria-atomic="true"></p>':''}
       <div class="ac-layout"><section class="ac-left" aria-label="${t('Island and hand','Isla y mano')}">
         <div class="ac-chartpane"><div class="ac-charthead"><span><b>01</b> / ${t('ISLAND CHART','CARTA INSULAR')}</span><span class="ac-seed" id="coast-seed"></span>
-          <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',`aria-label="${t('Zoom out','Alejar mapa')}"`)}${btn('zoom-in','+','',`aria-label="${t('Zoom in','Acercar mapa')}"`)}</span></div>
+          <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',{'aria-label':t('Zoom out','Alejar mapa')})}${btn('zoom-in','+','',{'aria-label':t('Zoom in','Acercar mapa')})}</span></div>
           <div class="ac-mapwrap"><div class="ac-compass" aria-hidden="true"><span>N</span>${icon('rose',39)}</div><div id="coast-map"></div></div>
           <div class="ac-chartfoot"><span><i></i><span id="coast-map-guide"></span></span><span aria-hidden="true">1 : 24 000</span></div>
         </div>
-        <section class="ac-hand"><div class="ac-section-title"><div><span class="ac-kicker">02 / ${t('INVENTORY','INVENTARIO')}</span><h2>${t('Your resources','Tus recursos')}</h2></div><span id="coast-count" class="ac-smallnote"></span></div><div id="coast-hand"></div></section>
+        <section class="ac-hand-region" aria-label="${t('Resources','Recursos')}">${card(`<div class="ac-section-title"><div><span class="ac-kicker">02 / ${t('INVENTORY','INVENTARIO')}</span><h2>${t('Your resources','Tus recursos')}</h2></div><span id="coast-count" class="ac-smallnote"></span></div><div id="coast-hand"></div>`, { class:'ac-hand' })}</section>
       </section>
-      <aside class="ac-side"><section class="ac-command"><div class="ac-side-head"><span class="ac-kicker">03 / ${t('TURN DESK','PUESTO DE MANDO')}</span><span class="ac-round" id="coast-round"></span></div><div id="coast-command"></div></section>
-        <section class="ac-players"><div class="ac-section-title"><div><span class="ac-kicker">04 / ${t('STANDINGS','CLASIFICACIÓN')}</span><h2>${t('At the table','En la mesa')}</h2></div>${icon('flag',22)}</div><ol id="coast-seats"></ol></section>
+      <aside class="ac-side"><section class="ac-command-region" aria-label="${t('Turn desk','Puesto de mando')}">${card(`<div class="ac-side-head"><span class="ac-kicker">03 / ${t('TURN DESK','PUESTO DE MANDO')}</span>${badge('',{variant:'secondary',class:'ac-round',id:'coast-round'})}</div><div id="coast-command"></div>`, { class:'ac-command' })}</section>
+        <section class="ac-players-region" aria-label="${t('Standings','Clasificación')}">${card(`<div class="ac-section-title"><div><span class="ac-kicker">04 / ${t('STANDINGS','CLASIFICACIÓN')}</span><h2>${t('At the table','En la mesa')}</h2></div>${icon('flag',22)}</div><ol id="coast-seats"></ol>`, { class:'ac-players' })}</section>
       </aside></div>
-      <section class="ac-journal"><div class="ac-section-title"><div><span class="ac-kicker">05 / ${t('TABLE LOG','REGISTRO')}</span><h2>${t('Voyage log','Bitácora')}</h2></div>
-        ${onlineCount?'':btn('speed',t('Fast rivals','Rivales rápidos'),'ac-speed','id="coast-speed" aria-pressed="false"')}</div>
-        <ol id="coast-log"></ol></section>
+      <section aria-label="${t('Voyage log','Bitácora')}">${card(`<div class="ac-section-title"><div><span class="ac-kicker">05 / ${t('TABLE LOG','REGISTRO')}</span><h2>${t('Voyage log','Bitácora')}</h2></div>
+        ${onlineCount?'':btn('speed',t('Fast rivals','Rivales rápidos'),'ac-speed',{id:'coast-speed','aria-pressed':false})}</div>
+        <ol id="coast-log"></ol>`, { class:'ac-journal' })}</section>
     </main><footer class="ac-width ac-foot"><span>RISKON / ${t('AMBER COAST','COSTA ÁMBAR')}</span><span>${onlineCount?t('Procedural islands · private play','Islas procedurales · partida privada'):t('Procedural islands · local play','Islas procedurales · partida local')}</span></footer>
-    <dialog id="coast-dialog" aria-labelledby="coast-dialog-title"></dialog>
+    <div id="coast-dialog-host"></div>
     <div class="ac-vh" role="status" aria-live="polite" aria-atomic="true" id="coast-live"></div>`;
 }
 
@@ -63,8 +67,8 @@ export function commandPanel(match,legal,mode,hint,lang,{ viewer=0, online=false
   const t=dict(lang), {state:s,board}=match, p=s.players[viewer], phase=s.phase;
   const playerName=id=>seat(id,lang,{viewer,online});
   const available=type=>legal.some(a=>a.type===type);
-  let title='',desc='',controls='',guide='';
-  const make=(a,text,css='ac-primary')=>btn('act',text,css,`data-index="${legal.indexOf(a)}"`);
+  let title='',desc='',controls='',guide='',locations;
+  const make=(a,text,css='ac-primary')=>btn('act',text,css,{'data-index':legal.indexOf(a)});
   const mapMode=modeFor(s,mode,viewer),kind=commandKind[mapMode];
   const choices=kind?legal.filter(a=>a.type===mapMode):[];
   const hintId=hint?.[kind] ?? choices[0]?.[kind] ?? null;
@@ -94,7 +98,8 @@ export function commandPanel(match,legal,mode,hint,lang,{ viewer=0, online=false
     guide=t('Select on the chart','Selecciona en la carta')+' · '+choices.length+' '+t('options','opciones');
     controls=btn('suggest',icon('target',17)+t('Use suggested site','Usar ubicación sugerida'),'ac-primary');
     if (mapMode==='settlement' && hintId!==null) controls+=`<span class="ac-suggestion">${t('Suggested: ','Sugerencia: ')}${vertexText(board,hintId,lang)}</span>`;
-    controls+=`<details class="ac-locations"><summary>${t('Choose from a list','Elegir de una lista')}</summary><label>${t('Location','Ubicación')} <select id="coast-site">${choices.map(a=>{const id=a[kind];return `<option value="${id}" ${id===hintId?'selected':''}>${id+1} · ${kind==='vertex'?vertexText(board,id,lang):kind==='tile'?label(board.tiles[id].resource,lang):t('Edge','Tramo')+' '+(id+1)}</option>`;}).join('')}</select></label>${btn('site',t('Place here','Elegir aquí'),'ac-alt')}</details>`;
+    controls+='<div id="coast-locations" class="ac-locations"></div>';
+    locations = { title: t('Choose from a list','Elegir de una lista'), html: `${uiLabel(t('Location','Ubicación'),{for:'coast-site'})}${nativeSelect(choices.map(a=>{const id=a[kind];return `<option value="${id}" ${id===hintId?'selected':''}>${id+1} · ${kind==='vertex'?vertexText(board,id,lang):kind==='tile'?label(board.tiles[id].resource,lang):t('Edge','Tramo')+' '+(id+1)}</option>`;}).join(''),{id:'coast-site'})}${btn('site',t('Place here','Elegir aquí'),'ac-alt')}` };
     if(phase==='main') controls+=btn('cancel',t('Back','Volver'),'ac-text');
   } else if(phase==='roll') {
     title=t('Roll for production','Lanza los dados');desc=t('Everyone collects from matching hexes. A seven wakes the robber.','Todos cobran de los terrenos que coincidan. Un siete activa al ladrón.');
@@ -114,13 +119,13 @@ export function commandPanel(match,legal,mode,hint,lang,{ viewer=0, online=false
     controls+=make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt');
   } else if(phase==='main') {
     title=t('Your next move','Tu próxima jugada');desc=t('Build or trade in any order before ending your turn.','Construye o negocia en el orden que prefieras antes de terminar.');
-    controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,18)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',`data-build="${type}" ${available(type)?'':'disabled'}`)).join('')}</div>
+    controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,18)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
       <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt')}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
   }
   if(s.actor===viewer && (phase==='roll'||phase==='main') && !mapMode) {
-    controls+=Object.keys(p.development).filter(k=>p.development[k]>0).map(k=>btn('dev',icon('cards',15)+label(k,lang)+' ×'+p.development[k],'ac-card',`data-card="${k}" ${available(k)?'':'disabled'}`)).join('');
+    controls+=Object.keys(p.development).filter(k=>p.development[k]>0).map(k=>btn('dev',icon('cards',15)+label(k,lang)+' ×'+p.development[k],'ac-card',{'data-card':k,disabled:!available(k)})).join('');
   }
-  return {choices,kind,hintId,guide:guide||t('Island chart','Carta de la isla'),html:
+  return {choices,kind,hintId,locations,guide:guide||t('Island chart','Carta de la isla'),html:
     `<div class="ac-turnline s${s.actor}"><i></i>${phase==='finished'?t('MATCH COMPLETE','PARTIDA FINALIZADA'):s.actor===viewer?t('YOUR TURN','TU TURNO'):online?t('OTHER PLAYER','OTRO JUGADOR'):t('LOCAL RIVAL','RIVAL LOCAL')}</div>
     <h2>${title}</h2>${instruction(desc)}
     ${s.dice?`<div class="ac-dice" aria-label="${t('Last roll','Última tirada')} ${s.dice.join(' + ')}">${die(s.dice[0])}${die(s.dice[1])}<span>${t('Last roll','Última tirada')} <b>${s.dice[0]+s.dice[1]}</b></span></div>`:''}

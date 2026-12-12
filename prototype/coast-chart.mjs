@@ -1,4 +1,3 @@
-const PALETTE = ['#be512e', '#316b9c', '#785283', '#36816a'];
 const RESOURCE = {
   wood: { en: 'Forest', es: 'Bosque' }, brick: { en: 'Clay kiln', es: 'Horno de ladrillos' },
   sheep: { en: 'Sheep meadow', es: 'Pradera de ovejas' }, wheat: { en: 'Wheat terraces', es: 'Terrazas de trigo' },
@@ -113,8 +112,7 @@ export function renderIsland(board, state, { lang = 'en', kind = null, targets =
     const rate = resource ? '2:1' : '3:1', glyph = resource ? ({wood:'♣',brick:'◆',sheep:'♧',wheat:'✦',ore:'⬟'}[resource]) : '⚓';
     return `<g class="port" transform="translate(${fmt(cx)} ${fmt(cy)})"><path class="port-rope" d="M0 15v-11"/><circle r="14"/><text class="port-icon" y="3">${glyph}</text><text class="port-rate" y="22">${rate}</text><title>${esc(w.port)} ${rate} ${esc(resource ? RESOURCE[resource][lang === 'es' ? 'es' : 'en'] : w.generic)}</title></g>`;
   }).join('');
-  const seatVars = PALETTE.map((color, i) => `--seat-${i}:${color}`).join(';');
-  return `<svg class="coast-chart" xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="group" aria-label="${esc(w.title)}" style="${seatVars}" preserveAspectRatio="xMidYMid meet">
+  return `<svg class="coast-chart" xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="group" aria-label="${esc(w.title)}" preserveAspectRatio="xMidYMid meet">
     <title>${esc(w.title)}</title><defs><pattern id="chart-sea-lines" width="38" height="26" patternUnits="userSpaceOnUse"><path d="M2 8q8-4 16 0t16 0M-8 21q8-4 16 0t16 0"/></pattern>
     <pattern id="chart-paper" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".45"/><circle cx="7" cy="6" r=".35"/></pattern></defs>
     <rect x="${fmt(minX-margin)}" y="${fmt(minY-margin)}" width="${fmt(maxX-minX+margin*2)}" height="${fmt(maxY-minY+margin*2)}" class="sea"/>

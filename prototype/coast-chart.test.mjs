@@ -46,8 +46,7 @@ test('renders owned roads and settlements/cities from state and marks legal targ
   assert.match(svg, /class="piece-road seat-1"/);
   assert.match(svg, /data-kind="edge" data-id="3"/);
   assert.match(svg, /class="robber/);
-  assert.match(svg, /--seat-0:\s*#be512e/);
-  assert.match(svg, /--seat-3:\s*#36816a/);
+  assert.doesNotMatch(svg, /--seat-\d+:/, "leave seat colors to the shared theme");
 });
 
 test('uses translated names and escapes untrusted text without admitting SVG markup', () => {
