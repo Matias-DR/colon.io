@@ -1,5 +1,11 @@
 # Current handoff
 
+## Dark UI migration · 2026-12-12
+
+On `codex/shadcn-dark-ui`, [Harbor at night](dark-ui.md) documents the selected global skills, Lyra preset `b1GM7HHdg` and shared shadcn/Tailwind components. Edit `prototype/palette.css` for the only palette. The board renderers still own their geometry and gameplay. Web and offline builds include Space Grotesk locally.
+
+Working tree: 92 Node, 54 browser, 2 local-room and 1 production-fixture checks passed; normal, offline and production builds passed. No live deployment. **Before publishing**, reconcile the earlier uncommitted game work with its local UI integration (see [task log](../odd/tasks/shadcn-dark-ui.md)). A clean checkout lacks Three Ports: 27/28 browser checks passed there; the same Atlas test timed out on pristine `6447b8e`.
+
 ## Start here: deployable private rooms on Vercel
 
 Use `main` as the production branch of `Matias-DR/colon.io`, with the repository root as one Vercel Hobby project. Vite serves the game and one same-origin Function runs the invitation-only rooms, with encrypted, expiring state in free Upstash Redis. The [step-by-step deployment guide in Spanish](vercel-private-rooms.md) covers connecting the free database, Production-only variables, quotas and a two-browser smoke test. No credentials, cloud resources or deployment were created.
