@@ -2,7 +2,9 @@
 
 ## Start here: deployable private rooms on Vercel
 
-Use the `prod` branch of `Matias-DR/colon.io` for the first release, with the repository root as one Vercel Hobby project. Vite serves the game and one same-origin Function runs the invitation-only rooms, with encrypted, expiring state in free Upstash Redis. The [step-by-step deployment guide in Spanish](vercel-private-rooms.md) covers connecting the free database, Production-only variables, quotas and a two-browser smoke test. No credentials, cloud resources or deployment were created.
+Use `main` as the production branch of `Matias-DR/colon.io`, with the repository root as one Vercel Hobby project. Vite serves the game and one same-origin Function runs the invitation-only rooms, with encrypted, expiring state in free Upstash Redis. The [step-by-step deployment guide in Spanish](vercel-private-rooms.md) covers connecting the free database, Production-only variables, quotas and a two-browser smoke test. No credentials, cloud resources or deployment were created.
+
+**Branch transition:** The GitHub branch [`prod`](https://github.com/Matias-DR/colon.io/tree/prod) was verified at `c9fac6d` and is retained. Local `main` was fast-forwarded to that release. Publishing `main` and selecting it as the GitHub default are separate from selecting it in Vercel; see the guide for the Vercel setting.
 
 **Local proof:** 88/88 Node tests, normal/Production/Preview builds, 2/2 local-room browser tests, and 1/1 production-build browser test. That last test used two profiles, alternating real handlers and a local model of Redis. The broader browser suite passed 24/25; the missing Three Ports button also fails on the clean baseline. A fresh offline install lacked the Vite tarball, so the clean build used installed dependencies matching the lockfile. **Next:** connect the Free integration and confirm a real invite, turn and reconnect on the production domain; neither hosted behavior nor Redis Lua was exercised here. [Verification record](../odd/tasks/vercel-private-rooms.md).
 

@@ -4,10 +4,10 @@ El juego y su API se publican en **un solo proyecto de Vercel**: Vite sirve la w
 
 ## 1. Crear el proyecto en Vercel
 
-1. Abre el repositorio [Matias-DR/colon.io](https://github.com/Matias-DR/colon.io) y selecciona la rama `prod`. Comprueba que en la raíz aparecen `vercel.json` y la carpeta `api/`. No hace falta cambiar la rama predeterminada de GitHub.
+1. Abre el repositorio [Matias-DR/colon.io](https://github.com/Matias-DR/colon.io) en su rama `main`. Comprueba que en la raíz aparecen `vercel.json` y la carpeta `api/`.
 2. En tu cuenta personal de [Vercel Hobby](https://vercel.com/docs/plans/hobby), abre **New Project** e importa el repositorio. Este plan es para uso personal y no comercial.
 3. Selecciona **Vite**, **Node.js 24.x** y la **raíz del repositorio** (`.`) como **Root Directory**. No elijas `prototype`: Vercel también necesita encontrar `api/` y [`vercel.json`](../vercel.json). Deja que ese archivo configure la compilación (`npm run build -- --mode vercel`) y la salida (`dist`).
-4. Crea el proyecto. En **Settings → Environments → Production → Branch Tracking**, selecciona `prod` y guarda el cambio. En **Domains**, copia el dominio estable del proyecto; lo necesitarás en el paso 3. No uses la URL temporal de una vista previa. [Cómo elige Vercel la rama de producción](https://vercel.com/docs/git#production-branch).
+4. Crea el proyecto o abre el existente. En **Settings → Environments → Production → Branch Tracking**, comprueba que diga `main`. Si dice `prod` u otra rama, cámbiala a `main` y guarda. En **Domains**, copia el dominio estable del proyecto; lo necesitarás en el paso 3. No uses la URL temporal de una vista previa. [Cómo elige Vercel la rama de producción](https://vercel.com/docs/git#production-branch).
 
 Si Vercel hace un primer despliegue al importar el repositorio, todavía no lo uses para jugar: faltan las credenciales.
 
