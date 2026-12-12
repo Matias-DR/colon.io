@@ -55,6 +55,7 @@ test("the option opens a large playable chart without replacing a classic save",
   assert.ok(legacy, "legacy checkpoint must exist before opening the Atlas");
   await page.reload();
   await page.getByRole("link", { name: "The Tidal Atlas · 3 players" }).click();
+  await page.locator("#tidal-atlas .atlas-chart").waitFor();
   assert.equal(await page.locator("svg [data-route-id]").count(), 69);
   assert.equal(await page.locator("svg [data-site]").count(), 42);
   assert.equal(await page.locator("svg [data-district]").count(), 6);

@@ -2,6 +2,9 @@ import { atlasMap as map, atlasSeats as seats } from "./atlas-map.mjs";
 import { atlasSaveKey, createAtlasGame, restoreAtlasGame } from "./atlas-game.mjs";
 import { mountAtlasChart } from "./atlas-chart.mjs";
 import { translateAtlas } from "./atlas-copy.mjs";
+import { badge, button, buttonLink, card, label, nativeSelect } from "./ui/primitives.jsx";
+import { createDisclosure } from "./ui/game-disclosure.jsx";
+import { createGameDialog } from "./ui/game-dialog.jsx";
 import "./atlas.css";
 
 const { sites, routes, rules } = map;
@@ -21,7 +24,9 @@ export function mountAtlas() {
       ? `${districts[site.district].name[language]} · ${site.name[language]}` : site.name[language];
   };
   const copy = (key) => `<span data-copy="${key}"></span>`;
-  const action = (command, label, options = "") => `<button type="button" data-command="${command}" ${options}>${label}</button>`;
+  const action = (command, html, attrs = {}) => button(html, {
+    type: "button", "data-command": command, ...attrs,
+  });
   let saved = loadAtlas();
   let game = null;
   let draft = [];
@@ -38,10 +43,10 @@ export function mountAtlas() {
     <a class="atlas-skip" href="#atlas-turn-title">${copy("skip")}</a>
     <header class="atlas-mast">
       <nav class="atlas-nav">
-        <a href="./" class="atlas-back"><span aria-hidden="true">←</span> ${copy("back")}</a>
+        ${buttonLink('<span aria-hidden="true">←</span> ' + copy("back"), { href: "./", class: "atlas-back", variant: "ghost" })}
         <div class="atlas-nav-actions">
-          ${action("rules", copy("rules"), 'aria-haspopup="dialog"')}
-          ${action("language", '<span data-language-label aria-hidden="true"></span>')}
+          ${action("rules", copy("rules"), { "aria-haspopup": "dialog", variant: "outline" })}
+          ${action("language", '<span data-language-label aria-hidden="true"></span>', { variant: "ghost", size: "sm" })}
         </div>
       </nav>
       <div class="atlas-title-row">
@@ -54,13 +59,13 @@ export function mountAtlas() {
       </div>
     </header>
     <div class="atlas-table">
-      <figure class="atlas-board">
+      ${card(`<figure class="atlas-board-content">
         <div class="atlas-tools">
           <p class="atlas-tide" data-tide-strip></p>
           <div class="atlas-zoom">
             ${["zoomOut", "fit", "zoomIn", "center"].map((key, index) => action(key,
               '<span aria-hidden="true">' + ["−", "⛶", "+", "⌖"][index] + "</span>",
-              'data-tool="' + key + '"')).join("")}
+              { "data-tool": key, variant: "outline", size: "icon" })).join("")}
           </div>
         </div>
         <div class="atlas-viewport" tabindex="0" role="region"></div>
@@ -68,8 +73,8 @@ export function mountAtlas() {
           ${["road", "causeway", "ferry", "closed", "market"].map((key) =>
             `<span><i class="atlas-key atlas-key-${key}" aria-hidden="true"></i>${copy(key)}</span>`).join("")}
         </figcaption>
-      </figure>
-      <aside class="atlas-panel">
+      </figure>`, { class: "atlas-board" })}
+      ${card(`<aside class="atlas-panel-content">
         <ul class="atlas-crews" aria-label="Players"></ul>
         <div class="atlas-turn">
           <p class="atlas-kicker" data-turn-context></p>
@@ -77,21 +82,19 @@ export function mountAtlas() {
           <div data-dock></div>
           <p class="atlas-announcement" role="status"></p>
         </div>
-        <details class="atlas-log">
-          <summary>${copy("history")} <span data-log-count></span></summary>
-          <ol id="atlas-history" reversed></ol>
-        </details>
-      </aside>
+        <div class="atlas-log"></div>
+      </aside>`, { class: "atlas-panel" })}
     </div>
-    <dialog class="atlas-modal" aria-labelledby="atlas-dialog-title"></dialog>`;
+    `;
   document.body.classList.add("atlas-body");
   document.body.replaceChildren(root);
   const el = (selector) => root.querySelector(selector);
   const viewport = el(".atlas-viewport");
   const chart = mountAtlasChart(viewport, (id) => addLeg(id, false));
   const dock = el("[data-dock]");
-  const dialog = el("dialog");
+  const dialog = createGameDialog(root, { id: "atlas-dialog", className: "atlas-modal", onClose: () => { modalAction = undefined; } });
   const title = el("#atlas-turn-title");
+  const log = createDisclosure();
 
   function eventLine(event) {
     const placeId = event.market ?? event.sites?.at(-1);
@@ -132,19 +135,19 @@ export function mountAtlas() {
     return `<p class="atlas-guidance">${t("steps", rules)}</p>
       <ol class="atlas-journey" aria-label="${t("selected")}">${preview.sites.map((site) => `<li>${place(site, true)}</li>`).join("")}</ol>
       ${preview.choices.length ? `<div class="atlas-choice-label">${t("next")}</div><ul class="atlas-options">
-        ${preview.choices.map(({ route, to, owner }) => `<li><button type="button" data-leg="${route.id}" data-kind="${route.kind}">
+        ${preview.choices.map(({ route, to, owner }) => `<li>${button(`
           <strong>${place(to, true)}</strong><small>${t(route.type ?? "road")}${owner ? " · " + t("owner", { seat: owner }) : ""}</small>
-        </button></li>`).join("")}</ul>` : ""}
+        `, { "data-leg": route.id, "data-kind": route.kind, variant: "outline" })}</li>`).join("")}</ul>` : ""}
       ${hints ? `<p class="atlas-passage">${hints}</p>` : ""}
       <div class="atlas-main-actions">
-        ${rival && quote === undefined ? action("ask", t("ask"), 'class="atlas-primary"') : ""}
-        ${action("travel", t("travel"), 'id="atlas-commit" class="atlas-primary"' + (allowed ? "" : " disabled"))}
-        ${action("undo", t("undo"), draft.length ? "" : "disabled")}
+        ${rival && quote === undefined ? action("ask", t("ask"), { variant: "secondary" }) : ""}
+        ${action("travel", t("travel"), { id: "atlas-commit", disabled: !allowed })}
+        ${action("undo", t("undo"), { variant: "outline", disabled: !draft.length })}
       </div>
       <div class="atlas-secondary">
-        ${action("recruit", t("recruit"), caravan.strength < rules.maxStrength ? "" : "disabled")}
+        ${action("recruit", t("recruit"), { variant: "secondary", disabled: caravan.strength >= rules.maxStrength })}
         ${caravan.strength ? rivals.map(({ route, to }) => action("contest", t("contest", { place: place(to, true) }),
-          'data-contest="' + route.id + '"')).join("") : ""}
+          { "data-contest": route.id, variant: "outline" })).join("") : ""}
       </div>`;
   }
 
@@ -157,7 +160,7 @@ export function mountAtlas() {
     el("[data-turn-context]").textContent = state?.active
       ? `${t("round", { round: state.round, rounds: rules.rounds })} · ${t("player", { seat: state.active })}` : t("local");
     el("[data-tide-strip]").innerHTML = state
-      ? `<b>${t("tide")} · ${t(state.tide)}</b><span>${t("die", { die: state.die })}</span>` : `<b>${t("basin")}</b>`;
+      ? `${badge(`${t("tide")} · ${t(state.tide)}`, { variant: "outline" })}<span>${t("die", { die: state.die })}</span>` : badge(t("basin"), { variant: "outline" });
     syncZoom(Boolean(state?.active));
     chart.update(state, preview);
     el(".atlas-crews").innerHTML = seats.map((seat) => {
@@ -171,8 +174,8 @@ export function mountAtlas() {
     if (!state) {
       title.textContent = t("launch");
       dock.innerHTML = `<p class="atlas-guidance">${t("preview")}</p><div class="atlas-main-actions">
-        ${saved ? action("resume", t("resume"), 'class="atlas-primary"') : ""}
-        ${action("start", t(saved ? "newGame" : "start"), saved ? "" : 'class="atlas-primary"')}
+        ${saved ? action("resume", t("resume")) : ""}
+        ${action("start", t(saved ? "newGame" : "start"))}
       </div>`;
     } else if (state.result) {
       const { seats: winners, reason } = state.result;
@@ -180,16 +183,19 @@ export function mountAtlas() {
       title.textContent = t("final");
       dock.innerHTML = `<p class="atlas-winner">${deciding
         ? t("winner", { seat: t("player", { seat: winners[0] }) }) : t("shared", { seats: winners.join(" / ") })}</p>
-        ${deciding ? `<p>${t(deciding)}</p>` : ""}${action("start", t("newGame"), 'class="atlas-primary"')}`;
+        ${deciding ? `<p>${t(deciding)}</p>` : ""}${action("start", t("newGame"))}`;
     } else {
       title.textContent = t("plan");
       dock.innerHTML = travelControls(state, preview);
     }
     const history = state?.history ?? [];
-    el("[data-log-count]").textContent = history.length ? String(history.length) : "";
-    el("#atlas-history").innerHTML = history.length ? history.toReversed().map((event) => `<li>
+    const entries = history.length ? history.toReversed().map((event) => `<li>
       ${eventLine(event)}${event.die === null ? "" : `<small>${t("nextTideLog", { die: event.die, tide: t(event.tide) })}</small>`}</li>`).join("")
       : `<li>${t("noHistory")}</li>`;
+    log.render(el(".atlas-log"), {
+      title: t("history"), count: history.length,
+      html: `<ol id="atlas-history" reversed>${entries}</ol>`,
+    });
     const message = ruleError ? t("refusedAction") : storageError ? t("unsaved")
       : history.length ? eventLine(history.at(-1)) : "";
     if (el(".atlas-announcement").textContent !== message) el(".atlas-announcement").textContent = message;
@@ -247,18 +253,16 @@ export function mountAtlas() {
 
   function showModal(heading, content, handle) {
     modalAction = handle;
-    dialog.innerHTML = `<h2 id="atlas-dialog-title" tabindex="-1">${heading}</h2>${content}`;
-    if (!dialog.open) dialog.showModal();
-    dialog.querySelector("h2").focus();
+    dialog.show({ title: heading, html: content });
+    dialog.element.querySelector("h2")?.focus();
   }
 
-  const modalButton = (key, command = key) => `<button type="button" data-modal="${command}">${t(key)}</button>`;
-  dialog.addEventListener("click", (event) => {
+  const modalButton = (key, command = key) => button(t(key), { type: "button", "data-modal": command, variant: command === "cancel" || command === "close" ? "outline" : "default" });
+  root.addEventListener("click", (event) => {
     const command = event.target.closest("[data-modal]")?.dataset.modal;
-    if (command === "close" || command === "cancel") dialog.close();
+    if (command === "close" || command === "cancel") dialog.close(command);
     else if (command) modalAction?.(command);
   });
-  dialog.addEventListener("close", () => { if (!dialog.open) modalAction = undefined; });
 
   function advocate(id) {
     const state = game.view();
@@ -266,9 +270,9 @@ export function mountAtlas() {
     function commitment(seat, low, key, heading, hint, answer) {
       const options = Array.from({ length: state.players[seat].strength - low + 1 }, (_, i) => `<option>${low + i}</option>`);
       showModal(t(heading, { seat: t("player", { seat }) }), `<p>${t(hint)}</p>
-        <label>${t("commitment")} <select>${options.join("")}</select></label>
+        ${label(t("commitment"), { class: "atlas-field-label", for: "atlas-commitment" })} ${nativeSelect(options.join(""), { id: "atlas-commitment", class: "atlas-select", "aria-label": t("commitment") })}
         <div class="atlas-modal-actions">${modalButton("cancel")}${modalButton(key)}</div>`,
-      () => answer(Number(dialog.querySelector("select").value)));
+      () => answer(Number(dialog.element.querySelector("select").value)));
     }
     commitment(state.active, 1, "pass", "attacker", "chooseAttack", (attack) =>
       commitment(defender, 0, "reveal", "defender", "chooseDefense", (defense) => {
