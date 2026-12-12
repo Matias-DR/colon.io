@@ -1,0 +1,52 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { resolve } = require('node:path');
+const { chromium } = require('playwright-core');
+const { serveStatic } = require('./serve-static.cjs');
+
+test('Coast has one dark palette and readable action, text and chart colors under either OS preference', async t => {
+  const web = await serveStatic({ '/': resolve(process.env.COLON_WEB_ROOT || 'dist') });
+  let browser;
+  t.after(async () => {
+    try { await browser?.close(); } finally { await web.close(); }
+  });
+  browser = await chromium.launch();
+  let first;
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await browser.newPage({ colorScheme });
+    page.setDefaultTimeout(7000);
+    await page.goto(web.origin + '/?lang=en&seed=CHECK');
+    await page.getByRole('button', { name: 'Use suggested site' }).waitFor();
+    const result = await page.evaluate(() => {
+      const css = getComputedStyle(document.documentElement);
+      const ctx = document.createElement('canvas').getContext('2d');
+      const palette = Object.fromEntries(['background','foreground','card','muted-foreground',
+        'primary','primary-foreground','ring', ...[1,2,3,4,5].map(n => 'chart-'+n)].map(key => {
+          const value = css.getPropertyValue('--'+key).trim();
+          if (!value || !CSS.supports('color', value)) return [key, null];
+          ctx.fillStyle = value;
+          ctx.fillRect(0, 0, 1, 1);
+          return [key, Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3)];
+        }));
+      return { palette, scheme: css.colorScheme, meta: document.querySelector('meta[name=color-scheme]')?.content };
+    });
+    assert.equal(result.meta, 'dark');
+    assert.match(result.scheme, /^(only )?dark$/);
+    assert.ok(Object.values(result.palette).every(Boolean));
+    if (first) assert.deepEqual(result.palette, first);
+    first = result.palette;
+    const p = first;
+    const luminance = channels => {
+      const rgb = channels.map(v => v / 255)
+        .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+      return rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
+    };
+    for (const [ink, surface, ratio] of [['foreground','background',4.5], ['muted-foreground','card',4.5],
+      ['primary-foreground','primary',4.5], ['ring','background',3], ...[1,2,3,4,5].map(n=>['chart-'+n,'card',3])]) {
+      const [a,b] = [luminance(p[ink]),luminance(p[surface])].sort((a,b)=>b-a);
+      assert.ok((a+.05)/(b+.05) >= ratio, ink+' on '+surface);
+    }
+    assert.equal(new Set([1,2,3,4,5].map(n=>p['chart-'+n].join(','))).size, 5);
+    await page.close();
+  }
+});

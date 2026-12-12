@@ -1,0 +1,77 @@
+# Harbor at night
+
+Riskon has one visual theme, including on a device set to light mode. Action
+hierarchy comes from contrast, not a different skin for each game.
+
+| Role | Token / color | Use |
+| --- | --- | --- |
+| Open sea | `--background` · `#101b23` | Viewport and negative space |
+| Chart table | `--card` · `#182832` | Command, inventory and status panels |
+| Beacon amber | `--primary` · `#ffc269` | The main available action; dark ink on amber |
+| Sea glass | `--ring` · `#8de6db` | Keyboard focus, distinct from selection |
+| Game series | `--chart-1…5` · teal, coral, gold, lavender, leaf | Seat/route data, paired with labels, glyphs or line patterns |
+
+## What changed and why
+
+The previous Vite application built its controls in HTML templates and DOM
+factories. Coast and its private lobby shared some helpers, but Atlas, Classic
+and Three Ports carried independent CSS and control styles. Recoloring those
+styles alone would leave four component implementations to maintain.
+
+The [chosen preset](https://ui.shadcn.com/create?preset=b1GM7HHdg) decodes to
+Lyra, Space Grotesk, inherited headings, Lucide, small radii, default menu color
+and bold menu accent. Its original color choices were mauve, blue and amber.
+The maritime palette above replaces the **rendered** base, theme and chart;
+`components.json` keeps the registry's base identifier so future
+[shadcn CLI](https://ui.shadcn.com/docs/cli) additions remain compatible.
+
+- [Registry primitives](../prototype/components/ui/) are the shared source
+  for buttons, cards, badges, labels, inputs, native selects, tables,
+  disclosures and dialogs.
+  Use their variants, not a private button stylesheet. In a React view,
+  import the primitives directly.
+- The [DOM adapter](../prototype/ui/primitives.jsx) lets existing game
+  controllers render the same stateless components without replacing the game
+  engines or mounting React on every board target. It caches empty registry
+  variants, not player data. Its HTML arguments are **trusted view markup**:
+  escape interpolated text; never pass raw user/network strings.
+- The [dialog adapter](../prototype/ui/game-dialog.jsx) keeps the interactive
+  shadcn component mounted while open. Focus containment, Escape and accessible
+  naming belong to Dialog; each game still owns its confirm/cancel actions.
+  Release the dialog and [disclosure](../prototype/ui/game-disclosure.jsx)
+  before replacing the whole board. Removing a portal's host alone can leave
+  clicks blocked in the lobby. [Trade](../prototype/coast-trade.jsx) uses a
+  live Table with labeled numeric inputs, not cloned form state.
+- Only the UI surfaces are primitives. Hexes, pieces, dice and voyage paths
+  are game content. Their geometry, hit targets and data do not depend on
+  React, and seat and route meanings never depend on color alone.
+- Edit [the palette](../prototype/palette.css), not individual screen
+  backgrounds. [The Tailwind Vite integration](https://tailwindcss.com/docs/installation/using-vite)
+  compiles the same semantic utilities for the website and the one-file
+  offline game. The web build serves a same-origin WOFF2 with
+  `font-src 'self'`; the offline HTML embeds the font and license.
+  There is no theme toggle,
+  preference in storage, runtime font CDN or OS-theme listener.
+
+## Global skills selected
+
+| Installed skill | Decision it informed |
+| --- | --- |
+| `modern-web-guidance` (Google Chrome) | Retrieved `dark-mode`. Declare the supported scheme in the HTML head and on the root element so native controls, scrollbars and first paint agree. Declare only dark, not the guide's two-theme example. |
+| `shadcn` | Decode and initialize the supplied preset with the CLI; generate real registry components; reuse variants and accessible dialog composition. |
+| `tailwind-design-system` | Map semantic roles to a single CSS token set shared by runtime and offline builds. |
+| `frontend-design` and `gamedev-ui-designer` | Keep the map visually dominant. Highlight primary moves, subordinate table chrome, and preserve resource/seat symbols and compact layouts. |
+
+No global skills were installed or updated. A theme switcher and a charting
+library would add two features this game does not need: there is one theme,
+and the existing board renderers already own their domain geometry.
+
+## Verification
+
+Run `npm test`, `npm run build`, then `npm run test:browser`. The browser
+checks exercise both OS color preferences, contrast, chart/seat agreement,
+keyboard input, mobile layouts and the network-disabled HTML. For private
+rooms, run `node --test scripts/private-room-browser.test.mjs` on the normal
+build; `scripts/vercel-room-browser.test.mjs` requires the production-mode
+entry and uses a local fixture, not a live deployment. Use
+`npm run build:offline` **after** the web build, which empties `dist/`.

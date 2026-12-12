@@ -1,0 +1,38 @@
+/* Harbor at night. One palette for the page, browser controls and every board. */
+:root {
+  color-scheme: dark;
+  --radius: .45rem;
+  --background: #101b23;
+  --foreground: #f2eee4;
+  --card: #182832;
+  --card-foreground: var(--foreground);
+  --popover: #1d303b;
+  --popover-foreground: var(--foreground);
+  --primary: #ffc269;
+  --primary-foreground: #2c2111;
+  --secondary: #2a414a;
+  --secondary-foreground: #e6f0ed;
+  --muted: #21343e;
+  --muted-foreground: #adbfbe;
+  --accent: #324c53;
+  --accent-foreground: #f0f6ee;
+  --destructive: #ff9986;
+  --destructive-foreground: #301a16;
+  --border: #435b63;
+  --input: #607a83;
+  --ring: #8de6db;
+  --chart-1: #71dbca;
+  --chart-2: #fa9a83;
+  --chart-3: #f5c367;
+  --chart-4: #b9aff6;
+  --chart-5: #a6d982;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  accent-color: var(--primary);
+}

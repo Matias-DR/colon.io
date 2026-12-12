@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["./prototype/*"] },
+    "jsx": "react-jsx"
+  },
+  "include": ["prototype"]
+}
