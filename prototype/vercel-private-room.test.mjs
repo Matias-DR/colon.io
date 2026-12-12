@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import roomFunction from '../api/v1/private-room.mjs';
@@ -32,6 +33,30 @@ test('one Vercel project packages the Vite frontend and the private-room Functio
   assert.deepEqual(config.rewrites, [{ source: '/online', destination: '/index.html' }]);
   assert.ok(config.functions['api/v1/private-room.mjs']);
   assert.equal(typeof roomFunction.fetch, 'function');
+});
+
+test('the exported Function warns once across retries on the same instance', () => {
+  const script = `
+    import assert from 'node:assert/strict';
+    import roomFunction from ${JSON.stringify(new URL('../api/v1/private-room.mjs', import.meta.url).href)};
+    for (let i = 0; i < 3; i++) {
+      const response = await roomFunction.fetch(new Request(${JSON.stringify(origin + api + '?diagnostico=1')}, {
+        headers: { Host: 'rooms.example.test' },
+      }));
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), { error: 'server_error' });
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+      assert.equal(response.headers.has('set-cookie'), false);
+    }
+  `;
+  const child = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
+    env: { ...configuration, RISKON_ROOM_STATE_KEY: 'synthetic-invalid-state-key' },
+    encoding: 'utf8', timeout: 10_000,
+  });
+  assert.ifError(child.error);
+  assert.equal(child.status, 0, child.stderr);
+  assert.equal(child.stdout, '');
+  assert.equal(child.stderr.trim(), '[private-room] startup_failed invalid_room_state_key');
 });
 
 test('startup failures log only their reason once and keep the public 503 unchanged', async () => {
