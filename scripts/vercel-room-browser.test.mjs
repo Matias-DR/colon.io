@@ -11,7 +11,7 @@ const api = '/api/v1/private-room';
 const root = resolve(process.env.COLON_WEB_ROOT ?? 'dist');
 const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const headers = Object.fromEntries(config.headers.find(rule => rule.source === '/(.*)').headers.map(({ key, value }) => [key, value]));
-const mime = { js: 'application/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' };
+const mime = { js: 'application/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', woff2: 'font/woff2' };
 
 // No DNS, provider account or Redis connection: the browser sees the production build,
 // the configured headers/rewrite, and alternating real Function handlers over a local REST model.
@@ -56,6 +56,9 @@ test('two browser profiles play and reconnect using the production Vite entry an
 
   const host = await tab(), guest = await tab();
   await host.goto(origin + '/?lang=en');
+  await host.getByRole('link', { name: 'Private multiplayer' }).waitFor();
+  assert.ok(await host.evaluate(async () =>
+    (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
   await host.getByRole('link', { name: 'Private multiplayer' }).click();
   await host.getByRole('button', { name: 'Create private room' }).click();
   await host.getByRole('button', { name: 'Generate invitation' }).click();
