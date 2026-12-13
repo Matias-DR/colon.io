@@ -38,7 +38,7 @@ test("Coast opens without a text flash and groups both island actions in the hea
   }
 });
 
-test("Coast keeps the island above the mobile turn desk and the location list works by keyboard", async t => {
+test("Coast keeps the mobile chart keyboard accessible without a location picker", async t => {
   const web = await serveStatic({ "/": resolve(process.env.COLON_WEB_ROOT || "dist") });
   let browser;
   t.after(async () => {
@@ -52,14 +52,12 @@ test("Coast keeps the island above the mobile turn desk and the location list wo
   const map = await page.locator("#coast-map").boundingBox();
   const desk = await page.locator("#coast-command").boundingBox();
   assert.ok(map.y + map.height <= desk.y);
-  assert.equal(await page.locator("#amber-coast button:not([data-slot=button],[data-slot=collapsible-trigger])").count(), 0);
-  const choose = page.getByRole("button", { name: "Elegir de una lista" });
-  await choose.press("Enter");
-  const location = page.getByRole("combobox", { name: "Ubicación" });
-  assert.equal(await location.getAttribute("data-slot"), "native-select");
-  await location.selectOption({ index: 1 });
-  await page.getByRole("button", { name: "Elegir aquí" }).press("Enter");
+  assert.equal(await page.locator("#amber-coast button:not([data-slot=button])").count(), 0);
+  const removed = page.locator(".ac-suggestion, #coast-locations, #coast-site, [data-ui=site]");
+  assert.equal(await removed.count(), 0);
+  await page.locator('#coast-map [data-kind="vertex"]').nth(1).press("Enter");
   assert.equal(await page.locator("#amber-coast").getAttribute("data-phase"), "setup-road");
+  assert.equal(await removed.count(), 0);
   const piece = await page.locator(".piece-settlement.seat-0").evaluate(e => getComputedStyle(e).fill);
   const marker = await page.locator(".s0 .ac-marker").evaluate(e => getComputedStyle(e).backgroundColor);
   assert.equal(piece, marker, "the player's settlement and standings marker use the same chart color");

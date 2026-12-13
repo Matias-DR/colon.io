@@ -6,12 +6,11 @@ import { createMatch } from './coast-rules.mjs';
 import { createPilot } from './coast-bot.mjs';
 import { renderIsland } from './coast-chart.mjs';
 import { createCoastPan } from './coast-pan.mjs';
-import { shell, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
+import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks } from './coast-ui-kit.mjs';
 import { button, label as uiLabel, nativeSelect } from './ui/primitives.jsx';
 import { createElement } from 'react';
 import { TradeForm } from './coast-trade.jsx';
-import { createDisclosure } from './ui/game-disclosure.jsx';
 import { createGameDialog } from './ui/game-dialog.jsx';
 
 const sessionKey = 'riskon.coast.v1.shapes';
@@ -44,14 +43,13 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   const query = new URLSearchParams(location.search);
   let lang=initialLanguage ?? (query.get('lang')==='es'?'es':query.get('lang')==='en'?'en':navigator.language.startsWith('es')?'es':'en');
   let board, match, pilot, mode, panel, legal, timer, journal=[], logLimit=6;
-  let fast=false, suspended=false, zoom=1, pan;
+  let suspended=false, zoom=1, pan;
   let viewer=0, revision=-1, networkLocked=false, networkMessage='';
   const table={ viewer, online:Boolean(network) };
   const seen=network?null:seenShapes(), root=document.createElement('div');
   const t=(en,es)=>lang==='es'?es:en;
   const $=id=>document.getElementById(id);
   let gameDialog;
-  const locations = createDisclosure();
   root.id='amber-coast';
   document.documentElement.classList.add('ac-page');
   document.body.className='ac-body';
@@ -61,7 +59,6 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     document.documentElement.lang=lang;
     document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
     const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
-    locations.clear();
     root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
     pan=createCoastPan(root.querySelector('.ac-mapwrap'),$('coast-map'));
     gameDialog=createGameDialog($('coast-dialog-host'), { id:'coast-dialog', className:'ac-game-dialog', onClose:()=>{ suspended=false; schedule(); } });
@@ -117,16 +114,14 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-map').innerHTML=renderIsland(board,s,{lang,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind]),hint:panel.hintId});
     $('coast-map-guide').textContent=panel.guide;
     $('coast-seed').textContent=t('SEED / ','SEMILLA / ')+board.seed;
-    locations.clear();
     $('coast-command').innerHTML=panel.html;
-    if (panel.locations) locations.render($('coast-locations'), panel.locations);
-    $('coast-round').textContent=s.phase.startsWith('setup')?t('Setup','Fundación'):t('Turn ','Turno ')+s.turnNumber;
     const inv=drawInventory(s,lang,table);
     $('coast-hand').innerHTML=inv.hand; $('coast-count').textContent=inv.count; $('coast-seats').innerHTML=inv.seats;
-    $('coast-log').innerHTML=journal.length?journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${seat(e.actor,lang,table)}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
-      (journal.length>logLimit?`<li>${button(t('Earlier moves','Jugadas anteriores'),{type:'button','data-ui':'more',class:'ac-text',variant:'ghost'})}</li>`:''):
-      `<li class="ac-log-empty">${t('The island is ready. Your first settlement starts the log.','La isla está lista. Tu primer poblado abre la bitácora.')}</li>`;
-    $('coast-speed')?.setAttribute('aria-pressed',String(fast));
+    if(journal.length) {
+      if(!$('coast-log')) root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));
+      $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${seat(e.actor,lang,table)}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
+        (journal.length>logLimit?`<li>${button(t('Earlier moves','Jugadas anteriores'),{type:'button','data-ui':'more',class:'ac-text',variant:'ghost'})}</li>`:'');
+    }
     if(network) paintNetwork();
     if(focusKey && s.actor===viewer && !suspended && !networkLocked) {
       const candidate=focusKey[0]==='ui'?root.querySelector('[data-ui="'+CSS.escape(focusKey[1])+'"]:not(:disabled)'):
@@ -185,7 +180,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(network) return;
     clearTimeout(timer);
     if(!suspended && match?.state.actor!==0 && match?.state.phase!=='finished')
-      timer=setTimeout(advance,fast?45:match.state.phase.startsWith('setup')?410:580);
+      timer=setTimeout(advance,match.state.phase.startsWith('setup')?410:580);
   }
   function popup(title,html) {
     clearTimeout(timer);suspended=true;
@@ -222,12 +217,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(ui==='zoom-in'||ui==='zoom-out'){setZoom(zoom+(ui==='zoom-in'?.5:-.5));return;}
     if(ui==='language'){lang=lang==='es'?'en':'es';frame();address();render();schedule();return;}
     if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang));return;}
-    if(ui==='speed'){fast=!fast;target.setAttribute('aria-pressed',String(fast));schedule();return;}
     if(ui==='advance'){advance();return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;
     if(ui==='suggest')pick(panel.hintId);
-    else if(ui==='site')pick($('coast-site').value);
     else if(ui==='act')play(legal[Number(target.dataset.index)]);
     else if(ui==='cancel'){mode=null;render();}
     else if(ui==='build'){const type=target.dataset.build;if(type==='buy')play(legal.find(a=>a.type==='buy'));else{ mode=type;render();}}
@@ -261,7 +254,6 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     dispose() {
       // Unmount the modal before replacing the board so the lobby is interactive.
       gameDialog?.close();
-      locations.clear();
     },
   };
   start(query.get('seed'));

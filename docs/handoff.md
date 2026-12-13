@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast panel cleanup · 2026-12-13
+
+All seven screenshots addressed in `prototype/coast-panels.mjs`, `coast-app.mjs` and `coast.css`: removed Fast rivals, the empty log, numbered labels 02/04/05, suggestion details, the location picker and the entire 03 turn desk heading with its setup/round badge. The log mounts on the first move. Chart keyboard selection and **Use suggested site** remain. [Chart controls](amber-coast.md). Web and offline builds, 92 Node, 57 browser and 3 private-room tests passed. **Next:** check the hosted build separately if requested.
+
 ## Coast interface · 2026-12-12
 
 Prepared for `main` on 2026-12-13: `46065c3` and `10b24c6` include the earlier local game work described below; `1cf61a6` includes the interface changes. The RISKON header now groups **Private multiplayer** and **New island** on room-enabled hosts. Removed the extra shell copy, table tag and footer. Increased the shared type scale to 112.5%, adjusted compact boards, and replaced transient wait text with in-place indicators. See [chart controls](amber-coast.md), [room feedback](private-online-rooms.md), `prototype/coast-pan.mjs`, `coast-panels.mjs`, `coast-online.mjs` and `theme.css`.

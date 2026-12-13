@@ -36,6 +36,25 @@ test('the default game opens on a live Spanish island and accepts a founding by 
   assert.match(await page.locator('#coast-log').innerText(), /poblado/i);
 });
 
+test('the log appears only after a move and panels omit numbered subtitles, round badge and speed toggle', async t => {
+  const page = await open(t);
+  const deskHeader = page.locator('.ac-side-head, #coast-round, .ac-command .ac-kicker');
+  assert.equal(await deskHeader.count(), 0);
+  const journal = page.locator('.ac-journal, #coast-log, .ac-log-empty');
+  assert.equal(await journal.count(), 0);
+  await page.getByRole('button', { name: 'Usar ubicación sugerida' }).click();
+  for (const headings of [['Tus recursos','En la mesa','Bitácora'], ['Your resources','At the table','Voyage log']]) {
+    assert.equal(await deskHeader.count(), 0);
+    assert.equal(await page.locator('#coast-command [data-ui=suggest]').isVisible(), true);
+    assert.deepEqual(await page.locator('.ac-hand h2, .ac-players h2, .ac-journal h2').allTextContents(), headings);
+    assert.equal(await page.locator('.ac-hand .ac-kicker, .ac-players .ac-kicker, .ac-journal .ac-kicker, [data-ui=speed]').count(), 0);
+    assert.equal(await page.locator('#coast-log li').count(), 1);
+    await page.locator('[data-ui=language]').click();
+  }
+  await page.locator('[data-ui=new]').click();
+  assert.equal(await journal.count(), 0);
+});
+
 test('the island chart pans by mouse drag at default zoom without selecting a site', async t => {
   const page = await open(t);
   const site = page.locator('#coast-map [data-kind="vertex"][data-id]').first();

@@ -4,7 +4,7 @@ One person and three local rivals settle an island. Reach **10 points on your tu
 
 **Open the game:** use the root of the local preview. Select a highlighted junction and then an adjoining edge for your first settlement and road. **Use suggested site** makes the same legal move without precision pointing. After all four seats place twice, roll the dice. The language control switches between English and Spanish.
 
-**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. A new island resets the view. Keyboard selection and the location list remain available.
+**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move. A new island resets the view and clears the log.
 
 | Decision | Rule |
 | --- | --- |
