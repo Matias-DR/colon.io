@@ -4,6 +4,8 @@ The server runs the existing two-to-four-seat Amber Coast rules. Players open th
 
 On a room-enabled server, **Private multiplayer** is beside **New island** in the header. A pending request dims and disables the action in place. The compass indicates a lobby connection attempt, and the turn desk shows activity during a move or reconnect. Errors remain readable without a stream of progress messages.
 
+The entry card puts **Create private room** above a horizontal separator and the **Join with a code** form below it. In the lobby, the host sees **Generate invitation** and **Start match** on the left, with **Close room** at the right end of the same row.
+
 ## Design decision
 
 Use same-origin HTTP and short polling for a turn-based game. A single in-memory Node process owns room membership, match state, revisions, and cryptographic randomness. One synchronous check-and-apply operation per request commits a move only at its expected revision. A retry at the same revision cannot apply twice; the browser refreshes rather than resending an uncertain move. No prediction, peer discovery, accounts, database, or third-party backend. WebSockets would reduce polling delay but add a connection and subscription authorization lifecycle; peer-to-peer would put hidden state or authority on a player device.

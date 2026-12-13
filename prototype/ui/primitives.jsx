@@ -8,12 +8,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
 // The game controllers own their DOM and delegated events. Materialize each
 // stateless registry variant once, then clone it; never mount a root per move
 // or per map target. Interactive primitives (e.g. Dialog) stay live in React.
-const components = { button: Button, input: Input, card: Card, badge: Badge, label: Label, select: NativeSelect };
+const components = { button: Button, input: Input, card: Card, badge: Badge, label: Label, select: NativeSelect, separator: Separator };
 const templates = new Map();
 const booleanAttrs = new Set(["autofocus", "checked", "disabled", "hidden", "multiple", "readonly", "required", "selected"]);
 let sandbox;
@@ -56,3 +57,4 @@ export const nativeSelect = (optionsHtml, attrs) => markup("select", optionsHtml
 export const label = (html, attrs) => markup("label", html, attrs);
 export const badge = (html, attrs) => markup("badge", html, attrs);
 export const card = (html, attrs) => markup("card", html, attrs);
+export const separator = () => markup("separator");

@@ -1,7 +1,7 @@
 import './coast-online.css';
 import { mountCoast } from './coast-app.mjs';
 import { icon, seatMarks } from './coast-ui-kit.mjs';
-import { button, buttonLink, card, badge, input, label as uiLabel } from './ui/primitives.jsx';
+import { button, buttonLink, card, badge, input, label as uiLabel, separator } from './ui/primitives.jsx';
 
 const endpoint = '/api/v1/private-room';
 const problems = {
@@ -80,19 +80,18 @@ export function mountPrivateRooms() {
         <a class="ac-brand" href="/?lang=${lang}">${icon('rose',31)}<strong>RISKON</strong></a>
         <nav aria-label="${t('Game modes', 'Modos de juego')}">${buttonLink(t('Local play','Partida local'),{href:'/?lang='+lang,class:'ac-nav',variant:'outline'})}
         ${button(lang === 'es' ? 'EN' : 'ES',{class:'ac-nav ac-lang',type:'button','data-room':'language',id:'coast-room-language','aria-label':lang === 'es'?'English':'Español',variant:'ghost'})}</nav>
-        </div></header><main class="ac-width ac-lobby-main"><p class="ac-kicker">${t('AMBER COAST / ONLINE TABLE','COSTA ÁMBAR / MESA EN LÍNEA')}</p>
+        </div></header><main class="ac-width ac-lobby-main">
         <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
-        <p class="ac-sub">${t('Two to four players. By invitation only.','De dos a cuatro jugadores. Solo por invitación.')}</p>
         <p id="coast-room-status" class="ac-lobby-status" role="status" aria-atomic="true"></p>
-        ${room ? lobbyTable(room) : `<div class="ac-lobby-cards">
-          <section aria-label="${t('Invite friends','Invitar a amigos')}">${card(`<h2>${t('Invite friends','Invitar a amigos')}</h2><p>${t('Open a table and give each friend a one-use code.','Abre una mesa y da a cada amigo un código de un solo uso.')}
-          </p>${button(t('Create private room','Crear sala privada'),{id:'coast-create',class:'ac-primary',type:'button','data-room':'create',variant:'default'})}`,{class:'ac-lobby-card'})}</section>
-          ${card(`<form id="coast-join" action="${endpoint}" method="post" aria-labelledby="coast-join-heading">
+        ${room ? lobbyTable(room) : card(`
+          ${button(t('Create private room','Crear sala privada'),{id:'coast-create',class:'ac-primary',type:'button','data-room':'create',variant:'default'})}
+          ${separator()}
+          <form id="coast-join" action="${endpoint}" method="post" aria-labelledby="coast-join-heading">
             <h2 id="coast-join-heading">${t('Join with a code','Unirse con código')}</h2>
             ${uiLabel(t('Invitation code','Código de invitación'),{for:'coast-join-code'})}
             ${input({id:'coast-join-code',name:'invite',required:true,minlength:24,maxlength:24,autocapitalize:'none',spellcheck:'false',autocorrect:'off',enterkeyhint:'go','aria-describedby':'coast-room-status'})}
             ${button(t('Join room','Unirse a la sala'),{id:'coast-join-submit',class:'ac-alt',type:'submit','data-room':'join',variant:'secondary'})}
-          </form>`,{class:'ac-lobby-card'})}</div>`}</main>`;
+          </form>`,{class:'ac-lobby-card'})}</main>`;
       if (!lobby.isConnected) document.body.replaceChildren(lobby);
       const code = lobby.querySelector('#coast-join-code');
       if (code) code.value = draft;
@@ -121,10 +120,13 @@ export function mountPrivateRooms() {
       ${room.host ? `<p>${t('Share a new code with one friend at a time. A code expires in 15 minutes or when replaced.', 'Comparte cada código con una sola persona. Caduca en 15 minutos o al reemplazarlo.')}</p>
         ${invite ? `${uiLabel(t('Share this code','Comparte este código'),{for:'coast-invite-code'})}<div class="ac-invite-line">
           ${input({id:'coast-invite-code',readonly:true,spellcheck:'false'})}${button(t('Copy code','Copiar código'),{id:'coast-copy',type:'button',class:'ac-alt','data-room':'copy',variant:'secondary'})}</div>` : ''}
-        ${button(t('Generate invitation','Generar invitación'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
-        ${button(t('Start match','Iniciar partida'),{id:'coast-start',class:'ac-primary',type:'button','data-room':'start',variant:'default'})}` :
-        `<p>${t('You can reload this page to return to your seat.','Puedes recargar esta página para volver a tu puesto.')}</p>`}
-      ${button(room.host ? t('Close room','Cerrar sala') : t('Leave room','Salir de la sala'),{id:'coast-leave',class:'ac-text',type:'button','data-room':'leave',variant:'ghost'})}`,{class:'ac-lobby-table'})}</section>`;
+        <div class="ac-lobby-actions">
+          ${button(t('Generate invitation','Generar invitación'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
+          ${button(t('Start match','Iniciar partida'),{id:'coast-start',class:'ac-primary',type:'button','data-room':'start',variant:'default'})}
+          ${button(t('Close room','Cerrar sala'),{id:'coast-leave',class:'ac-alt',type:'button','data-room':'leave',variant:'secondary'})}
+        </div>` : `
+        <p>${t('You can reload this page to return to your seat.','Puedes recargar esta página para volver a tu puesto.')}</p>
+        ${button(t('Leave room','Salir de la sala'),{id:'coast-leave',class:'ac-text',type:'button','data-room':'leave',variant:'ghost'})}`}`,{class:'ac-lobby-table'})}</section>`;
   }
 
   function accept({ invite: code, ...next }) {

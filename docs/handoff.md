@@ -1,5 +1,11 @@
 # Current handoff
 
+## Private room layout · 2026-12-13
+
+Simplified both [private room screens](private-online-rooms.md) in `prototype/coast-online.mjs` and `coast-online.css`. One card stacks create and join around a shadcn Separator. Host actions stay in a row with Close room at the right. Chromium confirmed the layout at 320 and 1024 px; `scripts/private-room-browser.test.mjs` covers it.
+
+Prepared for `main` on 2026-12-13. Web, offline and production builds passed, along with 92 Node, 59 browser, 3 room and 1 simulated production tests. The production test needs the Vercel-mode build, not the default build. **Next:** check the hosted layout separately if requested.
+
 ## Coast manual controls · 2026-12-13
 
 The active player sees **TU TURNO** / **YOUR TURN** once. Removed the hand count, standings flag, chart title, guide and scale. The **?** tooltip shows the seed. Human moves, trades and resource picks have no suggested defaults. See [chart controls](amber-coast.md), `prototype/coast-panels.mjs`, `coast-app.mjs`, `coast-trade.jsx` and `coast-chart.mjs`. Horizontal road paths had zero-height bounds; all legal roads now use rounded rectangular targets.

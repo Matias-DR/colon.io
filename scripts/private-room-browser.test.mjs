@@ -35,6 +35,15 @@ test('the online entry presents a labeled POST form without replacing the local 
   const join = page.getByRole('form', { name: 'Unirse con código' });
   assert.equal(await join.getAttribute('method'), 'post');
   assert.equal(await join.getByLabel('Código de invitación').isVisible(), true);
+  assert.doesNotMatch(await page.locator('main').innerText(), /MESA EN LÍNEA|Invitar a amigos|Abre una mesa|Solo por invitación/i);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const card = page.locator('main [data-slot="card"]');
+  assert.equal(await card.count(), 1);
+  const create = await card.getByRole('button', { name: 'Crear sala privada' }).boundingBox();
+  const rule = await card.locator('[data-slot="separator"][data-orientation="horizontal"]').boundingBox();
+  assert.ok(rule.height > 0 && rule.width === create.width);
+  assert.ok(create.y + create.height < rule.y && rule.y + rule.height < (await join.boundingBox()).y);
+  await page.setViewportSize({ width: 320, height: 700 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.getByRole('link', { name: 'Partida local' }).click();
   await page.getByRole('button', { name: 'Nueva isla', exact: true }).waitFor();
@@ -82,6 +91,25 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   await host.getByRole('link', { name: 'Multijugador privado' }).click();
   await guest.goto(web.origin + '/online?lang=en');
   await host.getByRole('button', { name: 'Crear sala privada' }).click();
+  await host.getByRole('heading', { name: 'Sala de espera' }).waitFor();
+  assert.doesNotMatch(await host.locator('main').innerText(), /MESA EN LÍNEA|Solo por invitación/i);
+  const close = host.getByRole('button', { name: 'Cerrar sala' });
+  assert.equal(await close.evaluate(el => getComputedStyle(el).textDecorationLine), 'none');
+  assert.equal(await close.getAttribute('data-variant'), 'secondary');
+  for (const width of [1024, 320]) {
+    await host.setViewportSize({ width, height: 760 });
+    const invite = await host.getByRole('button', { name: 'Generar invitación' }).boundingBox();
+    const start = await host.getByRole('button', { name: 'Iniciar partida' }).boundingBox();
+    const end = await close.boundingBox();
+    const seats = await host.getByRole('list').boundingBox();
+    assert.equal(invite.y, start.y);
+    assert.equal(start.y, end.y);
+    assert.equal(invite.height, end.height);
+    assert.ok(invite.x + invite.width < start.x && start.x + start.width < end.x);
+    assert.equal(end.x + end.width, seats.x + seats.width);
+    assert.ok(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+      [...document.querySelectorAll('main button')].every(el => el.scrollWidth <= el.clientWidth)));
+  }
   await host.getByRole('button', { name: 'Generar invitación' }).click();
   const code = await host.locator('#coast-invite-code').inputValue();
   assert.match(code, /^[A-Za-z0-9_-]{24}$/);
