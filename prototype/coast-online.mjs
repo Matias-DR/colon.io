@@ -2,7 +2,7 @@ import './coast-online.css';
 import { mountCoast } from './coast-app.mjs';
 import { icon, seatMarks } from './coast-ui-kit.mjs';
 import { setFeedback } from './ui/feedback.mjs';
-import { button, buttonLink, card, badge, input, label as uiLabel, separator } from './ui/primitives.jsx';
+import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, separator } from './ui/primitives.jsx';
 
 const endpoint = '/api/v1/private-room';
 const problems = {
@@ -118,7 +118,8 @@ export function mountPrivateRooms() {
       <ol class="ac-lobby-seats">${seats}</ol>
       ${room.host ? `<p>${t('Share a new code with one friend at a time. A code expires in 15 minutes or when replaced.', 'Comparte cada código con una sola persona. Caduca en 15 minutos o al reemplazarlo.')}</p>
         ${invite ? `${uiLabel(t('Share this code','Comparte este código'),{for:'coast-invite-code'})}<div class="ac-invite-line">
-          ${input({id:'coast-invite-code',readonly:true,spellcheck:'false'})}${button(t('Copy code','Copiar código'),{id:'coast-copy',type:'button',class:'ac-alt','data-room':'copy',variant:'secondary'})}</div>` : ''}
+          ${input({id:'coast-invite-code',readonly:true,spellcheck:'false'})}
+          ${button(`<span>${t('Copy code','Copiar código')}</span>${checkIcon()}`,{id:'coast-copy',type:'button',class:'ac-alt relative','data-room':'copy',variant:'secondary'})}</div>` : ''}
         <div class="ac-lobby-actions">
           ${button(t('Generate invitation','Generar invitación'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
           ${button(t('Start match','Iniciar partida'),{id:'coast-start',class:'ac-primary',type:'button','data-room':'start',variant:'default'})}
@@ -209,10 +210,14 @@ export function mountPrivateRooms() {
     }
   });
   lobby.addEventListener('click', async event => {
-    const type = event.target.closest('[data-room]')?.dataset.room;
+    const control = event.target.closest('[data-room]');
+    const type = control?.dataset.room;
     if (type === 'language') changeLanguage(lang === 'es' ? 'en' : 'es');
     if (['create','invite','start','leave'].includes(type)) void send(type);
     if (type === 'copy' && invite) {
+      const label = control.querySelector('span');
+      const check = control.querySelector('svg');
+      for (const part of [label, check]) part.getAnimations().forEach(animation => animation.cancel());
       if (notice === 'copy_manually') { notice = ''; paint(); }
       try { await navigator.clipboard.writeText(invite.code); }
       catch {
@@ -221,7 +226,11 @@ export function mountPrivateRooms() {
         input?.select();
         notice = 'copy_manually';
         paint();
+        return;
       }
+      // Keep the label in layout and in the button's accessible name.
+      label.animate({ opacity: [0, 0] }, 1500);
+      check.animate({ visibility: ['visible', 'visible'] }, 1500);
     }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });

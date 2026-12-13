@@ -2,6 +2,7 @@ import React from "react";
 import "../theme.css";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 // The game controllers own their DOM and delegated events. Materialize each
 // stateless registry variant once, then clone it; never mount a root per move
 // or per map target. Interactive primitives (e.g. Dialog) stay live in React.
-const components = { button: Button, input: Input, card: Card, badge: Badge, label: Label, select: NativeSelect, separator: Separator };
+const components = { button: Button, input: Input, card: Card, badge: Badge, label: Label, select: NativeSelect, separator: Separator, check: Check };
 const templates = new Map();
 const booleanAttrs = new Set(["autofocus", "checked", "disabled", "hidden", "multiple", "readonly", "required", "selected"]);
 let sandbox;
@@ -58,3 +59,4 @@ export const label = (html, attrs) => markup("label", html, attrs);
 export const badge = (html, attrs) => markup("badge", html, attrs);
 export const card = (html, attrs) => markup("card", html, attrs);
 export const separator = () => markup("separator");
+export const checkIcon = () => markup("check", null, { "aria-hidden": true, "data-icon": "inline-end" });

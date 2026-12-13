@@ -64,6 +64,7 @@
 .ac-invite-line { display: flex; align-items: stretch; width: 100%; gap: 8px; }
 .ac-invite-line input { min-width: 0; }
 .ac-invite-line button { flex: none; }
+#coast-copy svg { position: absolute; inset: 0; margin: auto; visibility: hidden; }
 .ac-controlset[inert] { opacity: .55; }
 @media (max-width:600px) {
   .ac-lobby-seats { grid-template-columns: repeat(2,minmax(0,1fr)); }

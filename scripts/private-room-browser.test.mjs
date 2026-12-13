@@ -76,7 +76,7 @@ test('room creation shows busy feedback on its action without moving the lobby',
   assert.equal(await page.locator('#coast-create').getAttribute('aria-busy'), 'false');
 });
 
-test('copying an invitation is silent and neither clipboard outcome moves the lobby', async t => {
+test('copying an invitation briefly shows a check only on success without moving the lobby', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
   const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
@@ -92,20 +92,32 @@ test('copying an invitation is silent and neither clipboard outcome moves the lo
     Object.defineProperty(navigator, 'clipboard', { value: {
       async writeText(code) {
         if (window.denyCopy) throw new Error('Clipboard blocked');
+        if (!window.copiedCode) await new Promise(resolve => { window.confirmCopy = resolve; });
         window.copiedCode = code;
       },
     } });
   });
   const code = page.getByLabel('Comparte este código');
   const status = page.getByRole('status');
+  const check = copy.locator('svg.lucide-check');
   const before = await copy.boundingBox();
   await copy.click();
+  assert.equal(await check.isVisible(), false);
+  await page.evaluate(() => window.confirmCopy());
   assert.equal(await page.evaluate(() => window.copiedCode), await code.inputValue());
+  assert.equal(await check.isVisible(), true);
+  assert.equal(await check.getAttribute('aria-hidden'), 'true');
   assert.deepEqual(await copy.boundingBox(), before);
   assert.equal(await status.textContent(), '');
+  await check.waitFor({ state: 'hidden', timeout: 3000 });
+  assert.equal(await copy.locator('span').evaluate(el => getComputedStyle(el).opacity), '1');
+  assert.deepEqual(await copy.boundingBox(), before);
 
+  await copy.click();
+  assert.equal(await check.isVisible(), true);
   await page.evaluate(() => { window.denyCopy = true; });
   await copy.click();
+  assert.equal(await check.isVisible(), false);
   assert.match(await status.innerText(), /código seleccionado/);
   assert.ok(await code.evaluate(input => input.selectionStart === 0 && input.selectionEnd === input.value.length));
   assert.deepEqual(await copy.boundingBox(), before);
@@ -116,6 +128,7 @@ test('copying an invitation is silent and neither clipboard outcome moves the lo
   assert.equal(await hint.evaluate(el => getComputedStyle(el).opacity), '1');
   await page.evaluate(() => { window.denyCopy = false; });
   await copy.click();
+  assert.equal(await check.isVisible(), true);
   assert.equal(await status.textContent(), '');
   assert.deepEqual(await copy.boundingBox(), before);
 });

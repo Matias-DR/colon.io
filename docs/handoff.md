@@ -2,9 +2,11 @@
 
 ## Stable action feedback · 2026-12-13
 
-Copying an invitation is silent on success. Across the [private rooms](private-online-rooms.md), Coast trade dialog, Atlas, Estuary and Three Ports, errors use [out-of-flow hints](dark-ui.md#action-feedback) via `prototype/ui/feedback.mjs` and `theme.css`; routine receipts stay in history and live regions. At 320 px, copying previously moved the button 75 px and a rejected move shifted the board 65 px. Both now stay still.
+**Copy code** shows a Lucide check for 1.5 seconds only after the clipboard write succeeds, without a separate notification. Verified unchanged button bounds at 320 and 1024 px. See `prototype/coast-online.mjs`, `coast-online.css`, `ui/primitives.jsx` and `scripts/private-room-browser.test.mjs`. Invitations are single-use; let each guest join before issuing the next.
 
-Prepared for `main` on 2026-12-13. Passed web, offline and production builds, 92 Node, 60 browser, 4 private-room and 1 simulated production tests. **Next:** check the hosted layout separately if requested.
+Across the [private rooms](private-online-rooms.md), Coast trade dialog, Atlas, Estuary and Three Ports, errors use [out-of-flow hints](dark-ui.md#action-feedback) via `prototype/ui/feedback.mjs` and `theme.css`; routine receipts stay in history and live regions.
+
+Stable feedback shipped in `1e95c34`; the copy check is prepared for `main`. Passed web, offline and production builds, 92 Node, 60 browser, 4 private-room and 1 simulated production tests. **Next:** verify the hosted button separately if requested.
 
 ## Private room layout · 2026-12-13
 
