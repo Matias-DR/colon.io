@@ -123,8 +123,10 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
       Number(document.querySelector('#amber-coast')?.dataset.roomRevision) > previous, revision);
   }
   for (const player of [host, guest, guest, host]) {
-    await move(player, '#coast-command [data-ui="suggest"]');
-    await move(player, '#coast-command [data-ui="suggest"]');
+    assert.equal(await player.locator('#coast-command h2').innerText(), player===host?'TU TURNO':'YOUR TURN');
+    assert.equal(await player.locator('.is-hinted, [data-ui=suggest]').count(), 0);
+    await move(player, '#coast-map [data-kind=vertex] >> nth=0');
+    await move(player, '#coast-map [data-kind=edge] >> nth=0');
   }
   await move(host, '#coast-command [data-ui="act"]');
   assert.equal(await host.locator(board).getAttribute('data-phase'), 'main');

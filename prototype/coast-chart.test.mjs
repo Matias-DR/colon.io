@@ -20,7 +20,9 @@ test('renders a compact, accessible chart with illustrated land, number pips and
   const svg = renderIsland(board, state, { lang: 'en', kind: 'tile', targets: [4] });
   assert.match(svg, /^<svg[^>]+viewBox=/);
   assert.match(svg, /role="group"/);
-  assert.match(renderIsland(board, state, { lang: 'en', kind: 'vertex', targets: [0, 7], hint: 7 }), /data-kind="vertex" data-id="0"[^>]*role="button"/);
+  const sites = renderIsland(board, state, { lang: 'en', kind: 'vertex', targets: [0, 7] });
+  assert.match(sites, /data-kind="vertex" data-id="0"[^>]*role="button"/);
+  assert.doesNotMatch(sites, /is-hinted/);
   assert.match(svg, /aria-label="[^\"]+"/);
   assert.match(svg, /data-kind="tile" data-id="4"/);
   assert.match(svg, /6/);
@@ -56,7 +58,7 @@ test('uses translated names and escapes untrusted text without admitting SVG mar
   assert.match(en, /Forest/);
   const hostile = { ...board, seed: '<script>alert(1)</script>' };
   const hostileState = { ...state, players: [{ id: 0, name: '<img src=x onerror=alert(1)>' }] };
-  const safe = renderIsland(hostile, hostileState, { lang: 'en', hint: '<svg onload=x>' });
+  const safe = renderIsland(hostile, hostileState, { lang: 'en' });
   assert.doesNotMatch(safe, /<script|<img|onerror=|onload=/i);
   assert.doesNotMatch(safe, /script/i);
 });

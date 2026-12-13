@@ -20,7 +20,7 @@ const paths = {
   book: '<path d="M12 6C9 4 5 3 2 4v14c3-1 7 0 10 2 3-2 7-3 10-2V4c-3-1-7 0-10 2zm0 0v14"/>',
   islands: '<path d="m2 16 6-7 4 4 4-9 6 12M2 19q3-2 6 0t6 0 6 0"/><circle cx="5" cy="5" r="2"/>',
   bolt: '<path d="M14 2 5 14h6l-1 8 9-13h-7z"/>',
-  target: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/>',
+  question: '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.7 2.7 0 1 1 4.4 2.1Q12 12.3 12 14m0 3v.1"/>',
   crown: '<path d="m2 7 5 4 5-7 5 7 5-4-3 12H5zM6 22h12"/>',
 };
 export function icon(id, size=20) {
@@ -42,7 +42,7 @@ export function seat(id, lang, table) {
   return [lang==='es'?'Tú':'You','Alba','Bruno','Vega'][id] ?? '—';
 }
 export const seatMarks = ['◆','●','▲','■'];
-export const total = obj => Object.values(obj).reduce((s,n)=>s+n,0);
+
 export function die(value) {
   const dots = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[value] || [];
   return `<svg class="ac-die" aria-hidden="true" viewBox="0 0 30 30"><rect x="1" y="1" width="28" height="28" rx="6"/>${dots.map(i=>`<circle cx="${8+7*(i%3)}" cy="${8+7*Math.floor(i/3)}" r="2.1"/>`).join('')}</svg>`;

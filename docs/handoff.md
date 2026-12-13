@@ -1,8 +1,10 @@
 # Current handoff
 
-## Coast panel cleanup · 2026-12-13
+## Coast manual controls · 2026-12-13
 
-All seven screenshots addressed in `prototype/coast-panels.mjs`, `coast-app.mjs` and `coast.css`: removed Fast rivals, the empty log, numbered labels 02/04/05, suggestion details, the location picker and the entire 03 turn desk heading with its setup/round badge. The log mounts on the first move. Chart keyboard selection and **Use suggested site** remain. [Chart controls](amber-coast.md). Web and offline builds, 92 Node, 57 browser and 3 private-room tests passed. **Next:** check the hosted build separately if requested.
+The active player sees **TU TURNO** / **YOUR TURN** once. Removed the hand count, standings flag, chart title, guide and scale. The **?** tooltip shows the seed. Human moves, trades and resource picks have no suggested defaults. See [chart controls](amber-coast.md), `prototype/coast-panels.mjs`, `coast-app.mjs`, `coast-trade.jsx` and `coast-chart.mjs`. Horizontal road paths had zero-height bounds; all legal roads now use rounded rectangular targets.
+
+Web, offline and production builds passed, as did 92 Node, 59 browser, 3 private-room tests and one local production fixture. Independent Chromium check at 320 px confirmed manual setup and tooltip fit. **Next:** check the hosted build separately if requested.
 
 ## Coast interface · 2026-12-12
 
@@ -38,7 +40,7 @@ Run `npm run build`, then `node server/serve.mjs`. Open the [private room](http:
 
 Open the [Spanish local game](http://127.0.0.1:60230/?lang=es), or open [the standalone HTML](../dist/amber-coast.html) in a browser. If needed, regenerate that file with `npm run build:offline`. The default game now opens on a playable island with three local rivals; the Atlas and its saves are not prerequisites.
 
-The [rules and controls](amber-coast.md) explain settlement, trade, development and victory. **New island** changes the playable coast. **Use suggested site** is a legal opening move, not autoplay.
+The [rules and controls](amber-coast.md) explain settlement, trade, development and victory. **New island** changes the playable coast. Choose a legal site directly on the chart.
 
 **Earlier local evidence:** The independent check passed 65 Node tests, the production build and 50 browser tests, including a visible trade and a match ending at ten points. A separate probe started a new island during a rival turn and confirmed the old turn did not affect the new game. The Spanish opening worked at 320 px in Chromium and Firefox; the standalone file played with networking disabled. A comparison against the old Atlas build was inconclusive because the isolated baseline lacked a Vite file. These checks do not establish competitive balance.
 

@@ -70,7 +70,7 @@ test('two browser profiles play and reconnect using the production Vite entry an
   await host.getByRole('button', { name: 'Start match' }).click();
   const board = '#amber-coast[data-room-revision]';
   await guest.locator(board).waitFor();
-  await host.locator('#coast-command [data-ui="suggest"]').click();
+  await host.locator('#coast-map [data-kind=vertex]').first().click();
   await guest.locator(board + '[data-phase="setup-road"]').waitFor();
   const revision = await guest.locator(board).getAttribute('data-room-revision');
   await guest.reload();

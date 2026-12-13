@@ -16,7 +16,7 @@ test('Coast has one dark palette and readable action, text and chart colors unde
     const page = await browser.newPage({ colorScheme });
     page.setDefaultTimeout(7000);
     await page.goto(web.origin + '/?lang=en&seed=CHECK');
-    await page.getByRole('button', { name: 'Use suggested site' }).waitFor();
+    await page.getByRole('heading', { name: 'YOUR TURN' }).waitFor();
     const result = await page.evaluate(() => {
       const css = getComputedStyle(document.documentElement);
       const ctx = document.createElement('canvas').getContext('2d');

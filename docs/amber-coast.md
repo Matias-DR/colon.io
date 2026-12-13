@@ -2,16 +2,16 @@
 
 One person and three local rivals settle an island. Reach **10 points on your turn**. No account, remote service, save, or second device is needed.
 
-**Open the game:** use the root of the local preview. Select a highlighted junction and then an adjoining edge for your first settlement and road. **Use suggested site** makes the same legal move without precision pointing. After all four seats place twice, roll the dice. The language control switches between English and Spanish.
+**Open the game:** use the root of the local preview. When **YOUR TURN** appears, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. After all four seats place twice, roll the dice. The language control switches between English and Spanish.
 
-**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move. A new island resets the view and clears the log.
+**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. Hover over, focus or tap **?** to see the island seed. Press **Escape** or tap elsewhere to dismiss it. The voyage log appears after the first move. A new island resets the view and clears the log.
 
 | Decision | Rule |
 | --- | --- |
 | Where to settle | Leave one empty junction between settlements. After setup, build onto your road network. The second setup settlement supplies one starting card per neighboring productive tile. |
 | When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the robber. Then trade and build in any order. |
 | What to pay | Road: timber + brick. Settlement: timber + brick + wool + grain. City: two grain + three ore. Development card: wool + grain + ore. |
-| Whom to trade with | Propose a bundle to a rival, who can accept or decline. The bank exchanges four matching cards for one of another type. An owned generic port charges three; a matching specialty port charges two. |
+| Whom to trade with | Choose a rival and specify what to give and receive. The rival can accept or decline. For a bank trade, select an exchange. The bank exchanges four matching cards for one of another type. An owned generic port charges three; a matching specialty port charges two. |
 | When seven appears | A hand over seven cards discards half, rounded down. Move the robber to another tile and, if possible, take one random card from an adjacent rival. |
 | What earns points | Settlements count one and cities two. The longest uninterrupted road (at least five) and largest army (at least three played knights) each count two. Victory cards count for their owner without announcing them to rivals during play. |
 | Development cards | Play one per turn, not on its purchase turn. Knights move the robber; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank; Monopoly collects one resource type from rivals. |

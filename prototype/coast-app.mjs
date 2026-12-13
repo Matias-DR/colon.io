@@ -55,12 +55,40 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   document.body.className='ac-body';
   document.body.replaceChildren(root);
 
+  function dismissSeed(event) {
+    if(event.key==='Escape') hideSeed();
+  }
+  function hideSeed() {
+    const tooltip=root.querySelector('#coast-seed');
+    if(tooltip) tooltip.hidden=true;
+    document.removeEventListener('keydown',dismissSeed);
+  }
   function frame() {
+    hideSeed();
     document.documentElement.lang=lang;
     document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
     const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
     root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
     pan=createCoastPan(root.querySelector('.ac-mapwrap'),$('coast-map'));
+    const help = root.querySelector('.ac-seed-help');
+    const trigger = help.querySelector('button');
+    const tooltip = $('coast-seed');
+    const showSeed = () => {
+      tooltip.hidden = false;
+      document.addEventListener('keydown',dismissSeed);
+    };
+    help.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') showSeed();
+    });
+    help.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' && !trigger.matches(':focus-visible')) hideSeed();
+    });
+    trigger.addEventListener('focus', showSeed);
+    trigger.addEventListener('blur', hideSeed);
+    trigger.addEventListener('click', () => {
+      trigger.focus({preventScroll:true});
+      showSeed();
+    });
     gameDialog=createGameDialog($('coast-dialog-host'), { id:'coast-dialog', className:'ac-game-dialog', onClose:()=>{ suspended=false; schedule(); } });
     setZoom(1);
   }
@@ -109,14 +137,12 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       (focus.dataset.ui?['ui',focus.dataset.ui]:focus.dataset.kind?['kind',focus.dataset.kind,focus.dataset.id]:null):null;
     root.dataset.phase=s.phase;root.dataset.actor=s.actor;root.dataset.shape=board.signature;root.dataset.seed=board.seed;
     legal=s.actor===viewer?match.legalActions():[];
-    const hint=!network && s.actor===viewer && ['setup-settlement','setup-road','free-road','robber'].includes(s.phase)?createPilot({offers:false})(match):null;
-    panel=commandPanel(match,legal,mode,hint,lang,table);
-    $('coast-map').innerHTML=renderIsland(board,s,{lang,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind]),hint:panel.hintId});
-    $('coast-map-guide').textContent=panel.guide;
+    panel=commandPanel(match,legal,mode,lang,table);
+    $('coast-map').innerHTML=renderIsland(board,s,{lang,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind])});
     $('coast-seed').textContent=t('SEED / ','SEMILLA / ')+board.seed;
     $('coast-command').innerHTML=panel.html;
     const inv=drawInventory(s,lang,table);
-    $('coast-hand').innerHTML=inv.hand; $('coast-count').textContent=inv.count; $('coast-seats').innerHTML=inv.seats;
+    $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
     if(journal.length) {
       if(!$('coast-log')) root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));
       $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${seat(e.actor,lang,table)}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
@@ -133,7 +159,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const status=$('coast-network');
     if(status.textContent!==networkMessage) status.textContent=networkMessage;
     $('coast-command').setAttribute('aria-busy',String(networkLocked));
-    $('coast-command').querySelector('.ac-controlset').toggleAttribute('inert',networkLocked);
+    $('coast-command').querySelector('.ac-controlset')?.toggleAttribute('inert',networkLocked);
   }
   function update(room,{locked,message}) {
     networkLocked=locked;
@@ -195,7 +221,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const choices=legal.filter(a=>a.type===kind);
     if(!choices.length)return;
     if(choices.length===1 && !['plenty','monopoly'].includes(kind)){play(choices[0]);return;}
-    popup(label(kind,lang),`<form id="coast-card"${network?' method="post"':''}>${uiLabel(t('Choose resources','Elige recursos'),{class:'ac-form-label',for:'coast-choices-choice'})}${nativeSelect(choices.map(a=>`<option value="${legal.indexOf(a)}">${a.first?label(a.first,lang)+' + '+label(a.second,lang):label(a.resource||a.type,lang)}</option>`).join(''),{id:'coast-choices-choice',name:'action'})}${button(t('Play card','Jugar carta'),{class:'ac-primary',type:'submit',variant:'default'})}</form>`);
+    popup(label(kind,lang),`<form id="coast-card"${network?' method="post"':''}>${uiLabel(t('Choose resources','Elige recursos'),{class:'ac-form-label',for:'coast-choices-choice'})}${nativeSelect(`<option disabled selected value="">${t('Choose resources','Elige recursos')}</option>`+choices.map(a=>`<option value="${legal.indexOf(a)}">${a.first?label(a.first,lang)+' + '+label(a.second,lang):label(a.resource||a.type,lang)}</option>`).join(''),{id:'coast-choices-choice',name:'action',required:true})}${button(t('Play card','Jugar carta'),{class:'ac-primary',type:'submit',variant:'default'})}</form>`);
   }
   function pick(id) { return play(panel.choices.find(a=>a[panel.kind]===Number(id))); }
   root.addEventListener('click',event=>{
@@ -220,8 +246,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(ui==='advance'){advance();return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;
-    if(ui==='suggest')pick(panel.hintId);
-    else if(ui==='act')play(legal[Number(target.dataset.index)]);
+    if(ui==='act')play(legal[Number(target.dataset.index)]);
     else if(ui==='cancel'){mode=null;render();}
     else if(ui==='build'){const type=target.dataset.build;if(type==='buy')play(legal.find(a=>a.type==='buy'));else{ mode=type;render();}}
     else if(ui==='trade')trade();
@@ -252,6 +277,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   if(network) return {
     update,
     dispose() {
+      hideSeed();
       // Unmount the modal before replacing the board so the lobby is interactive.
       gameDialog?.close();
     },

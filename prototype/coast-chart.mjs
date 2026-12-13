@@ -4,8 +4,8 @@ const RESOURCE = {
   ore: { en: 'Quarry', es: 'Cantera' }, desert: { en: 'Dunes', es: 'Dunas' }
 };
 const WORDS = {
-  en: { title: 'Amber Coast island board', robber: 'Robber', port: 'Port', generic: 'Any resource', settlement: 'Settlement', city: 'City', road: 'Road', site: 'site', target: 'Available' },
-  es: { title: 'Tablero de la isla Costa Ámbar', robber: 'Ladrón', port: 'Puerto', generic: 'Cualquier recurso', settlement: 'Poblado', city: 'Ciudad', road: 'Camino', site: 'sitio', target: 'Disponible' }
+  en: { title: 'Amber Coast island board', robber: 'Robber', port: 'Port', generic: 'Any resource', settlement: 'Settlement', city: 'City', road: 'Road', site: 'site' },
+  es: { title: 'Tablero de la isla Costa Ámbar', robber: 'Ladrón', port: 'Puerto', generic: 'Cualquier recurso', settlement: 'Poblado', city: 'Ciudad', road: 'Camino', site: 'sitio' }
 };
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 const numericId = (value) => Number.isSafeInteger(value) && value >= 0;
@@ -47,7 +47,7 @@ function terrain(resource, x, y, id) {
 }
 
 /** Render the supplied board topology; geometry and legality remain owned by the graph/controller. */
-export function renderIsland(board, state, { lang = 'en', kind = null, targets = [], hint = null } = {}) {
+export function renderIsland(board, state, { lang = 'en', kind = null, targets = [] } = {}) {
   const w = WORDS[lang === 'es' ? 'es' : 'en'];
   const vertices = Array.isArray(board?.vertices) ? board.vertices.filter(v => numericId(v.id) && Number.isFinite(v.x) && Number.isFinite(v.y)) : [];
   const vertexById = new Map(vertices.map(v => [v.id, v]));
@@ -66,8 +66,7 @@ export function renderIsland(board, state, { lang = 'en', kind = null, targets =
   };
   const selectable = (itemKind, id, label) => {
     const isTarget = kind === itemKind && targetsSet.has(id);
-    const isHint = kind === itemKind && hint === id;
-    return isTarget ? ` data-kind="${itemKind}" data-id="${id}" role="button" tabindex="0" aria-label="${esc(label)}${isHint ? ', ' + esc(w.target) : ''}" class="target target-${itemKind}${isHint ? ' is-hinted' : ''}"` : '';
+    return isTarget ? ` data-kind="${itemKind}" data-id="${id}" role="button" tabindex="0" aria-label="${esc(label)}" class="target target-${itemKind}"` : '';
   };
   const tiles = (board.tiles || []).filter(t => numericId(t.id)).map(tile => {
     const pts = (tile.vertices || []).map(id => vertexById.get(id)).filter(Boolean);
@@ -87,7 +86,16 @@ export function renderIsland(board, state, { lang = 'en', kind = null, targets =
     const owner = Array.isArray(state?.roads) ? state.roads[edge.id] : state?.roads?.[edge.id];
     const road = Number.isInteger(owner) && owner >= 0 && owner < 4 ? `<path d="M${coord(a)}L${coord(b)}" class="piece-road seat-${owner}"/>` : '';
     const hit = selectable('edge', edge.id, `${w.road} ${edge.id}`);
-    return `<g class="edge"><path d="M${coord(a)}L${coord(b)}" class="edge-ink"/>${road}${hit ? `<path d="M${coord(a)}L${coord(b)}"${hit}/>` : ''}</g>`;
+    let target = '';
+    if (hit) {
+      // A stroked horizontal path has a zero-height box. Keep the selectable area
+      // between the junctions equally wide in every direction.
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const length = Math.hypot(dx, dy) * .7;
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      target = `<rect x="${fmt(-length / 2)}" y="-7" width="${fmt(length)}" height="14" rx="5" transform="translate(${fmt((a.x + b.x) / 2)} ${fmt((a.y + b.y) / 2)}) rotate(${fmt(angle)})"${hit}/>`;
+    }
+    return `<g class="edge"><path d="M${coord(a)}L${coord(b)}" class="edge-ink"/>${road}${target}</g>`;
   }).join('');
   const buildings = vertices.map(v => {
     const building = Array.isArray(state?.buildings) ? state.buildings[v.id] : state?.buildings?.[v.id];

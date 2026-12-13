@@ -36,16 +36,70 @@ test('the default game opens on a live Spanish island and accepts a founding by 
   assert.match(await page.locator('#coast-log').innerText(), /poblado/i);
 });
 
+test('players choose unranked legal sites on a chart without extra labels', async t => {
+  const page = await open(t);
+  const heading = page.locator('#coast-command h2');
+  const map = page.locator('#coast-map');
+  const removed = page.locator('#coast-count, .ac-players h2 + svg, .ac-players .ac-icon, .ac-turnline, .ac-chartfoot, #coast-map-guide, .ac-charthead b, [data-ui=suggest], .is-hinted');
+  assert.equal(await removed.count(), 0);
+  assert.doesNotMatch(await page.locator('#amber-coast').innerText(), /CARTA INSULAR|en mano|Selecciona en la carta|1 : 24 000|sugerida/i);
+  assert.equal(await heading.innerText(), 'TU TURNO');
+  assert.equal(await page.locator('#coast-command .ac-controlset').count(), 0);
+  await map.locator('[data-kind=vertex][data-id="31"]').click();
+  assert.equal(await heading.innerText(), 'TU TURNO');
+  assert.equal(await removed.count(), 0);
+  await map.locator('[data-kind=edge][data-id="34"]').press('Enter');
+  assert.match(await heading.innerText(), /^Turno de /);
+  assert.equal(await map.locator('[data-kind]').count(), 0);
+});
+
+test('the question button reveals the current seed on hover, focus and touch without shifting the chart', async t => {
+  const page = await open(t, 320);
+  const help = page.getByRole('button', {name:'Semilla de la isla'});
+  const tooltip = page.locator('[role=tooltip]');
+  const map = page.locator('#coast-map');
+  const before = await map.boundingBox();
+  assert.equal(await tooltip.count(), 1);
+  assert.equal(await tooltip.isVisible(), false);
+  assert.equal(await help.getAttribute('aria-describedby'), await tooltip.getAttribute('id'));
+  await help.hover();
+  assert.equal(await tooltip.innerText(), 'SEMILLA / COBRE-27');
+  assert.deepEqual(await map.boundingBox(), before);
+  await page.keyboard.press('Escape');
+  assert.equal(await tooltip.isVisible(), false);
+  await page.mouse.move(0, 0);
+  await help.hover();
+  await tooltip.waitFor();
+  await page.mouse.move(0, 0);
+  await tooltip.waitFor({state:'hidden'});
+  await help.focus();
+  await tooltip.waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await tooltip.isVisible(), false);
+  await page.locator('[data-ui=new]').click();
+  await page.locator('[data-ui=language]').click();
+  await page.getByRole('button', {name:'Island seed'}).focus();
+  assert.equal(await tooltip.innerText(), 'SEED / '+await page.locator('#amber-coast').getAttribute('data-seed'));
+  const touch = await browser.newPage({hasTouch:true, viewport:{width:320,height:740}});
+  t.after(() => touch.close());
+  await touch.goto(web.origin+'/?lang=es&seed=COBRE-27');
+  await touch.getByRole('button', {name:'Semilla de la isla'}).tap();
+  await touch.getByRole('tooltip').waitFor();
+  await touch.locator('h1').tap();
+  assert.equal(await touch.locator('[role=tooltip]').isVisible(), false);
+});
+
 test('the log appears only after a move and panels omit numbered subtitles, round badge and speed toggle', async t => {
   const page = await open(t);
   const deskHeader = page.locator('.ac-side-head, #coast-round, .ac-command .ac-kicker');
   assert.equal(await deskHeader.count(), 0);
   const journal = page.locator('.ac-journal, #coast-log, .ac-log-empty');
   assert.equal(await journal.count(), 0);
-  await page.getByRole('button', { name: 'Usar ubicación sugerida' }).click();
+  await page.locator('#coast-map [data-kind=vertex]').first().click();
   for (const headings of [['Tus recursos','En la mesa','Bitácora'], ['Your resources','At the table','Voyage log']]) {
     assert.equal(await deskHeader.count(), 0);
-    assert.equal(await page.locator('#coast-command [data-ui=suggest]').isVisible(), true);
+    assert.equal(await page.locator('#coast-command h2').innerText(), headings[0]==='Tus recursos'?'TU TURNO':'YOUR TURN');
+    assert.ok(await page.locator('#coast-map [data-kind=edge]').count() > 0);
     assert.deepEqual(await page.locator('.ac-hand h2, .ac-players h2, .ac-journal h2').allTextContents(), headings);
     assert.equal(await page.locator('.ac-hand .ac-kicker, .ac-players .ac-kicker, .ac-journal .ac-kicker, [data-ui=speed]').count(), 0);
     assert.equal(await page.locator('#coast-log li').count(), 1);
@@ -106,7 +160,7 @@ test('new island changes playable geography, while a seed reproduces it and mobi
   assert.equal(await page.getByRole('dialog').count(),0);
 });
 
-// Operates only the buttons a player sees; no imported game state or test-only game actions.
+// Use public controls and explicit chart choices for the COBRE-27 fixture.
 async function advanceTable(page, stopAtMain) {
   return page.evaluate(stopAtMain => {
     const root=document.querySelector('#amber-coast');
@@ -114,8 +168,14 @@ async function advanceTable(page, stopAtMain) {
       const phase=root.dataset.phase, mine=root.dataset.actor==='0';
       if(phase==='finished'||(stopAtMain&&mine&&phase==='main')) return phase;
       const control=selector=>root.querySelector('#coast-command '+selector+':not(:disabled)');
+      const targets = root.querySelectorAll('#coast-map [data-kind]');
+      if (mine && targets.length) {
+        const opening = { 'setup-settlement':[31,54], 'setup-road':[34,67], robber:[18] };
+        const target = [...targets].find(site => opening[phase]?.includes(Number(site.dataset.id))) ?? targets[0];
+        target.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+        continue;
+      }
       const button=!mine?control('[data-ui="advance"]'):
-        control('[data-ui="suggest"]') ||
         (phase==='main' && (control('[data-build="city"]')||control('[data-build="settlement"]')||control('[data-build="buy"]'))) ||
         control('[data-ui="act"]');
       if(!button)throw new Error('Missing player control in '+phase+' / '+root.dataset.actor);
@@ -131,6 +191,11 @@ test('a real local trade gets a response and the visible table plays through to 
     if(await advanceTable(page,true)==='main' && await page.locator('#amber-coast').getAttribute('data-actor')==='0') break;
   }
   await page.getByRole('button',{name:'Comerciar',exact:true}).click();
+  assert.equal(await page.locator('#coast-partner').inputValue(), '');
+  assert.ok(await page.locator('#coast-offer input').evaluateAll(fields => fields.every(field => field.value === '0')));
+  await page.locator('#coast-partner').selectOption('1');
+  await page.locator('[name=give-sheep]').fill('1');
+  await page.locator('[name=get-wood]').fill('1');
   await page.getByRole('button',{name:'Enviar oferta',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#coast-log').innerText.includes('Propuesta de intercambio'));
   await page.waitForFunction(()=>/Intercambio (aceptado|rechazado)/.test(document.querySelector('#coast-log').innerText));

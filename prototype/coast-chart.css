@@ -60,9 +60,9 @@
 .coast-chart .port-rate { fill: #273b35; font: 700 0.4375rem Georgia, serif; text-anchor: middle; }
 .coast-chart .target { fill: #f5cb54; fill-opacity: .08; stroke: #f8dc83; stroke-width: 1.3; cursor: pointer; }
 .coast-chart .target-vertex { stroke-width: 2; }
-.coast-chart .target-edge { fill: none; stroke-width: 12; stroke-opacity: .07; }
+.coast-chart .target-edge { fill-opacity: .32; stroke-width: 2; }
 .coast-chart .target-tile { stroke-dasharray: 4 3; }
-.coast-chart .target:hover, .coast-chart .target.is-hinted { fill-opacity: .24; stroke: #fff1ab; stroke-width: 2.4; }
+.coast-chart .target:hover { fill-opacity: .24; stroke: #fff1ab; stroke-width: 2.4; }
 .coast-chart .target:focus { outline: none; stroke: #fff9df; stroke-width: 3; filter: drop-shadow(0 0 2px #274641); }
 .coast-chart .target:focus-visible { stroke: #fff9df; stroke-width: 4; }
 @media (max-width: 420px) {

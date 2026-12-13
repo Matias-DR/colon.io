@@ -1,5 +1,5 @@
 import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
-import { icon, label, seat, seatMarks, total, die, escapeText as esc } from './coast-ui-kit.mjs';
+import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
 import { button, buttonLink, card } from './ui/primitives.jsx';
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
@@ -22,15 +22,18 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
     <main class="ac-width ac-main"><h1 class="ac-intro">${t('Amber Coast','Costa Ámbar')}</h1>
       ${onlineCount?'<p id="coast-network" class="ac-network" role="status" aria-atomic="true"></p>':''}
       <div class="ac-layout"><section class="ac-left" aria-label="${t('Island and hand','Isla y mano')}">
-        <div class="ac-chartpane"><div class="ac-charthead"><span><b>01</b> / ${t('ISLAND CHART','CARTA INSULAR')}</span><span class="ac-seed" id="coast-seed"></span>
+        <div class="ac-chartpane"><div class="ac-charthead">
+          <div class="ac-seed-help">
+            ${btn('seed',icon('question',18),'', {size:'icon', 'aria-label':t('Island seed','Semilla de la isla'), 'aria-describedby':'coast-seed'})}
+            <span id="coast-seed" role="tooltip" hidden></span>
+          </div>
           <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',{'aria-label':t('Zoom out','Alejar mapa')})}${btn('zoom-in','+','',{'aria-label':t('Zoom in','Acercar mapa')})}</span></div>
           <div class="ac-mapwrap"><div class="ac-compass" aria-hidden="true"><span>N</span>${icon('rose',39)}</div><div id="coast-map"></div></div>
-          <div class="ac-chartfoot"><span><i></i><span id="coast-map-guide"></span></span><span aria-hidden="true">1 : 24 000</span></div>
         </div>
-        <section class="ac-hand-region" aria-label="${t('Resources','Recursos')}">${card(`<div class="ac-section-title"><h2>${t('Your resources','Tus recursos')}</h2><span id="coast-count" class="ac-smallnote"></span></div><div id="coast-hand"></div>`, { class:'ac-hand' })}</section>
+        <section class="ac-hand-region" aria-label="${t('Resources','Recursos')}">${card(`<h2>${t('Your resources','Tus recursos')}</h2><div id="coast-hand"></div>`, { class:'ac-hand' })}</section>
       </section>
       <aside class="ac-side"><section class="ac-command-region" aria-label="${t('Turn desk','Puesto de mando')}">${card('<div id="coast-command"></div>', { class:'ac-command' })}</section>
-        <section class="ac-players-region" aria-label="${t('Standings','Clasificación')}">${card(`<div class="ac-section-title"><h2>${t('At the table','En la mesa')}</h2>${icon('flag',22)}</div><ol id="coast-seats"></ol>`, { class:'ac-players' })}</section>
+        <section class="ac-players-region" aria-label="${t('Standings','Clasificación')}">${card(`<h2>${t('At the table','En la mesa')}</h2><ol id="coast-seats"></ol>`, { class:'ac-players' })}</section>
       </aside></div>
     </main>
     <div id="coast-dialog-host"></div>
@@ -46,7 +49,6 @@ export function drawInventory(s,lang,{ viewer = 0, online = false } = {}) {
   const t=dict(lang), cards=s.players[viewer].resources;
   return {
     hand: RESOURCES.map(r=>`<div class="ac-resource ac-${r}" data-resource="${r}"><span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b></div>`).join(''),
-    count: `${total(cards)} ${t('in hand','en mano')}`,
     seats: s.players.map(p=>`<li class="ac-seat s${p.id} ${s.actor===p.id?'is-active':''}"><span class="ac-marker">${seatMarks[p.id]}</span><div><strong>${seat(p.id,lang,{viewer,online})}</strong><small>${p.id===viewer?t('Your seat','Tu puesto'):online?t('Guest seat','Otro puesto'):t('Local rival','Rival local')}</small></div><span class="ac-seat-score">${p.id===viewer||(!online&&s.phase==='finished')?p.points:p.publicPoints}<small> / 10</small></span></li>`).join('')
   };
 }
@@ -59,15 +61,14 @@ export function modeFor(s,mode,viewer=0) {
   if(s.actor!==viewer) return null;
   return ({'setup-settlement':'settlement','setup-road':'road','free-road':'road',robber:'robber'})[s.phase] || (s.phase==='main'?mode:null);
 }
-export function commandPanel(match,legal,mode,hint,lang,{ viewer=0, online=false } = {}) {
+export function commandPanel(match,legal,mode,lang,{ viewer=0, online=false } = {}) {
   const t=dict(lang), {state:s}=match, p=s.players[viewer], phase=s.phase;
   const playerName=id=>seat(id,lang,{viewer,online});
   const available=type=>legal.some(a=>a.type===type);
-  let title='',desc='',controls='',guide='';
+  let title=t('YOUR TURN','TU TURNO'),desc='',controls='';
   const make=(a,text,css='ac-primary')=>btn('act',text,css,{'data-index':legal.indexOf(a)});
   const mapMode=modeFor(s,mode,viewer),kind=commandKind[mapMode];
   const choices=kind?legal.filter(a=>a.type===mapMode):[];
-  const hintId=hint?.[kind] ?? choices[0]?.[kind] ?? null;
   const instruction=body=>body?`<p class="ac-instruction">${body}</p>`:'';
   if(phase==='finished') {
     title=s.winner===viewer?t('You won the island!','¡La isla es tuya!'):t(playerName(s.winner)+' wins', 'Victoria de '+playerName(s.winner));
@@ -78,50 +79,41 @@ export function commandPanel(match,legal,mode,hint,lang,{ viewer=0, online=false
     title=t('Turn: ','Turno de ')+playerName(s.actor);
     if(!online)controls=btn('advance',icon('bolt',17)+t('Advance rival','Avanzar rival'),'ac-alt');
   } else if(kind && choices.length) {
-    if(phase==='setup-settlement') {
-      const first=!s.buildings.some(b=>b?.owner===viewer);
-      title=first?t('Found your first settlement','Funda tu primer poblado'):t('Found your second settlement','Funda tu segundo poblado');
-      desc=t('Choose a junction. Its neighboring hexes will supply your hand when their numbers roll.','Elige un cruce. Sus terrenos vecinos te darán recursos cuando salgan sus números.');
-    } else if(mapMode==='road') {
-      title=t('Lay a road','Traza un camino');desc=t('Choose a highlighted edge to extend your network.','Elige un tramo marcado para extender tu red.');
-    } else if(mapMode==='robber') {
-      title=t('Move the robber','Mueve el ladrón');desc=t('Block production on another tile. You may steal from one of its neighbors.','Bloquea otro terreno. Si hay un rival junto a él, podrás robarle una carta.');
-    } else {
-      title=mapMode==='city'?t('Upgrade a settlement','Mejora un poblado'):t('Found a settlement','Funda un poblado');
-      desc=t('Choose a marked site on the chart.','Elige uno de los puntos marcados en la carta.');
-    }
-    guide=t('Select on the chart','Selecciona en la carta')+' · '+choices.length+' '+t('options','opciones');
-    controls=btn('suggest',icon('target',17)+t('Use suggested site','Usar ubicación sugerida'),'ac-primary');
-    if(phase==='main') controls+=btn('cancel',t('Back','Volver'),'ac-text');
+    const directions = {
+      settlement: t('Select a junction on the chart to found a settlement.', 'Elige un cruce en la carta para fundar un poblado.'),
+      city: t('Select a settlement to upgrade it to a city.', 'Elige un poblado para convertirlo en ciudad.'),
+      road: t('Select a highlighted edge to lay a road.', 'Elige un tramo marcado para construir un camino.'),
+      robber: t('Select another tile to move the robber.', 'Elige otro terreno para mover al ladrón.'),
+    };
+    desc=directions[mapMode];
+    if(phase==='main') controls=btn('cancel',t('Back','Volver'),'ac-text');
   } else if(phase==='roll') {
-    title=t('Roll for production','Lanza los dados');desc=t('Everyone collects from matching hexes. A seven wakes the robber.','Todos cobran de los terrenos que coincidan. Un siete activa al ladrón.');
+    desc=t('Everyone collects from matching hexes. A seven wakes the robber.','Todos cobran de los terrenos que coincidan. Un siete activa al ladrón.');
     controls=make(legal.find(a=>a.type==='roll'), icon('dice')+t('Roll dice','Lanzar dados'));
   } else if(phase==='discard') {
-    title=t('Choose a discard','Elige qué descartar');desc=t('A seven was rolled. Return cards until you have discarded half your original hand.','Salió un siete. Devuelve cartas hasta descartar la mitad de tu mano original.');
+    desc=t('A seven was rolled. Return cards until you have discarded half your original hand.','Salió un siete. Devuelve cartas hasta descartar la mitad de tu mano original.');
     controls=legal.map(a=>make(a,icon(a.resource)+label(a.resource,lang),'ac-alt')).join('');
   } else if(phase==='steal') {
-    title=t('Choose a rival','Elige un rival');desc=t('Take one random card from a neighbor of the robber.','Robarás una carta al azar a un rival vecino del ladrón.');
+    desc=t('Choose a rival to take one random card.','Elige un rival para robarle una carta al azar.');
     controls=legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('');
   } else if(phase==='offer') {
     const o=s.offer, bundle=b=>RESOURCES.filter(r=>b[r]).map(r=>b[r]+' '+label(r,lang)).join(', ');
-    title=t('Trade offer from ','Oferta de ')+playerName(o.from);
-    desc=t('You receive ','Recibes ')+bundle(o.give)+t('; you give ','; entregas ')+bundle(o.get)+'.';
+    desc=t('Trade offer from ','Oferta de ')+playerName(o.from)+'. '+t('You receive ','Recibes ')+bundle(o.give)+t('; you give ','; entregas ')+bundle(o.get)+'.';
     const accept=legal.find(a=>a.type==='accept');
     if(accept && RESOURCES.every(r=>p.resources[r]>=(o.get[r]||0)))controls+=make(accept,t('Accept offer','Aceptar oferta'));
     controls+=make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt');
   } else if(phase==='main') {
-    title=t('Your next move','Tu próxima jugada');desc=t('Build or trade in any order before ending your turn.','Construye o negocia en el orden que prefieras antes de terminar.');
+    desc=t('Build or trade in any order before ending your turn.','Construye o negocia en el orden que prefieras antes de terminar.');
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,18)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
       <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt')}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
   }
   if(s.actor===viewer && (phase==='roll'||phase==='main') && !mapMode) {
     controls+=Object.keys(p.development).filter(k=>p.development[k]>0).map(k=>btn('dev',icon('cards',15)+label(k,lang)+' ×'+p.development[k],'ac-card',{'data-card':k,disabled:!available(k)})).join('');
   }
-  return {choices,kind,hintId,guide:guide||t('Island chart','Carta de la isla'),html:
-    `<div class="ac-turnline s${s.actor}"><i${s.actor!==viewer && phase!=='finished'?' class="ac-active-seat"':''}></i>${phase==='finished'?t('MATCH COMPLETE','PARTIDA FINALIZADA'):s.actor===viewer?t('YOUR TURN','TU TURNO'):online?t('OTHER PLAYER','OTRO JUGADOR'):t('LOCAL RIVAL','RIVAL LOCAL')}</div>
-    <h2>${title}</h2>${instruction(desc)}
+  return {choices,kind,html:
+    `<h2>${title}</h2>${instruction(desc)}
     ${s.dice?`<div class="ac-dice" aria-label="${t('Last roll','Última tirada')} ${s.dice.join(' + ')}">${die(s.dice[0])}${die(s.dice[1])}<span>${t('Last roll','Última tirada')} <b>${s.dice[0]+s.dice[1]}</b></span></div>`:''}
-    <div class="ac-controlset">${controls}</div>`};
+    ${controls?`<div class="ac-controlset">${controls}</div>`:''}`};
 }
 
 export function rulesContent(lang) {

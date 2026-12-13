@@ -23,7 +23,7 @@ test('the single HTML file plays with the network offline and no local server', 
     await page.goto(pathToFileURL(file).href);
     assert.ok(await page.evaluate(async () =>
       (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
-    await page.getByRole('button',{name:'Usar ubicación sugerida'}).click({timeout:4000});
+    await page.locator('#coast-map [data-kind=vertex]').first().click({timeout:4000});
     assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'),'setup-road');
     const old=await page.locator('#amber-coast').getAttribute('data-shape');
     await page.getByRole('button',{name:'Nueva isla'}).click();
