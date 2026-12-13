@@ -12,7 +12,7 @@ Branch: `feat/bilingual-static-build` from `52c8569`; local only (ask-on-risk if
 - [x] T1 | S1 | Inline: reproduce both jumps on the inherited board without using a live match | `52c8569`; zero running map animations after recruit, both modes.
 - [x] T2 | S1–S2 | Inline: animate resolved cargo, recruits, contests and tide on the existing map, with automatic rivals in order | browser RED 3/3 → GREEN 3/3; observer RED 2/2 → GREEN 2/2; `0c4eecc`.
 - [x] T3 | S2 | Inline and independent verification of timing and privacy | Node 9/9; Vite passed; browser 17/17, focused final 4/4; independent S1–S2 met; `0c4eecc`.
-- [x] T4 | S1–S2 | Inline: verify the separate preview and record the handoff | http://127.0.0.1:60168/; this documentation commit; human pace check remains pending.
+- [x] T4 | S1–S2 | Inline: verify the separate preview and record the handoff | http://127.0.0.1:60168/; evidence in L6.
 
 ## Log
 
@@ -46,4 +46,4 @@ entre turnos una vez cada jugador decide sus acciones no se ve graficamente que 
 
 - Archived `0c4eecc` without incoming branding; npm test passed 9/9, npm run build passed, and npm run test:browser passed 17/17, including the deterministic skip race probe.
 - The retained branded snapshot at http://127.0.0.1:60168/ opened at 1334×595 and 360×640 with the map already visible. HTML, JS and CSS returned 200. Shared desktop and Spanish solo/mobile each showed real reinforcement motion before Skip cleanly advanced the board. The prior preview and the user's tab were not contacted or changed.
-- Incoming non-feature naming/doc edits remain out of the commits. Test scratch stayed outside the repository; no recursive cleanup was attempted after the terminal previously blocked it. Live player feedback on pace remains pending. No remotes or push.
+- Incoming non-feature naming/doc edits remain out of the commits. Test scratch stayed outside the repository; no recursive cleanup was attempted after the terminal previously blocked it. No remotes or push.

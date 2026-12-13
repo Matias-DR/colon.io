@@ -1,0 +1,79 @@
+.three-ports-network { display: none; }
+[data-board="three-ports-v1"] .three-ports-network { display: inline; }
+[data-board="three-ports-v1"] :is(.ford-pavers, .ferry-piers, .ridge-marks, .atlas-market, .site-market),
+[data-board="three-ports-v1"] .track:not(.port-track),
+[data-board="three-ports-v1"] .nodes rect { display: none; }
+
+.port-track { stroke: #9ae5d0; stroke-width: 3.5; }
+.port-track[data-kind="trail"] { stroke: #e2bd7c; stroke-width: 2.5; stroke-dasharray: 4 5; }
+.port-track.closed { stroke: #e7ad80; stroke-dasharray: 8 8; }
+.port-track.is-related:not(.marked) { stroke-width: 5; }
+.port-marker {
+  fill: #2e5144;
+  stroke: #f5d293;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.port-marker.is-related { stroke-width: 4; }
+.port-track-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.port-track-hit.is-locked { pointer-events: none; }
+
+.three-ports-controls:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.port-control {
+  position: absolute;
+  inset: var(--board-y) auto auto var(--board-x);
+  translate: -50% -50%;
+  inline-size: min(20cqi, 9rem);
+  min-block-size: 44px;
+  padding: .27rem .12rem;
+  pointer-events: auto;
+  text-align: center;
+}
+.port-control strong {
+  display: block;
+  font: 700 clamp(.75rem, 2.9cqi, .99rem)/1.12 var(--serif);
+}
+.port-control span {
+  display: block;
+  margin-block-start: .2rem;
+  color: #dfebe1;
+  font: 650 clamp(.65rem, 2.8cqi, .79rem)/1.15 var(--mono);
+}
+.port-destination {
+  inline-size: min(22cqi, 9rem);
+}
+.port-destination .port-count { color: #ffddab; }
+.port-route[data-seat] strong { color: var(--seat-accent, #f6deb0); }
+.port-route[data-kind="trail"] { border-color: var(--chart-3); }
+.port-route[data-state="closed"] { border-color: var(--destructive); border-style: dashed; }
+.port-route[data-state="closed"] .port-route-state { color: var(--destructive-foreground); }
+.port-route-state .port-cargo {
+  display: inline-grid;
+  place-items: center;
+  inline-size: .95rem;
+  block-size: .95rem;
+  margin: 0 .08rem;
+  border-radius: 50%;
+  color: #162521;
+  background: var(--seat-accent);
+  font: 800 .65rem/1 var(--mono);
+}
+.port-control.is-related { border-color: var(--primary); }
+.port-control[aria-pressed="true"] { outline: 2px solid var(--ring); outline-offset: 1px; z-index: 1; }
+.port-control:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; z-index: 2; }
+.port-control:disabled { cursor: default; }
+
+@container estuary (max-width: 34rem) {
+  [data-board="three-ports-v1"] .site-junction { --map-x: 13%; --map-y: 65%; }
+}

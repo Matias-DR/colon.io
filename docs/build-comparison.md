@@ -2,6 +2,17 @@
 
 **Vite stays.** Astro saved 392 transferred bytes (3.4%) without removing a request. The cold first-move measurements overlap, so neither build showed a clear speed advantage. Vite uses the existing HTML directly; Astro would add a page format and a framework build pipeline on top of the same Vite version.
 
+## Current prototype — 5 December 2026
+
+The production build still starts with three requests. With the board, playback, and history changes, it transfers **22,845 more bytes** and takes **264 ms longer** at the median paired first move than the rebuilt November Vite baseline. This compares different versions of the game, not build tools or individual libraries.
+
+| Vite 8.4.0 build | Requests | Transferred bytes | Gzip body bytes | First move p50 | p90 |
+|---|---:|---:|---:|---:|---:|
+| November baseline (`a0ff4ab`) | 3 | 11,570 | 10,670 | 633.70 ms | 683.3 ms |
+| Current board (`0206a59` plus local playback and help updates) | 3 | 34,415 | 33,515 | 888.05 ms | 943.5 ms |
+
+Twelve alternating pairs used the same local Chromium, throttling, and cache settings as the [method below](#method-and-reproduction). The current build took longer in all 12 pairs. The updated probe accepts both start screens and confirms C has 5 strength and A is next; it skips the intentional animation hold on the current board. No production preview or match was replaced. These numbers are lab measurements, not a launch performance budget or evidence of device performance.
+
 ## Results — 29 November 2026
 
 | Production build | Requests | Transferred bytes | Gzip body bytes | First accepted move p50 | p90 | Range |
@@ -46,9 +57,9 @@ The [inventory](research/research/resource-inventory.md), [subsystem analysis](r
 | Disposition | Tools and why |
 |---|---|
 | **Use from the technical analysis** | Plain DOM/SVG, a separate engine, repeatable replays, local Playwright/Chromium, and a static build. The current Node runner is sufficient; adding TypeScript, Vitest, or fast-check was not needed for this increment. |
-| **Not now: numbered web tools** | R18 Tweakpane is useful for tuning only after playtest questions arise. R41 Anime.js, R42 react-spring, R46 D3, R50 Lottie, R53 Tone.js and R57 pixelfx would add effects this board does not need. R43 PixiJS is a fallback only if SVG profiling demonstrates a problem. R16 three.quarks, R17 react-postprocessing, R44 p5.js, R45 Matter.js and R49 Three.js do not solve localization or static delivery. Phaser and Godot likewise add no value to this fixed board. |
+| **Not now: numbered web tools** | R18 Tweakpane is useful only when the board needs adjustable tuning parameters. R41 Anime.js, R42 react-spring, R46 D3, R50 Lottie, R53 Tone.js and R57 pixelfx would add effects this board does not need. R43 PixiJS is a fallback only if SVG profiling demonstrates a problem. R16 three.quarks, R17 react-postprocessing, R44 p5.js, R45 Matter.js and R49 Three.js do not solve localization or static delivery. Phaser and Godot likewise add no value to this fixed board. |
 | **Not now: creation and media** | The inventory's Creation and UI and Production media sections, including Blender, FFmpeg, WhisperX and Motion Canvas, solve asset or media workflows. Both candidates used the same existing board art, with no generated assets, video or audio. |
 | **Not now: asset and model research** | Catalogs, reference art, and research models in Assets/references and Research models contributed no runtime code or third-party art; there is no need for a license or GPU experiment in this iteration. |
 | **Not now: services and adjacent tools** | R01 Obscura is unnecessary because the same browser runs locally; R02 Rust tooling and the two unrelated short-link destinations (R04–R05) do not apply. Fastify, Colyseus, boardgame.io, Durable Objects, WebSockets and PostgreSQL are options for online rooms, not a shared-device prototype. |
 
-No dependency from the numbered inventory was added.
+No dependency from the numbered inventory was added for the November comparison. The prototype later added Anime.js for timed route travel and Lottie for the end-of-match seal.

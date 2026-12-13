@@ -38,20 +38,36 @@ async function sample(browser, origin) {
     // Click immediately from the same in-browser probe, without driver polling
     // or player think time. Mark only after the accepted move updates public state.
     await page.addInitScript((mark) => {
-      const labels = ["Draw seats and start", "Recruit 2 strength"];
+      const labels = [
+        ["3 players on one device", "Play with three people", "Draw seats and start"],
+        ["Recruit (+2 strength)", "Recruit 2 strength"],
+      ];
       let step = 0;
       const observer = new MutationObserver(() => {
+        const buttons = Array.from(document.querySelectorAll("#controls button"))
+          .filter((button) => !button.disabled);
         if (step < labels.length) {
-          const button = Array.from(document.querySelectorAll("#controls button")).find(
-            (candidate) => !candidate.disabled && candidate.textContent === labels[step],
-          );
+          const button = buttons.find((candidate) => labels[step].includes(candidate.textContent));
           if (button) {
             step += 1;
             button.click();
           }
-        } else if (document.querySelector("#turn").textContent === "Round 1 of 4 · Seat A" &&
-                   document.querySelector("#totals tr").cells[3].textContent === "5" &&
-                   document.querySelector("#update").textContent === "Seat C recruited 2 strength.") {
+          return;
+        }
+
+        // Measure the accepted move, not the intentional playback hold.
+        const skip = buttons.find((button) => button.textContent === "Skip animation");
+        if (skip) {
+          skip.click();
+          return;
+        }
+        const strength = document.querySelector('#crew [data-seat="C"] [data-stat="strength"] dd')
+          ?? document.querySelector("#totals tr")?.cells[3];
+        const turn = document.querySelector("#turn")?.textContent;
+        const receipt = document.querySelector("#update")?.textContent;
+        if (["Round 1 of 4 · Player A", "Round 1 of 4 · Seat A"].includes(turn) &&
+            strength?.textContent === "5" &&
+            ["C recruited: +2 strength.", "Seat C recruited 2 strength."].includes(receipt)) {
           performance.mark(mark);
           observer.disconnect();
         }

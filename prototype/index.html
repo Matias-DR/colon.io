@@ -20,23 +20,24 @@
   <template id="legacy-layout">
   <header class="masthead shell">
     <div>
-      <p class="eyebrow" data-i18n="board">Estuary trading board</p>
-      <h1>Colon.io</h1>
+      <p class="eyebrow" data-i18n="board">Estuary strategy game</p>
+      <h1>Riskon.io</h1>
     </div>
     <div class="masthead-tools">
       <p class="edition"><span data-i18n="edition">Local playtest</span> <span class="version">v0.1</span></p>
-      <div class="language-picker" id="language-picker" hidden>
+      <div class="masthead-controls" id="masthead-controls" hidden>
         <label for="language" data-i18n="language" data-ui="label">Language</label>
         <select id="language" data-ui="select">
           <option lang="en" value="en">English</option>
           <option lang="es" value="es">Español</option>
         </select>
+        <button id="open-help" class="help-trigger" type="button" aria-haspopup="dialog" aria-label="How to play" data-ui="button" data-variant="outline" data-size="icon">?</button>
       </div>
     </div>
   </header>
   <main class="shell" id="startup">
-    <p>Opening this HTML file directly does not start the game. Enable JavaScript, run <code>npm run build</code> and <code>npm run preview</code> from the project folder, then open the local HTTP URL printed in the terminal.</p>
-    <p lang="es">Abrir este archivo HTML directamente no inicia la partida. Activa JavaScript, ejecuta <code>npm run build</code> y <code>npm run preview</code> desde la carpeta del proyecto y abre la URL HTTP local que aparece en la terminal.</p>
+    <p>This file doesn't start the game on its own. Enable JavaScript. In the project folder, run <code>npm run build</code>, then <code>npm run preview</code>. Open the address shown in the terminal.</p>
+    <p lang="es">Este archivo no inicia el juego por sí solo. Activa JavaScript. Desde la carpeta del proyecto, ejecuta <code>npm run build</code> y luego <code>npm run preview</code>. Abre la dirección que aparece en la terminal.</p>
   </main>
   <main class="shell board" id="match" hidden>
     <div class="tabletop">
@@ -46,46 +47,54 @@
           <h2 data-i18n="estuary">The Estuary</h2>
           <p id="tide" class="tide" data-ui="badge">Middle tide</p>
         </div>
-        <figure class="estuary-map">
+        <figure class="estuary-map" id="estuary-chart">
           <svg viewBox="0 0 640 244" preserveAspectRatio="none" role="img" aria-labelledby="map-title">
-            <title id="map-title" data-i18n="mapTitle">Bases A, B and C meet at the Junction. The Stone Ford, Harbor Ferry and Ridge Road each link the Junction to the Market.</title>
+            <title id="map-title" data-i18n="mapTitle">Bases A, B and C lead to the Junction. Three routes go from there to the Market: Stone Ford, Harbor Ferry and Ridge Road.</title>
             <defs>
-              <pattern id="soundings" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r=".7" fill="#80b7ad"/></pattern>
-              <radialGradient id="estuary-depth"><stop stop-color="#2b6970"/><stop offset="1" stop-color="#14383d"/></radialGradient>
-              <linearGradient id="estuary-bank" x2="0%" y2="100%"><stop stop-color="#718961"/><stop offset="1" stop-color="#294940"/></linearGradient>
-              <pattern id="crop-lines" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
-                <path d="M0 0v6" stroke="#c0c58a" stroke-width="2"/>
-              </pattern>
-              <path id="estuary-pine" d="M0-8 5 2H2l4 4H1v3h-2V6h-5l4-4h-3Z"/>
+              <pattern id="soundings" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r=".55" fill="#d5ecd4"/></pattern>
+              <radialGradient id="estuary-depth"><stop stop-color="#235957"/><stop offset="1" stop-color="#163e3d"/></radialGradient>
+              <linearGradient id="terrain-fade" x2="0" y2="100%">
+                <stop stop-color="white" stop-opacity="0"/><stop offset=".07" stop-color="white"/>
+                <stop offset=".94" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+              </linearGradient>
+              <mask id="terrain-fringe" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="244">
+                <rect width="640" height="244" fill="url(#terrain-fade)"/>
+              </mask>
             </defs>
             <rect class="water" width="640" height="244"/>
-            <rect class="soundings" width="640" height="244" fill="url(#soundings)"/>
-            <path class="land" d="M0 0H177Q202 36 170 68T177 148Q210 203 186 244H0Z M640 0H475Q446 31 471 82T457 168Q434 213 474 244H640Z"/>
-            <path class="contour" d="M180 0Q218 38 186 74T192 150Q226 205 198 244 M457 0Q431 34 454 87T438 173Q411 213 454 244"/>
-            <path class="contour" d="M202 0Q235 43 207 88T210 153Q234 203 218 244 M437 0Q411 34 433 89T416 175Q392 221 433 244"/>
-            <g class="estuary-decoration" aria-hidden="true">
-              <path fill="#9ba673" opacity=".38" d="M0 38 22 25l98 3 20 31-19 37-37-11-37 12L0 86Zm640 23-31-15-82 14-20 40 29 2 35-20 69 12Z"/>
-              <path fill="url(#crop-lines)" opacity=".55" d="m81 23 46 10 13 29-35 20-29-16Zm450 41 27-10 25 16-8 24-40 11-13-15Z"/>
-              <path fill="#23433b" opacity=".76" d="M0 169q70-44 129 8t10 67H0Zm640-23q-102-25-139 30t1 68h138Z"/>
-              <g fill="#163d34" opacity=".86">
-                <use href="#estuary-pine" x="97" y="39"/><use href="#estuary-pine" x="109" y="48"/><use href="#estuary-pine" x="123" y="40"/>
-                <use href="#estuary-pine" x="25" y="179"/><use href="#estuary-pine" x="40" y="170"/><use href="#estuary-pine" x="58" y="180"/>
-                <use href="#estuary-pine" x="572" y="167"/><use href="#estuary-pine" x="589" y="157"/><use href="#estuary-pine" x="605" y="173"/>
+            <g class="chart-world" aria-hidden="true">
+              <g mask="url(#terrain-fringe)">
+                <g id="estuary-terrain"></g>
+                <rect class="soundings" width="640" height="244" fill="url(#soundings)"/>
               </g>
-              <path fill="none" stroke="#90c3b5" stroke-width="1.2" opacity=".34" d="M241 31q19-8 34 0t35 0m39 55q16-6 33 0t28 0M233 158q16-7 30 0t29 0m37 70q19-9 34 0t30 0"/>
-              <path fill="none" stroke="#e0c59a" stroke-width="1.4" opacity=".7" d="M492 110v24m-5-17h14m-14 10h14M556 108v26m7-20v14m7-25v37"/>
-              <path fill="#f1d9a3" opacity=".6" d="m582 202 4 10 10 4-10 4-4 10-4-10-10-4 10-4Zm-1 11-1 4 3 2 2-4Z"/>
-            </g>
-            <g class="chart-network">
-              <path class="feeder" d="M65 50L153 122 65 194M65 122H153"/>
-              <path id="track-ford" class="track" d="M153 122L205 58H429L491 122"/>
-              <path id="track-ferry" class="track" d="M153 122H491"/>
-              <path id="track-road" class="track road" d="M153 122L205 186H429L491 122"/>
-              <g class="nodes"><circle id="base-A" cx="65" cy="50" r="13"/><circle id="base-B" cx="65" cy="122" r="13"/><circle id="base-C" cx="65" cy="194" r="13"/><circle cx="153" cy="122" r="7"/><circle cx="491" cy="122" r="7"/></g>
+              <path class="atlas-currents" d="M222 27Q256 12 290 26T354 28 M304 102q23-7 46 0t51-1 M221 146q27-14 57-3t58 2m23 1q22-9 43-3"/>
+              <g class="atlas-compass" transform="translate(585 53)">
+                <circle r="15"/><path d="M0-22V22M-22 0H22 M0-22l4 22-4 6-4-6Z"/>
+                <text y="-27">N</text>
+              </g>
+              <g class="chart-network">
+                <path class="feeder" d="M65 50Q100 64 153 122 Q105 176 65 194 M65 122H153"/>
+                <path class="ford-pavers" d="M222 52h14v12h-14Zm27-1h15v14h-15Zm28 1h15v12h-15Zm28-1h15v14h-15Zm28 1h15v12h-15Zm28-1h15v14h-15Zm28 1h15v12h-15Z"/>
+                <path class="ferry-piers" d="M156 115h36v14h-36Z M452 115h39v14h-39Z"/>
+                <path id="track-ford" class="track" d="M153 122 197 76Q212 58 231 58H410Q432 58 448 76L491 122"/>
+                <path id="track-ferry" class="track ferry" d="M153 122H491"/>
+                <path id="track-road" class="track road" d="M153 122 195 170Q208 186 232 186H412Q435 186 450 169L491 122"/>
+                <path class="ridge-marks" d="M234 196l7 10 7-10m132 0 7 10 7-10 M262 172l6-7 6 7m80 0 6-7 6 7"/>
+                <g class="nodes">
+                  <circle id="base-A" data-seat="A" cx="65" cy="50" r="12"/>
+                  <circle id="base-B" data-seat="B" cx="65" cy="122" r="12"/>
+                  <circle id="base-C" data-seat="C" cx="65" cy="194" r="12"/>
+                  <circle cx="153" cy="122" r="6"/><rect x="485" y="116" width="12" height="12" rx="2"/>
+                </g>
+                <g class="atlas-market" transform="translate(508 122)">
+                  <path d="M0 2h20v14H0ZM-2 2l5-9h14l5 9ZM7 16V8h6v8"/>
+                  <path d="M27-1h14v17H27ZM25-1l9-11 9 11ZM31 6h6"/>
+                </g>
+              </g>
             </g>
           </svg>
           <div class="chart-sites" aria-hidden="true">
-            <span class="site-a">A</span><span class="site-b">B</span><span class="site-c">C</span>
+            <span class="site-a" data-seat="A">A</span><span class="site-b" data-seat="B">B</span><span class="site-c" data-seat="C">C</span>
             <span class="site-junction" data-i18n="junction">Junction</span>
             <span class="site-market" data-i18n="market">Market</span>
             <span class="preview-route" data-i18n="ford">Stone Ford</span>
@@ -94,42 +103,50 @@
           </div>
           <div id="map-routes" class="map-routes" hidden>
             <button type="button" class="map-route" data-route="ford" aria-pressed="false" aria-controls="controls" data-ui="button" data-variant="outline">
-              <strong data-i18n="ford">Stone Ford</strong><span class="map-route-state"></span>
+              <span class="route-owner" aria-hidden="true"></span><strong data-i18n="ford">Stone Ford</strong><span class="map-route-state"></span>
             </button>
             <button type="button" class="map-route" data-route="ferry" aria-pressed="false" aria-controls="controls" data-ui="button" data-variant="outline">
-              <strong data-i18n="ferry">Harbor Ferry</strong><span class="map-route-state"></span>
+              <span class="route-owner" aria-hidden="true"></span><strong data-i18n="ferry">Harbor Ferry</strong><span class="map-route-state"></span>
             </button>
             <button type="button" class="map-route" data-route="road" aria-pressed="false" aria-controls="controls" data-ui="button" data-variant="secondary">
               <strong data-i18n="road">Ridge Road</strong><span class="map-route-state"></span>
             </button>
           </div>
-          <div id="turn-motion" class="chart-motion" aria-hidden="true"></div>
+          <div id="turn-motion" class="chart-motion" aria-hidden="true" data-build-mode="%MODE%"></div>
         </figure>
       </section>
 
       <section class="command" aria-labelledby="command-title" data-ui="card">
         <p id="turn" class="eyebrow">Before the first turn</p>
+        <div id="victory-stamp" class="victory-stamp" aria-hidden="true" hidden></div>
         <h2 id="command-title" tabindex="-1">Choose how to play</h2>
         <p id="prompt">Play on your own or share this screen.</p>
         <div id="controls" class="controls"></div>
         <a class="atlas-launch" href="?board=atlas" lang="en" data-ui="link" data-variant="link">The Tidal Atlas · 3 players</a>
         <a class="atlas-launch" href="?board=atlas&amp;lang=es" lang="es" data-ui="link" data-variant="link">Atlas de las Mareas · 3 jugadores</a>
         <p id="update" class="update" role="status"></p>
-        <details class="solo-activity" id="solo-activity" hidden>
-          <summary data-i18n="soloMoves">Rival moves</summary>
-          <ul id="solo-moves"></ul>
-        </details>
       </section>
     </div>
 
-    <details class="rules">
-      <summary data-i18n="rules">How to play</summary>
-      <p data-i18n="rulesTurn">Each turn, check the tide and choose one action. Deliver on an open crossing you control, ask a rival for passage, contest an open rival crossing, or recruit 2 strength. Passage requests do not use your action.</p>
-      <p data-i18n="rulesDetour">Ridge Road is always open. Start on one turn and finish on a later delivery turn. A contest costs both sides what they commit; ties favor the defender.</p>
-      <p data-i18n="rulesFinish">After four rounds, compare completed contracts, then coins, then seat order C, A, B. The game stays on this device and resets if you reload.</p>
-    </details>
+    <aside id="match-history" class="match-history" aria-labelledby="history-title" hidden data-ui="card">
+      <h2 id="history-title" data-i18n="historyTitle">Match history</h2>
+      <p id="history-empty" data-i18n="historyEmpty">Moves and tide rolls will appear here.</p>
+      <ol id="history-entries" class="history-entries" role="list" aria-labelledby="history-title" tabindex="0" hidden></ol>
+    </aside>
+
+    <div id="help-copy" hidden>
+      <p data-i18n="rulesTurn">The first turn starts at middle tide. Roll before each later turn, or let the game roll for you. Then take one action: deliver cargo, contest an open rival crossing, or recruit to gain 2 strength.</p>
+      <p data-i18n="rulesPortsTurn" hidden>The starting tide is random. Roll before each later turn, or let the game roll. Then deliver, contest an open rival crossing, or recruit 2 strength.</p>
+      <p data-i18n="rulesPassage">Use an open crossing you control for free. Asking a rival for passage doesn't use your action. Pay a toll only if you deliver through that crossing.</p>
+      <p data-i18n="rulesDetour">Ridge Road is always open. Start the trip on one turn and finish it on a later turn. The delivery counts when the cargo reaches the Market.</p>
+      <p data-i18n="rulesPorts" hidden>Each port has a crossing and a dry trail. Trails take two actions: start the load now and deliver it at the same port on a later turn.</p>
+      <p data-i18n="rulesContest">In a contest, both players choose strength in secret and spend it regardless of the result. The defender keeps the crossing on a tie.</p>
+      <p data-i18n="rulesFinish">After four rounds, whoever has the most deliveries wins. Break ties by coins, then by turn order: C, A, B.</p>
+      <p data-i18n="rulesResume">The game saves confirmed moves in this browser. After reloading, choose Continue. Unrevealed contest choices are not saved.</p>
+    </div>
+    <div id="legacy-dialog-host"></div>
   </main>
-  <footer class="shell"><span data-i18n="fieldTrial">Colon.io field trial</span> <span class="disclaimer" data-i18n="provisional">Rules and values are provisional.</span></footer>
+  <footer class="shell"><span data-i18n="fieldTrial">Riskon.io field trial</span> <span class="disclaimer" data-i18n="provisional">Rules and balance may change.</span></footer>
   </template>
 </body>
 </html>
