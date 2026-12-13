@@ -2,6 +2,8 @@
 
 The server runs the existing two-to-four-seat Amber Coast rules. Players open the same `/online` page on separate browsers, join by one-time invitation, and play the same island. The browser submits a move, not a score, a die result, or a state. Local and portable play remain separate. This document describes the single-process server; see [Vercel Hobby deployment](vercel-private-rooms.md) for the stateless Function and Redis-backed mode.
 
+On a room-enabled server, **Private multiplayer** is beside **New island** in the header. A pending request dims and disables the action in place. The compass indicates a lobby connection attempt, and the turn desk shows activity during a move or reconnect. Errors remain readable without a stream of progress messages.
+
 ## Design decision
 
 Use same-origin HTTP and short polling for a turn-based game. A single in-memory Node process owns room membership, match state, revisions, and cryptographic randomness. One synchronous check-and-apply operation per request commits a move only at its expected revision. A retry at the same revision cannot apply twice; the browser refreshes rather than resending an uncertain move. No prediction, peer discovery, accounts, database, or third-party backend. WebSockets would reduce polling delay but add a connection and subscription authorization lifecycle; peer-to-peer would put hidden state or authority on a player device.

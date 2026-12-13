@@ -57,9 +57,32 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  html { @apply bg-background text-foreground font-sans; }
+  html { @apply bg-background text-foreground font-sans; font-size: 112.5%; }
   body { @apply bg-background text-foreground; }
   button:enabled { cursor: pointer; }
+}
+
+/* Don't flash the direct-file fallback before the entry module starts. */
+@media (scripting: enabled) {
+  #launch-note { animation: reveal-loader 0s 2s backwards; }
+}
+body[aria-busy="true"] > :not(script,template) { visibility: hidden; }
+body[aria-busy="true"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: reveal-loader 0s 150ms backwards;
+}
+@keyframes reveal-loader { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  body[aria-busy="true"]::after { animation: reveal-loader 0s 150ms backwards, launch-spin .8s linear infinite; }
+  @keyframes launch-spin { to { transform: rotate(360deg); } }
 }
 
 [data-slot="dialog-content"] {

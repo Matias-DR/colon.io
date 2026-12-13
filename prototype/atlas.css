@@ -82,8 +82,8 @@
 .atlas-contour { fill: none; stroke: oklch(22% .04 150 / .72); stroke-dasharray: 3 6; stroke-width: 1; }
 .atlas-compass { fill: none; stroke: var(--chart-4); stroke-width: 1.25; }
 .atlas-compass .atlas-north { fill: var(--chart-4); }
-.atlas-compass text, .atlas-district-titles { fill: var(--foreground); stroke: none; font: 700 14px ui-monospace, monospace; letter-spacing: .13em; text-transform: uppercase; }
-.atlas-basin-title { fill: var(--foreground); font: italic 28px "Space Grotesk Variable", sans-serif; }
+.atlas-compass text, .atlas-district-titles { fill: var(--foreground); stroke: none; font: 700 0.875rem ui-monospace, monospace; letter-spacing: .13em; text-transform: uppercase; }
+.atlas-basin-title { fill: var(--foreground); font: italic 1.75rem "Space Grotesk Variable", sans-serif; }
 .atlas-basin-divider { fill: none; stroke: var(--foreground); opacity: .6; }
 .atlas-chart[data-tide="High"] #atlas-water stop:first-child { stop-color: oklch(42% .09 225); }
 .atlas-chart[data-tide="Low"] #atlas-water stop:first-child { stop-color: oklch(48% .09 175); }
@@ -95,19 +95,19 @@
 .atlas-draft-line { fill: none; stroke: var(--primary); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
 .atlas-crossing-marks, .atlas-caravans { pointer-events: none; }
 .atlas-crossing-marks circle { fill: var(--atlas-water); stroke: var(--flag); stroke-width: 2; }
-.atlas-crossing-marks text { fill: var(--flag); font: 700 12px ui-monospace, monospace; }
+.atlas-crossing-marks text { fill: var(--flag); font: 700 0.75rem ui-monospace, monospace; }
 .atlas-crossing-marks [data-closed="true"] :is(circle, text) { --flag: var(--destructive); }
 .atlas-touch { fill: transparent; pointer-events: none; }
 .atlas-sites [data-choice="true"] .atlas-touch { pointer-events: all; cursor: pointer; }
 .atlas-site-dot { fill: var(--foreground); stroke: var(--atlas-water); stroke-width: 2; pointer-events: none; }
 .atlas-sites [data-kind="market"] .atlas-site-dot { fill: var(--atlas-market); stroke-width: 2.4; }
-.atlas-site-name { fill: var(--foreground); stroke: var(--atlas-water); stroke-width: 3px; paint-order: stroke; font: 700 18px "Space Grotesk Variable", sans-serif; pointer-events: none; }
+.atlas-site-name { fill: var(--foreground); stroke: var(--atlas-water); stroke-width: 3px; paint-order: stroke; font: 700 1.125rem "Space Grotesk Variable", sans-serif; pointer-events: none; }
 .atlas-choice-ring { fill: none; stroke: var(--primary); stroke-width: 2.6; opacity: 0; pointer-events: none; }
 .atlas-sites [data-choice="true"] .atlas-choice-ring { opacity: 1; }
 .atlas-sites [data-choice="true"]:hover .atlas-choice-ring { stroke-width: 5; }
 .atlas-caravans circle { fill: var(--flag); stroke: var(--atlas-water); stroke-width: 2.4; }
 .atlas-caravans [data-active="true"] circle { stroke: var(--foreground); stroke-width: 3; }
-.atlas-caravans text { fill: var(--background); font: 700 14px ui-monospace, monospace; }
+.atlas-caravans text { fill: var(--background); font: 700 0.875rem ui-monospace, monospace; }
 
 .atlas-crews { list-style: none; display: grid; gap: .4rem; padding: .62rem !important; background: var(--muted); }
 .atlas-crews li { min-width: 0; padding: .36rem .48rem; border-inline-start: 4px solid var(--flag); border-radius: var(--radius-sm, .25rem); background: var(--card); }

@@ -40,6 +40,33 @@ test('the online entry presents a labeled POST form without replacing the local 
   await page.getByRole('button', { name: 'Nueva isla', exact: true }).waitFor();
 });
 
+test('room creation shows busy feedback on its action without moving the lobby', async t => {
+  const web = await staticFiles.serveStatic({ '/': webRoot });
+  const { page } = await open(t, { viewport: { width: 390, height: 800 }, reducedMotion: 'reduce' });
+  t.after(() => web.close());
+  await page.route(url => url.pathname === '/online', async route => {
+    await route.fulfill({ response: await route.fetch({ url: web.origin + '/' }) });
+  });
+  await page.route(url => url.pathname === api, async route => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: { room: null } });
+    await new Promise(resolve => setTimeout(resolve, 500));
+    await route.fulfill({ json: { room: null } });
+  });
+  await page.goto(web.origin + '/online?lang=en');
+  const create = page.getByRole('button', { name: 'Create private room' });
+  await create.waitFor();
+  await page.waitForFunction(() => document.querySelector('#coast-create')?.disabled === false);
+  const before = await create.boundingBox();
+  await create.click();
+  await page.waitForFunction(() => document.querySelector('#coast-create')?.disabled === true);
+  assert.equal(await page.locator('#coast-create').getAttribute('aria-busy'), 'true');
+  assert.equal(await page.locator('#coast-room-status').textContent(), '');
+  const during = await page.locator('#coast-create').boundingBox();
+  assert.deepEqual(during, before);
+  await page.waitForFunction(() => document.querySelector('#coast-create')?.disabled === false);
+  assert.equal(await page.locator('#coast-create').getAttribute('aria-busy'), 'false');
+});
+
 test('two isolated browsers join privately, play setup and a turn, and resume after a disconnect', { timeout: 60000 }, async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
@@ -65,7 +92,23 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.ok(!guest.url().includes(code) && !host.url().includes(code));
   assert.equal(await guest.evaluate(code => document.cookie === '' &&
     !JSON.stringify(localStorage).includes(code) && !JSON.stringify(sessionStorage).includes(code), code), true);
-  await host.getByRole('button', { name: 'Iniciar partida' }).click();
+  const start = host.getByRole('button', { name: 'Iniciar partida' });
+  await host.waitForFunction(() => !document.querySelector('#coast-start').disabled);
+  const delayed = Promise.withResolvers();
+  await host.route(url => url.pathname === api, route => {
+    if (route.request().method() === 'POST') delayed.resolve(route);
+    else return route.continue();
+  });
+  await start.scrollIntoViewIfNeeded();
+  const startBox = await start.boundingBox();
+  await start.click();
+  const request = await delayed.promise;
+  assert.equal(await start.isDisabled(), true);
+  assert.equal(await start.getAttribute('aria-busy'), 'true');
+  assert.deepEqual(await start.boundingBox(), startBox);
+  assert.equal(await host.locator('#coast-room-status').innerText(), '');
+  await request.continue();
+  await host.unrouteAll();
   const board = '#amber-coast[data-room-revision]';
   await host.locator(board).waitFor();
   await guest.locator(board).waitFor();
@@ -90,7 +133,9 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
 
   const revision = await guest.locator(board).getAttribute('data-room-revision');
   await guestContext.setOffline(true);
-  await guest.getByRole('status').filter({ hasText: 'Connection lost' }).waitFor();
+  await guest.locator('#coast-command .ac-controlset[inert]').waitFor();
+  assert.equal(await guest.locator('#coast-network').textContent(), '');
+  assert.equal(await guest.locator('#coast-command').getAttribute('aria-busy'), 'true');
   assert.equal(await guest.locator('#coast-command .ac-controlset').getAttribute('inert'), '');
   await guestContext.setOffline(false);
   await guest.reload();

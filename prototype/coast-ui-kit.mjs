@@ -2,6 +2,7 @@ export const escapeText = value => String(value).replace(/[&<>"']/g, ch =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
 
 const paths = {
+  crew: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14q4 1 4 6"/>',
   rose: '<path d="m12 1 2.1 7.9L22 6l-5 6 5 6-7.9-2.9L12 23l-2.1-7.9L2 18l5-6-5-6 7.9 2.9z"/><circle cx="12" cy="12" r="2.5"/>',
   wood: '<path d="m8 2-5 8h3l-4 6h5v5h2v-5h5l-4-6h3z"/><path d="m17 6-3 5h2l-3 5h3v4h2v-4h4l-3-5h2z"/>',
   brick: '<path d="m2 10 11-5 9 4-11 5zM2 10v5l9 5 11-6V9M11 14v6M7 8l10 4"/>',

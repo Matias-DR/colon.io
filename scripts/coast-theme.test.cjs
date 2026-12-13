@@ -4,6 +4,40 @@ const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
 const { serveStatic } = require("./serve-static.cjs");
 
+test("Coast opens without a text flash and groups both island actions in the header", { timeout: 15000 }, async t => {
+  const { startPrivateRoomServer } = await import("../server/private-room-server.mjs");
+  const web = await startPrivateRoomServer({
+    webRoot: resolve(process.env.COLON_WEB_ROOT || "dist"), matchFactory: assert.fail,
+  });
+  const browser = await chromium.launch();
+  t.after(async () => { await browser.close(); await web.close(); });
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(4500);
+  const pending = Promise.withResolvers();
+  await page.route(/\/coast-app-.*\.js$/, route => pending.resolve(route));
+  await page.goto(web.origin + "/?lang=es", { waitUntil: "domcontentloaded" });
+  const request = await pending.promise;
+  assert.equal(await page.locator("body").innerText(), "");
+  assert.equal(await page.locator('[aria-busy="true"]').count(), 1);
+  await request.continue();
+  await page.locator("#coast-command").waitFor();
+  assert.equal(await page.locator(".ac-brand").innerText(), "RISKON");
+  assert.equal(await page.locator(".ac-table-tag,.ac-topline,.ac-main .ac-sub,.ac-over,footer").count(), 0);
+  assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).fontSize), "18px");
+  const link = page.locator("header nav").getByRole("link", { name: "Multijugador privado", exact: true });
+  assert.equal(await link.getAttribute("href"), "/online?lang=es");
+  const newIsland = page.getByRole("button", { name: "Nueva isla", exact: true });
+  const style = el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).fontSize, el.offsetHeight];
+  for (const width of [1280, 660, 390, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    assert.deepEqual(await link.evaluate(style), await newIsland.evaluate(style));
+    assert.equal((await link.boundingBox()).y, (await newIsland.boundingBox()).y);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(await page.locator(".ac-resource").evaluateAll(items =>
+      items.every(item => item.scrollWidth <= item.clientWidth)), true);
+  }
+});
+
 test("Coast keeps the island above the mobile turn desk and the location list works by keyboard", async t => {
   const web = await serveStatic({ "/": resolve(process.env.COLON_WEB_ROOT || "dist") });
   let browser;

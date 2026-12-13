@@ -5,6 +5,7 @@ import { generateIsland } from './coast-map.mjs';
 import { createMatch } from './coast-rules.mjs';
 import { createPilot } from './coast-bot.mjs';
 import { renderIsland } from './coast-chart.mjs';
+import { createCoastPan } from './coast-pan.mjs';
 import { shell, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks } from './coast-ui-kit.mjs';
 import { button, label as uiLabel, nativeSelect } from './ui/primitives.jsx';
@@ -43,7 +44,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   const query = new URLSearchParams(location.search);
   let lang=initialLanguage ?? (query.get('lang')==='es'?'es':query.get('lang')==='en'?'en':navigator.language.startsWith('es')?'es':'en');
   let board, match, pilot, mode, panel, legal, timer, journal=[], logLimit=6;
-  let fast=false, suspended=false, zoom=1;
+  let fast=false, suspended=false, zoom=1, pan;
   let viewer=0, revision=-1, networkLocked=false, networkMessage='';
   const table={ viewer, online:Boolean(network) };
   const seen=network?null:seenShapes(), root=document.createElement('div');
@@ -62,14 +63,16 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
     locations.clear();
     root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
+    pan=createCoastPan(root.querySelector('.ac-mapwrap'),$('coast-map'));
     gameDialog=createGameDialog($('coast-dialog-host'), { id:'coast-dialog', className:'ac-game-dialog', onClose:()=>{ suspended=false; schedule(); } });
-    zoom=1; setZoom(1);
+    setZoom(1);
   }
   function setZoom(level) {
     const field=root.querySelector('.ac-mapwrap'),surface=$('coast-map');
     const cx=(field.scrollLeft+field.clientWidth/2)/Math.max(1,field.scrollWidth);
     const cy=(field.scrollTop+field.clientHeight/2)/Math.max(1,field.scrollHeight);
     zoom=Math.max(1,Math.min(2.5,level));
+    pan.reset(zoom);
     surface.style.width=zoom*100+'%';surface.style.height=zoom*100+'%';
     field.scrollLeft=cx*field.scrollWidth-field.clientWidth/2;
     field.scrollTop=cy*field.scrollHeight-field.clientHeight/2;
@@ -134,6 +137,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   function paintNetwork() {
     const status=$('coast-network');
     if(status.textContent!==networkMessage) status.textContent=networkMessage;
+    $('coast-command').setAttribute('aria-busy',String(networkLocked));
     $('coast-command').querySelector('.ac-controlset').toggleAttribute('inert',networkLocked);
   }
   function update(room,{locked,message}) {

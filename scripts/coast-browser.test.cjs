@@ -36,6 +36,35 @@ test('the default game opens on a live Spanish island and accepts a founding by 
   assert.match(await page.locator('#coast-log').innerText(), /poblado/i);
 });
 
+test('the island chart pans by mouse drag at default zoom without selecting a site', async t => {
+  const page = await open(t);
+  const site = page.locator('#coast-map [data-kind="vertex"][data-id]').first();
+  const before = await page.locator('#coast-map').boundingBox();
+  const siteBox = await site.boundingBox();
+  const phase = await page.locator('#amber-coast').getAttribute('data-phase');
+  await page.mouse.move(siteBox.x + siteBox.width / 2, siteBox.y + siteBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(siteBox.x + siteBox.width / 2 + 56, siteBox.y + siteBox.height / 2 + 28, {steps: 5});
+  await page.mouse.up();
+  const after = await page.locator('#coast-map').boundingBox();
+  assert.ok(Math.abs(after.x - before.x) > 10 || Math.abs(after.y - before.y) > 10, 'chart should move while dragging');
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), phase, 'drag must not trigger the site click');
+  assert.ok(Math.abs(after.width - before.width) < .1 && Math.abs(after.height - before.height) < .1, 'panning must preserve chart geometry');
+  await page.getByRole('button', {name:'Nueva isla',exact:true}).click();
+  await page.waitForFunction(() => document.querySelector('#coast-map').style.transform === 'translate(0px, 0px)');
+  await page.locator('#coast-map [data-kind="vertex"][data-id]').first().click();
+  await page.waitForFunction(() => document.querySelector('#amber-coast').dataset.phase === 'setup-road');
+  await page.getByRole('button', {name:'Acercar mapa',exact:true}).click();
+  const wrap = page.locator('.ac-mapwrap');
+  const beforeScroll = await wrap.evaluate(e => e.scrollLeft);
+  const box = await wrap.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 58, box.y + box.height / 2 + 34, {steps: 5});
+  await page.mouse.up();
+  assert.notEqual(await wrap.evaluate(e => e.scrollLeft), beforeScroll, 'zoomed drag should pan the full overflow');
+});
+
 test('new island changes playable geography, while a seed reproduces it and mobile fits', async t => {
   const page = await open(t, 320);
   const game = page.locator('#amber-coast');
