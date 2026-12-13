@@ -21,7 +21,6 @@ Pick a route → enter a room → shoot and dodge while powering or moving the r
 | A complete run | Seed selects only compatible templates; reachable exit and reward choices, no soft lock after swapping a build. Win/lose and restart work without reloading the page. |
 | Fast shots and fusions | Valid high-speed shots do not pass through closer valid colliders; a hit applies once per defined interaction. All recipes have an auditable outcome and before/after description. |
 | Saves, content and performance | Reload restores a room checkpoint if available; corrupt or evicted storage still allows a new run. Content/bundle and frame budgets pass on declared devices or supported scope is narrowed before release. |
-| Gameplay cohort | At least half of 15–25 first-time players finish the guided encounter without live help, and at least a third voluntarily start another run. Ask whether the chosen fusion influenced the next route. |
 
 **Excluded:** online/local multiplayer, cloud saves, public score authority, procedural artwork or arbitrary room geometry, commercial soundtrack synthesis, town/base-building, large equipment catalog, 3D art runtime, paid randomness, accounts and a required mobile control scheme. Touch gameplay is a follow-up unless it passes a separate UX and device gate during the slice.
 

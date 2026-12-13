@@ -4,14 +4,14 @@
 
 ## Executive summary
 
-**Prototype Prism Relay first if you want the fastest, lowest-commitment learning. Keep Colon.io in contention if there are already groups who will host repeat matches.** This distinction is about how to test demand, not which game is intrinsically better. Neither recommendation assumes approval to build.
+**Prism Relay is the smaller technical prototype. Colon.io adds durable room state and reconnect requirements.** This comparison does not imply approval to build either concept.
 
 | Proposal | Technically sensible first route | Prototype | MVP | Risk most likely to change the decision |
 |---|---|---:|---:|---|
-| **Colon.io** · Original multiplayer convoy strategy | DOM/SVG + authoritative TypeScript service and durable room state in PostgreSQL | 60–100 h / 3–5 wk | 250–410 h / 11–18 wk | Groups do not arrange a second match, or reconnect/version correctness becomes too costly. |
+| **Colon.io** · Original multiplayer convoy strategy | DOM/SVG + authoritative TypeScript service and durable room state in PostgreSQL | 60–100 h / 3–5 wk | 250–410 h / 11–18 wk | Reconnect and version correctness may become too costly. |
 | **Prism Relay** · Solo ricochet/fusion/defense roguelite | Phaser 4 + small standalone TypeScript simulation, sprite sheets and static web deploy | 45–80 h / 2–4 wk | 185–310 h / 8–13 wk | The relay/fusion decision is not fun or legible under pressure, or selected devices miss load/frame budgets. |
 
-Estimates assume one developer comfortable with TypeScript, 24 focused hours/week, one modest 2D art style and limited playtest cohorts. Durations are ranges, not commitments. At low pilot volumes, budget **USD 15–70/month** for multiplayer services vs. **USD 0–20/month** for a static solo build. Cash and operating estimates exclude labor, taxes and paid acquisition; [assumptions and calculation](research/game-opportunities.md#cost-model-and-what-it-omits).
+Estimates assume one developer comfortable with TypeScript, 24 focused hours/week, and one modest 2D art style. Durations are ranges, not commitments. At low volumes, the estimated cost is **USD 15–70/month** for multiplayer services vs. **USD 0–20/month** for a static solo build. Cash and operating estimates exclude labor, taxes and paid acquisition; [assumptions and calculation](research/game-opportunities.md#cost-model-and-what-it-omits).
 
 ## 1. What was investigated
 
@@ -34,7 +34,7 @@ See the [subsystem map](research/technical-analysis.md) for input, renderers, ph
 
 ## 3. Product and architecture choices
 
-- **Colon.io:** A forecast-driven route and cargo game, not a reproduction of its references. Test invite friction, understandable routes, turn resolution and repeat organizers. Node/WebSockets is the portable default; Colyseus is a reasonable room adapter if a targeted proof reduces work; boardgame.io needs a version/publishing review; Durable Objects trade infrastructure ownership for platform coupling. [Product/MVP](plans/colon-io/overview.md) · [Architectures and diagram](plans/colon-io/architecture.md) · [Eight delivery stages](plans/colon-io/roadmap.md).
+- **Colon.io:** A forecast-driven route and cargo game, not a reproduction of its references. Verify invite joins, legal route actions and turn resolution. Node/WebSockets is the portable default; Colyseus is a reasonable room adapter if a targeted proof reduces work; boardgame.io needs a version/publishing review; Durable Objects trade infrastructure ownership for platform coupling. [Product/MVP](plans/colon-io/overview.md) · [Architectures and diagram](plans/colon-io/architecture.md) · [Eight delivery stages](plans/colon-io/roadmap.md).
 - **Prism Relay:** A solo action run where the relay changes returning shots, fusions and room decisions. Test readable projectile behavior before scaling content. Phaser is the integrated path; Pixi plus custom loop buys render control; Godot is sensible if native authoring/distribution matters; Canvas2D is a lower-density fallback architecture, not a feature-parity promise. [Product/MVP](plans/prism-relay/overview.md) · [Architectures and diagram](plans/prism-relay/architecture.md) · [Eight delivery stages](plans/prism-relay/roadmap.md).
 
 [Commercial comparisons, original game loops and expansion paths](research/game-opportunities.md) take inspiration from Colonist, Isaac Repentance, BALL x PIT, Enter the Gungeon and Dungeon of the Endless. Their storefronts and feature sets are evidence of products, not evidence of demand for these concepts.
@@ -50,7 +50,7 @@ See the [subsystem map](research/technical-analysis.md) for input, renderers, ph
 ## 5. Decisions deferred on purpose
 
 1. **Browser proof and hit correctness (Prism Relay):** one seed-based stress room, comparably profiled, with capped effects, real devices, verified fast-shot hits and save/focus behavior. Defer touch parity if it does not pass.
-2. **Match authority and return play (Colon.io):** one 2–4-seat scenario, test stale/duplicate actions and a post-commit crash/rejoin; follow with groups who can invite each other. Do not open a ranked queue first.
+2. **Match authority and recovery (Colon.io):** one 2–4-seat scenario with stale/duplicate actions and a post-commit crash/rejoin. Do not open a ranked queue first.
 3. **Rights and scope for either:** collect per-artifact terms, check both working names before public use, verify all platform terms at launch. Keep restricted models and assets out until cleared. No need to block a conventional implementation on Forge or GPU research.
 
-**Next step, once authorized:** choose *one* project risk plus its smallest cohort experiment. For a solo path, validate one room, one relay and one fusion. For groups, validate one board, one invite and one durable reconnect. Only then commit to a vertical slice or choose the other project.
+**Next step, once authorized:** choose *one* technical risk and the smallest prototype that can verify it. For Prism Relay, validate one room, one relay and one fusion. For Colon.io, validate one board, one invite and one durable reconnect. Only then commit to a vertical slice or choose the other project.

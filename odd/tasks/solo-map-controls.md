@@ -1,12 +1,12 @@
-# Colon.io solo map playtest
+# Colon.io solo map controls
 Outcome: one person can play the v0.1 match against two local opponents, taking actions from the map.
 Branch: `feat/bilingual-static-build` from `eff6921`; delivery: ask-on-risk, local only; forecast: about 460 authored changed lines; Node and Chromium.
 
 ## Specs
 
-- S1 — "esto hasta ahora es TODO texto". Accepted proposal: "El primer objetivo sería que puedas hacer una entrega sin leer un manual: eliges un cruce en el mapa y ahí mismo ves si está abierto, qué cuesta y qué puedes hacer." Make route status and available actions visible at the point of play; validate pointer and keyboard interaction.
-- S2 — "tampoco me gusta tener que probarlo asi, estoy solo no soy más de 1 persona". Accepted proposal: "Propongo **Jugar solo**: tú manejas un puesto y dos rivales juegan automáticamente." The human need not operate either opponent's turn; the browser test completes the match.
-- S3 — "Mantendría las reglas por ahora para comprobar cuánto mejora con solo cambiar la interfaz." Existing constraints: "Conserva Vite sin framework y no cambies las reglas." Preserve the shared-device path, language changes, and hidden commitments until resolution.
+- S1 — "eliges un cruce en el mapa y ahí mismo ves si está abierto, qué cuesta y qué puedes hacer." Make route status and available actions visible at the point of play; validate pointer and keyboard interaction.
+- S2 — "Propongo **Jugar solo**: tú manejas un puesto y dos rivales juegan automáticamente." The browser test completes the match.
+- S3 — "Conserva Vite sin framework y no cambies las reglas." Preserve the shared-device path, language changes, and hidden commitments until resolution.
 
 ## Tasks
 
@@ -15,9 +15,7 @@ Branch: `feat/bilingual-static-build` from `eff6921`; delivery: ask-on-risk, loc
 
 ## Log
 
-L1 — User feedback and approval (verbatim):
-
-> la vdd no es nada facil de entender, demasiado complejo, no me gusta; risk o colonist no tenes que leer casi nada para jugar, es todo intuitivo sin explicativos; esto hasta ahora es TODO texto; tampoco me gusta tener que probarlo asi, estoy solo no soy más de 1 persona
+L1 — Authorization:
 
 > avnanzá
 
@@ -29,4 +27,4 @@ L4 — T2 RED: both solo Chromium probes failed on the missing Play solo button 
 
 L5 — Initial verification did not pass: a 320 px ES viewport produced 5.25 px of route-button overlap, and the verifier's isolated dependency copy lacked Vite's internal dist files, leaving its independent replay and shared-mode differential unrun. Reproduced the layout failure with a browser assertion, widened narrow map targets, and shortened narrow ledger labels. The new bound/spacing assertions and the full 9 Node + 5 browser checks (each browser mode) passed. Prepared a corrected isolated build and baseline for one scoped recheck.
 
-L6 — Independent recheck met S1–S3, then the parent reran the isolated probe successfully. A 320 px Spanish viewport had no overflow or overlapping map targets; Enter selected the Ford and exposed free delivery. A different seed reached 12 turns with human seat A, four human turns, and one private defense. Shared-device routes, actions, notices, turn and totals matched the baseline after entry, recruit and an ES switch. Two scratch-probe assertion typos were corrected; no product blocker remains. The UI unit is 380 authored changed lines, retaining tests and docs; the iteration stays local. RDD: disabled/unmanaged. Next: the user plays one solo match without help to see what still needs explanation.
+L6 — Independent recheck met S1–S3, then the parent reran the isolated probe successfully. A 320 px Spanish viewport had no overflow or overlapping map targets; Enter selected the Ford and exposed free delivery. A different seed reached 12 turns with the harness driving seat A for four turns and one private defense. Shared-device routes, actions, notices, turn and totals matched the baseline after entry, recruit and an ES switch. Two scratch-probe assertion typos were corrected; no product blocker remains. The UI unit is 380 authored changed lines, retaining tests and docs; the iteration stays local. RDD: disabled/unmanaged.

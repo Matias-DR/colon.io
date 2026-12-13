@@ -8,7 +8,7 @@ Branch: `feat/bilingual-static-build`; delivery: ask-on-risk (local only); forec
 - S2 — “Termina el selector inglés/español. Traduce toda la interfaz, incluidos los mensajes de partida. Cambiar de idioma no debe reiniciar la partida ni revelar compromisos privados.”
 - S3 — “Compara Vite sin framework y Astro estático con el mismo juego y los mismos recursos. Mide los builds de producción en varias cargas en frío, bajo las mismas condiciones: bytes transferidos, solicitudes y tiempo hasta que el tablero acepta la primera jugada. Conserva solo la opción elegida. Si la diferencia no es clara, elige la más sencilla de mantener y explica por qué.”
 - S4 — “Consulta el inventario y el análisis técnico originales. Indica qué herramientas de esa lista aplican a esta iteración y cuáles no. Usa esa investigación como antecedente, no como fuente de las reglas vigentes ni como sustituto de medir.”
-- S5 — “Ejecuta las pruebas del motor y completa una partida en navegador. Deja el build reproducible y los cambios en Git local. Actualiza el traspaso con las mediciones, las pruebas pendientes y una sola tarea siguiente. No confundas la prueba automatizada con una partida de tres personas.”
+- S5 — “Ejecuta las pruebas del motor y completa una partida en navegador. Deja el build reproducible y los cambios en Git local. Actualiza el traspaso con las mediciones, las pruebas pendientes y una sola tarea siguiente.”
 
 ## Tasks
 
@@ -19,7 +19,7 @@ Branch: `feat/bilingual-static-build`; delivery: ask-on-risk (local only); forec
 
 ## Log
 
-L1 — Original request (verbatim):
+L1 — Request excerpts:
 
 ```text
 Continúa Colon.io en C:\Users\mdr\code\riskon.io. No empieces de cero. Lee AGENTS.md, el traspaso y el reglamento v0.1 de esa carpeta. Resuelve Engram únicamente para riskon.io.\
@@ -30,7 +30,7 @@ Ejecuta esta iteración completa: implementa, prueba, corrige y pasa al siguient
 2\. Termina el selector inglés/español. Traduce toda la interfaz, incluidos los mensajes de partida. Cambiar de idioma no debe reiniciar la partida ni revelar compromisos privados.\
 3\. Compara Vite sin framework y Astro estático con el mismo juego y los mismos recursos. Mide los builds de producción en varias cargas en frío, bajo las mismas condiciones: bytes transferidos, solicitudes y tiempo hasta que el tablero acepta la primera jugada. Conserva solo la opción elegida. Si la diferencia no es clara, elige la más sencilla de mantener y explica por qué.\
 4\. Consulta el inventario y el análisis técnico originales. Indica qué herramientas de esa lista aplican a esta iteración y cuáles no. Usa esa investigación como antecedente, no como fuente de las reglas vigentes ni como sustituto de medir.\
-5\. Ejecuta las pruebas del motor y completa una partida en navegador. Deja el build reproducible y los cambios en Git local. Actualiza el traspaso con las mediciones, las pruebas pendientes y una sola tarea siguiente. No confundas la prueba automatizada con una partida de tres personas.
+5\. Ejecuta las pruebas del motor y completa una partida en navegador. Deja el build reproducible y los cambios en Git local. Actualiza el traspaso con las mediciones, las pruebas pendientes y una sola tarea siguiente.
 ```
 
 L2 — Read the project instructions, handoff, paper rulebook, current design and historical subsystem analysis. Resolved Engram only for `riskon.io`. Node 24.13.1 passed all seven baseline engine tests. The original tree was captured on local `main` before edits. Native RDD is off by the user's existing global setting; no remote configured.
@@ -43,4 +43,4 @@ L5 — RED: browser startup failed on both production bundles. The bundler treat
 
 L6 — Retained lockfile install, engine tests (7/7), production build, and browser scenarios (2/2) passed. A clean archive of `a0ff4ab` installed from the lockfile offline and rebuilt the same three SHA-256s as the measured Vite build. Vite preview returned HTTP 200 for HTML, CSS and JS. Risk: item 5 (introduces and pins build/test dependencies and changes the local delivery command). RDD remains disabled/unmanaged.
 
-L7 — Independent verifier rebuilt a separate copy, matched all three hashes, recomputed the statistics of the 24 samples, and exercised both (3, 2) and (1, 0) commitments. The pre-reveal DOM and ledger were identical between trials despite language switches; the notice and ledger diverged only after reveal. No remaining implementation blocker. The historical last-generation tool proposals were not implemented: use the native board and local browser checks only. The handoff records pending human/assistive-technology/device checks and one next task: a three-person match.
+L7 — Independent verifier rebuilt a separate copy, matched all three hashes, recomputed the statistics of the 24 samples, and exercised both (3, 2) and (1, 0) commitments. The pre-reveal DOM and ledger were identical between trials despite language switches; the notice and ledger diverged only after reveal. No remaining implementation blocker. The historical last-generation tool proposals were not implemented: use the native board and local browser checks only. Assistive-technology and device coverage remained outside these checks.

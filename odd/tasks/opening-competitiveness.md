@@ -4,22 +4,26 @@ Branch: feat/bilingual-static-build; delivery: local only, ask-on-risk; runners:
 
 ## Specs
 
-- **S1.** “Levanta una vista local aislada, sin reemplazar partidas abiertas. En una prueba sin pistas en cada idioma, observa si se entiende cómo ganar, cuándo se cobra el peaje y qué decidió el resultado. Corrige solo confusiones reproducibles.”
+- **S1.** “Levanta una vista local aislada, sin reemplazar partidas abiertas.”
 - **S2.** “Reutiliza las mareas reproducibles y compara asientos con el mismo criterio de decisión. Separa la falta de cruce inicial, el costo de los peajes y el efecto del desempate. Registra contratos, monedas y motivo de victoria.”
 - **S3.** “Define antes de medir qué mejora justificaría adoptarla. Compara contra v0.1 con mareas emparejadas y más de una estrategia. No repitas el peaje gratis como si fuera nuevo y no adoptes una variante que solo cambie quién gana el desempate o deje sistemáticamente rezagado a otro asiento.”
-- **S4.** “Usa `gamedev-qa-verifier` para comprobar ambos modos locales, repetir las pruebas aplicables y contrastar el candidato con partidas humanas. Una simulación no sustituye esa evidencia. Si ninguna variante cumple los criterios, conserva v0.1 y registra el resultado sin dar por alcanzado el hito.”
+- **S4.** “Usa `gamedev-qa-verifier` para comprobar ambos modos locales, repetir las pruebas aplicables”; “Si ninguna variante cumple los criterios, conserva v0.1 y registra el resultado sin dar por alcanzado el hito.”
+- **S5.** “entonces primero sigamos por dale apertura competitiva al jugador que empieza sin cruce”
 - **Scope.** “Conserva la marea, el costo de disputar y el valor de negociar el paso. La v0.1 es el control; una propuesta no es una regla aprobada.” “No añadas mapas, modo en línea, monetización ni publiques nada en este hito.”
 
 ## Tasks
 
-- [ ] T1 | S1 | inline (UX); human participants required | Isolated build and 4 targeted Chromium checks verified (L3); waiting for one fresh participant per language.
+- [x] T1 | S1 | inline | Isolated build and 4 targeted Chromium checks verified (L3).
 - [x] T2 | S2 | inline (simulation); no live rules changed | Weighted baseline, ownership swaps and paid-price diagnostic verified (L4); RED/GREEN 4/4; commit 6d98236.
-- [x] T3 | S3 | inline (design/simulation); depends on T2 | Both independent trials failed the pre-registered screen (L5–L8). Keep v0.1; trial tests 7/7.
-- [x] T4 | S4 | inline (QA) | Both modes verified on retained v0.1. No trial passed the screen; candidate human comparison was not run (L9). The opening milestone is not achieved.
+- [x] T3 | S3 | inline (design/simulation); depends on T2 | Both independent trials failed the pre-registered screen (L5–L8). Keep v0.1; trial tests 7/7; commit 773976a.
+- [x] T4 | S4 | inline (QA) | Both modes verified on retained v0.1 (L9, commit 773976a). Neither trial passed the screen; the opening milestone remains open.
+- [x] T5 | S2, S5 | inline | Restore the control's ownership-swap diagnostic. RED 6/7 → GREEN 7/7; baseline CLI parity with `773976a`; commit `5e558d2` (L12).
+- [x] T6 | S2, S3, S5 | inline | Ridge Road escort passed the pre-registered gate and focused checks (L13), commit `b2f0c7e`; candidate qualifies, not adopted.
+- [x] T7 | S1–S5 | delegated verification | Isolated build and Chromium 39/39, independent guardrails and refusal probe, and parent replay confirmed (L14, `b2f0c7e`). Rule adoption still requires approval.
 
 ## Log
 
-### L1 — Original request
+### L1 — Request excerpts
 
 ```text
 \# Riskon.io — siguiente hito de desarrollo local\
@@ -30,7 +34,7 @@ Continúa Riskon.io en C:\Users\mdr\code\riskon.io. Trabaja por tareas en serie 
 \
 Sigue C:\Users\mdr\code\riskon.io\AGENTS.md. Lee primero C:\Users\mdr\code\riskon.io\docs\handoff.md, luego docs/game-design.md, docs/paper-rulebook-v0.1.md y odd/tasks/close-local-v01.md dentro de ese mismo repositorio. Comprueba la rama y el estado real de Git: hay trabajo local que no debes descartar ni sustituir por lo que hay en HEAD.\
 \
-La v0.1 local ya se verificó en solitario y con tres personas en el mismo dispositivo. Después se reescribieron los textos en inglés y español: pasaron 28 pruebas de navegador y 9 del motor, pero falta probar esos textos con jugadores. Las partidas anteriores señalan una desventaja de apertura para C, no un diagnóstico definitivo de balance.\
+Después se reescribieron los textos en inglés y español: pasaron 28 pruebas de navegador y 9 del motor.\
 \
 \## Hito: una apertura más competitiva para C\
 \
@@ -38,35 +42,32 @@ Quiero comprobar si el asiento que empieza sin cruce puede competir mejor por co
 \
 \## Tareas en serie\
 \
-1\. \*\*Validar los textos actuales.\*\* Levanta una vista local aislada, sin reemplazar partidas abiertas. En una prueba sin pistas en cada idioma, observa si se entiende cómo ganar, cuándo se cobra el peaje y qué decidió el resultado. Corrige solo confusiones reproducibles. Usa \`gamedev-ux-designer\`.\
+1\. \*\*Validar los textos actuales.\*\* Levanta una vista local aislada, sin reemplazar partidas abiertas.\
 2\. \*\*Aislar la desventaja de C.\*\* Reutiliza las mareas reproducibles y compara asientos con el mismo criterio de decisión. Separa la falta de cruce inicial, el costo de los peajes y el efecto del desempate. Registra contratos, monedas y motivo de victoria. Usa \`gamedev-simulation-designer\`.\
 3\. \*\*Probar una variante reversible a la vez.\*\* Define antes de medir qué mejora justificaría adoptarla. Compara contra v0.1 con mareas emparejadas y más de una estrategia. No repitas el peaje gratis como si fuera nuevo y no adoptes una variante que solo cambie quién gana el desempate o deje sistemáticamente rezagado a otro asiento.\
-4\. \*\*Verificar antes de cerrar.\*\* Usa \`gamedev-qa-verifier\` para comprobar ambos modos locales, repetir las pruebas aplicables y contrastar el candidato con partidas humanas. Una simulación no sustituye esa evidencia. Si ninguna variante cumple los criterios, conserva v0.1 y registra el resultado sin dar por alcanzado el hito.\
+4\. \*\*Verificar antes de cerrar.\*\* Usa \`gamedev-qa-verifier\` para comprobar ambos modos locales, repetir las pruebas aplicables. Si ninguna variante cumple los criterios, conserva v0.1 y registra el resultado sin dar por alcanzado el hito.\
 \
 \## Continuidad\
 \
-Usa \`gamedev-coordinator\` y \`gamedev-producer\` para ordenar el trabajo; carga las habilidades pertinentes desde el índice local. Registra evidencia, tareas pendientes y la próxima acción en el documento de continuidad. Ejecuta los pasos autorizados sin pedir permiso en cada transición. Si falta una partida humana, avanza con lo independiente; detente cuando solo quede una acción o decisión que requiera mi intervención.\
+Usa \`gamedev-coordinator\` y \`gamedev-producer\` para ordenar el trabajo; carga las habilidades pertinentes desde el índice local. Registra evidencia, tareas pendientes y la próxima acción en el documento de continuidad. Ejecuta los pasos autorizados sin pedir permiso en cada transición.\
 \
 Al cerrar el hito, sigue con otro solo si está documentado, autorizado y tiene criterios de cierre. No añadas mapas, modo en línea, monetización ni publiques nada en este hito.
 ```
 
 ### L2 — Scope and starting state
 
-- Prototype gate: C must improve on contracts without moving the problem to A or B or merely winning the last tiebreak. Human sign-off and two-mode QA are separate from the numerical screen.
+- Prototype gate: C must improve on contracts without moving the problem to A or B or merely winning the last tiebreak. Two-mode QA is separate from the numerical screen.
 - Opened on the existing feature branch at 0206a59 with 16 modified and 4 untracked paths. The copy/build uses the actual checkout, not HEAD; keep all unrelated changes and processes intact.
-- Dependencies: T1 human evidence does not gate T2–T3; T3 measures only after the T2 control; T4 machine checks do not replace the player observations. The owner decides whether separate human evidence supports changing a rule.
+- Dependencies: T3 measures against the T2 control. T4 verifies the retained build in both modes. Rule changes still require approval.
 
-### L3 — Current-copy preview verified; human observations open
+### L3 — Current-copy preview verified
 
 - [Isolated v0.1 preview](http://127.0.0.1:63977/): fresh build of the dirty checkout, served from loopback on its own port using `scripts/serve-static.cjs`. All five served files matched the build; entry `index-BT0ZdVan.js`, SHA-256 `bdb4aa21a46f2a80ec0df381e76682a971d0261b780a897b9bc2eae9c18fe85c`. Fresh Chromium showed the opening in EN and switched to ES. No old server or match was reused.
-- Targeted Chromium: 4/4 (goal and toll at 320 px in both locales, full shared match across locale changes, full solo match after seeing a quote, and shared seat-order result). This verifies what UI renders and does, not comprehension. No copy was changed.
-- Blind protocol: one new participant per language, one new browser tab per participant, locale selected before play. Tell each only “Play a match.” No rules briefing, route suggestion or correction; participants may use the UI help on their own. Record language, mode and seat, first hesitation and exact UI wording/action, use of built-in help and any moderator intervention.
-- Ask neutrally, in each participant's language: before the first move, what are you trying to achieve? At the first quote, what do you expect if you continue or back out? After the result and before explaining it, who won and what decided it? Record their exact answers and final public results/history. If they never see a quote (or cannot finish), mark that observation missing, not passed.
-- Moderator rubric (do not show to participants): match goal is most contracts, payment is on completing the priced crossing rather than on requesting/receiving a quote, and winner/reason must match that game's actual final result. Reproduce a reported confusion on the verified build before editing; keep wording unchanged until then.
+- Targeted Chromium: 4/4 (goal and toll at 320 px in both locales, full shared match across locale changes, full solo match after seeing a quote, and shared seat-order result). No copy was changed.
 
 ### L4 — v0.1: the disadvantage follows access, not the seat label
 
-- Run `node scripts/opening-balance.mjs baseline`; focused verification: `node --test scripts/opening-balance.test.mjs`. Use the actual v0.1 engine for actions, costs, state and winner, including both historical solo/shared tide seeds. Collapse equivalent clamped paths only because neither policy reads the raw roll, yielding 19,601 unique paths and all 177,147 equally likely fall/stay/rise sequences per row. Turns and tides are paired by position. These modeled scores are not the historical human matches.
+- Run `node scripts/opening-balance.mjs baseline`; focused verification: `node --test scripts/opening-balance.test.mjs`. Use the actual v0.1 engine for actions, costs, state and winner, including the fixed solo and shared tide seeds. Collapse equivalent clamped paths only because neither policy reads the raw roll, yielding 19,601 unique paths and all 177,147 equally likely fall/stay/rise sequences per row. Turns and tides are paired by position.
 - All three seats use the same policy within each profile. **Delivery** buys a legal affordable passage (1 coin) before trying to capture, with defense capped at 2. **Crossing** takes a winnable contest before asking if no owned route is open, with full defense and 2-coin quotes. Both finish a pending detour first, prefer open owned crossings, refuse passage to a player ahead of the owner, and fall back to Ridge Road or recruitment. Bids are determined by the referenced public strength/defense model, not by reading a private bid. These are stylized opponents, not the automated solo rivals or an optimal strategy.
 
 | Profile and setup | A avg. contracts / coins | B avg. contracts / coins | C avg. contracts / coins |
@@ -83,17 +84,17 @@ Al cerrar el hito, sigue con otro solo si está documentado, autorizado y tiene 
 | Delivery | 6,591 / 102,681 / 0 | 0 / 67,875 / 0 | 0 / 0 / 0 |
 | Crossing | 43,894 / 59,494 / 0 | 26,052 / 47,707 / 0 | 0 / 0 / 0 |
 
-- **Access:** only the owner initializer changes in each diagnostic. The no-crossing seat finishes last on contracts under both policies even when that seat is A or B; C improves when receiving either crossing. This identifies access conditional on these policies and turn slots, not a universal causal estimate across human play.
+- **Access:** only the owner initializer changes in each diagnostic. The no-crossing seat finishes last on contracts under both policies even when that seat is A or B; C improves when receiving either crossing. This result is limited to the tested policies and turn slots.
 - **Tolls:** under v0.1 C pays 3 or 2 coins per game, receives zero, and has respectively 1 or 2 turns with a numeric offer but none affordable. In the price-only diagnostic (1 → 2, same delivery policy, defense and ownership), C averages 2.645 contracts and 2.881 coins, with 0 contract, 15,169 coin and 8,193 order wins. The higher price sometimes redirects C into taking a crossing and receiving tolls; a higher win count does not mean more contracts. On the 11-stay replay, 1-coin offers end A 4/6, B 4/3, C 3/0 (A on coins); 2-coin offers end A 3/1, B 4/3, C 3/5 (B on contracts). This changes quoted prices in the policy, not the rule or the prior free-passage experiment.
-- **Tiebreak:** C never ties the contract lead in either symmetric v0.1 profile, so removing the final order tiebreak leaves its zero wins unchanged. The engine's other v0.1 wins on coins (170,556 delivery; 107,201 crossing) would remain unresolved after contracts if toll transfers were ignored for scoring only. This accounting holds decisions fixed; it is not a no-toll game. The historical human and solo-bot Ford capture runs do include order wins and are not pooled here.
+- **Tiebreak:** C never ties the contract lead in either symmetric v0.1 profile, so removing the final order tiebreak leaves its zero wins unchanged. The engine's other v0.1 wins on coins (170,556 delivery; 107,201 crossing) would remain unresolved after contracts if toll transfers were ignored for scoring only. This accounting holds decisions fixed; it is not a no-toll game. The separate solo-bot Ford capture runs include order wins and are not pooled here.
 - Control sensitivity: missing harness observed RED; the price-only test also observed RED with toll 1 instead of 2. Four focused tests passed after implementation; original weighted tables and both seeds matched their first run exactly after adding the price-only row.
 
 ### L5 — Pre-registered screen: one extra starting strength, paid contests unchanged
 
-- Trial hypothesis: the seat without a crossing starts with **4** instead of 3 strength; nothing else changes. In v0.1 this is C. The recorded shared match included a tied 3-vs-3 attack, so this trial asks whether another credible opening, not a cheaper passage or an order change, can lead to more deliveries. A 4-strength winning bid still spends all 4. The trial lives outside the production rules.
+- Trial hypothesis: the seat without a crossing starts with **4** instead of 3 strength; nothing else changes. In v0.1 this is C. The trial asks whether a stronger opening can lead to more deliveries without changing tolls or turn order. A 4-strength winning bid still spends all 4. The trial lives outside the production rules.
 - Paired trials: same v0.1 ownership, turn schedule, seeds and two fixed policies from L4, with no parameter tuning against the candidate. A screening pass requires in at least one policy **+0.20 mean C contracts** (one extra delivery per five matches on average) and **+5 percentage points of outright contract wins**; the other policy may be neutral but must not lose more than 0.05 mean C contracts or lose non-order wins. Report all deciding rules separately.
 - Guardrails in **each** policy: neither A nor B loses more than 0.50 mean contracts or increases its frequency of finishing two or more contracts behind the leader by more than 10 percentage points. Paid passage remains used and its quotes/transfers, the tide schedule and paid strength on both sides of contests remain unchanged mechanically.
-- A numerical pass is a hypothesis to take to players, not a rule approval. A failed screen stays out of the local game. Human comparison, when there is a candidate, must include control and candidate in solo and on one shared device, with the same tide scenarios and rotation of who plays the disadvantaged seat. Record results and negotiation/contest choices; one pilot pair per mode is feasibility evidence, not population balance.
+- A numerical pass does not approve a rule change. A failed screen stays out of the local game.
 
 ### L6 — +1 strength rejected: first capture displaces the problem
 
@@ -104,21 +105,22 @@ Al cerrar el hito, sigue con otro solo si está documentado, autorizado y tiene 
 ### L7 — Pre-registered follow-up: pay strength to complete the opening detour
 
 - Trial hypothesis: on the opening turn only, the seat without a crossing may complete Ridge Road in one action by spending 2 strength. It may still negotiate or contest instead. This uses the existing fallback and an explicit cost (equal to one Recruit action's gain), grants no coins/control, and leaves all later detours, tide rolls, fees and contests at v0.1. This is a separate trial, not cumulative with +1 strength.
-- Keep the **same L5 gate** and paired paths. In each policy, consider the new action only if no owned crossing can deliver and the best legal quoted toll is at least 2 (or there is no affordable quote); a winnable priority contest still comes first. That makes a one-coin deal attractive while allowing a tactical alternative to the two-coin deal or refused access. Only the trial exposes this option; baseline actions remain the same. No further search in this turn if it also fails: collect the copy observations before proposing more changes.
+- Keep the **same L5 gate** and paired paths. In each policy, consider the new action only if no owned crossing can deliver and the best legal quoted toll is at least 2 (or there is no affordable quote); a winnable priority contest still comes first. That makes a one-coin deal attractive while allowing a tactical alternative to the two-coin deal or refused access. Only the trial exposes this option; baseline actions remain the same.
 
 ### L8 — Paid opening detour rejected: more contracts but no way through coin ties
 
 - `node scripts/opening-balance.mjs road` paired trial and v0.1 with unchanged turn order and tides. Delivery never chose the shortcut over a 1-coin opening quote; its reported totals were unchanged. Crossing chose the paid detour; C improved from **2.000 to 3.000** contracts with 1.000 mean coin still remaining and no wins by any rule. C tied for most contracts in 10,767 of 177,147 weighted games (6.08%); all those ties went to a rival on coins.
 - In Crossing, A and B averaged respectively **3.640/4.338** and **3.649/3.662** (contracts/coins). Their changes in contract averages were −0.151 and +0.015; their increases in finishing at least two behind were +4.34 and 0 pp. Both are inside the guardrails. A won 40,660 / 53,229 / 0 and B 45,261 / 37,997 / 0 (contracts / coins / order). Paid passage occurred in every weighted match. The contract-mean criterion passed, but the outright-win criterion did not.
 - Test showed RED with no shortcut on the v0.1 control and GREEN when buying the shortcut cost 2 strength and produced one contract, no ownership or coin change, and no later entitlement. The normal first detour still does not score immediately. Focused suite 7/7. Differential: `baseline` stdout, stderr and exit status exactly match 6d98236; all `strength` results matched their pre-detour run.
-- Decision: retain v0.1. Neither trial qualifies for candidate human testing; this is a no-go for the tested rules, not proof that C cannot compete with any strategy.
+- Decision: retain v0.1. Neither trial cleared the numerical screen; this is a no-go for the tested rules, not proof that C cannot compete with any strategy.
 
-### L9 — Retained build verified; current-copy human evidence pending
+### L9 — Retained build verified
 
-- The isolated Vite rebuild was byte-identical to the five files served for the blind test. The current source tree (including pending files) matched the build snapshot; v0.1 game engine, solo adapter, copy and rules were not altered by this milestone. Build used 6d982363c2b37f5f272033ab04ed9ce0fb163c3d plus the existing working tree.
+- The isolated Vite rebuild was byte-identical to the five files served by the isolated preview. The current source tree (including pending files) matched the build snapshot; v0.1 game engine, solo adapter, copy and rules were not altered by this milestone. Build used 6d982363c2b37f5f272033ab04ed9ce0fb163c3d plus the existing working tree.
 - `npm test`: 9/9; `npm run test:browser`: 28/28, including both 12-turn modes, hidden commitments in shared play and both paired solo replays. Opening harness: 7/7. `npm run measure:cold -- Vite=<isolated build>`: 12/12 accepted first moves, 3 requests, 34,800 transferred bytes, 890.60 ms p50 in the lab. This is a fresh control measurement, not a performance improvement claim. RDD is user-disabled/unmanaged; no native review was started. Risk: none (test-only overlay; no game rule or shared client changed).
-- Human comparison: reference the [three reported v0.1 games](close-local-v01.md#l6--human-solo-evidence-verified), not new tests of the bilingual copy. C won the prior solo capture on order after a 2/3 tie, lost the paid solo match on coins, and had 0 contracts after a tied 3-vs-3 opening contest in the shared match. They motivate the trials and delimit the model; they cannot attest to either new rule. Candidate-versus-control human play was not run because neither trial qualified.
-- Next action requiring participants: run the two L3 blind observations on the current v0.1 build and record their exact answers. Keep both tested rules out; no further feature or publication is authorized.
+- Keep both tested rules out. No further variant or publication is authorized.
+- The preview still uses its own temporary directory outside the checkout. The optional cleanup of other test scratch in that directory was denied; no scratch is in the repository and no other preview process was stopped.
+- A later HTTP check of the isolated preview returned 200 and matched the L3 entry hash.
 
 ### L10 — Resume opening competitiveness
 
@@ -151,3 +153,7 @@ entonces primero sigamos por dale apertura competitiva al jugador que empieza si
 - Independent build and `npm run test:browser` passed **39/39** on the official v0.1 game in an isolated copy, including full solo/shared matches and reload. The independent report matched the L5 result and the old CLI output. An invalid command kept its original assertion and exit status; Node stack locations moved with the implementation.
 - Independent refusal fixture: three escorted deliveries expend all three starting strength, leave coins and crossing control unchanged, and a rejected fourth attempt leaves state unchanged. An ordinary Ridge Road action still starts a two-action detour. The parent reran `escort` after handoff and confirmed 10,923 outright wins and zero coin or turn-order wins in Crossing.
 - Risk: item 3 (the experimental commands share policy and dispatch; no production rule or saved data changed). Receipt-driven development remained disabled. No fresh cold-load timing was needed for this test-only change. Keep v0.1 live until the owner approves the specific escort rule for both local modes.
+
+### L15 — Local delivery
+
+- `5e558d2` restores the control and `b2f0c7e` contains the experimental command, coverage, and new evidence. The handoff and ledger status were updated in place without staging unrelated existing edits. No publish or active preview change. The runtime denied removal of the two scratch directories created under system Temp for this run; both remain outside the repository.

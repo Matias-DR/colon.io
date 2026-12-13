@@ -28,7 +28,7 @@
 | Testing / debugging | Rule/property tests and fixed seeds, integration tests with real isolated DB, multi-client browser scenarios, restart/rejoin race, request/version readback. | Unit/game trace tests and procedural invariants; input/replay CI and real-device captures; Tweakpane optionally debug-only. Verify screenshot seeds not just FPS averages. |
 | Deployment | Static CDN plus one always-on WebSocket app and managed Postgres, same-origin if practical, staging with explicit versions. Persist before ACK; test drain, rolling deploy and restore. | Versioned static builds/CDN, fingerprints for assets, manual Safari/Android gate; no service worker until cache/update semantics need it. An itch.io embed needs its own smoke test. |
 | Observability | Structured events keyed by room/command with secrets redacted; aggregate join failures, match completion, command-ack time, reconnect rates, DB latency. Opt-in feedback. | Content-versioned load, crash and optional coarse performance telemetry; no requirement to phone home. Save errors, frame-time histogram and fusion accessibility checks in debug build. |
-| Monetization | Validate recurring group play before one-time host packs; cosmetics later, no paid advantage and no ads/ranked paywalls in pilot. | Free web demo; test willingness to pay for a polished download/standalone edition. No pay-to-win, gacha, accounts or live operations in MVP. |
+| Monetization | One-time host packs or cosmetics are possible later; no paid advantage, ads or ranked paywalls in MVP. | Free web demo with a possible standalone edition later. No pay-to-win, gacha, accounts or live operations in MVP. |
 
 ## Decisions supported by implementation evidence
 

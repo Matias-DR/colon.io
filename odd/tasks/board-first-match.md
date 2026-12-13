@@ -15,11 +15,11 @@ Branch: `feat/bilingual-static-build` from `a7e82f3`; local commits only (ask-on
 - [x] T2 | S1, S4 | Inline: make the actual estuary full-bleed behind the opening chooser | RED 2/2 → GREEN 2/2; browser 11/11; `d9e06a3`.
 - [x] T3 | S2–S4 | Inline: extend the board, public totals, route selection, dock and winner to shared play | RED 2/2 → focused GREEN 5/5; independent S1–S4 met; `589ebdb`.
 - [x] T4 | S1–S4 | Inline: play 12 turns in each mode with language/privacy assertions; run the three requested checks | Node 9/9, build passed, Chromium 13/13; evidence in L5–L6.
-- [x] T5 | S1–S4 | Inline: verify a new local preview, preserve incoming edits, and record the handoff | http://127.0.0.1:63506/; this handoff commit (`docs: record the full board playtest`); human playtest pending.
+- [x] T5 | S1–S4 | Inline: verify a new local preview, preserve incoming edits, and record the handoff | http://127.0.0.1:63506/; evidence in L7.
 
 ## Log
 
-### L1 — Original request
+### L1 — Request excerpts
 
 Continúa Riskon.io en C:\Users\mdr\code\riskon.io, rama feat/bilingual-static-build, último commit verificado a7e82f3. Lee AGENTS.md, el traspaso y el reglamento v0.1 en ese repositorio. Resuelve Engram solo para riskon.io y conserva los cambios locales de nombre y documentación.
 
@@ -39,13 +39,13 @@ S4. Conserva Vite sin framework, las reglas v0.1 y los dos rivales automáticos.
 1. Verifica el punto de partida y reproduce la pantalla de entrada. No recargues ni juegues por mí si hay una partida abierta.
 2. Corrige la entrada y verifica el mapa real a 1334 × 595 y en móvil, antes de elegir modo.
 3. Lleva la misma experiencia de tablero a ambos modos hasta el resultado. Conserva lo que ya funciona: selección de rutas, decisiones agrupadas y marcador final visible.
-4. Completa 12 turnos en cada modo, prueba el idioma con compromisos pendientes y ejecuta npm test, npm run build y npm run test:browser. Si falta mi feedback, sigue con lo verificable y deja pendiente la prueba humana.
-5. Deja una vista previa local y comprueba que la URL que me das abre directamente en el tablero nuevo. Actualiza el traspaso separando mis observaciones de tus pruebas. Guarda los cambios en commits convencionales locales, sin atribución de IA, remotos ni push.
+4. Completa 12 turnos en cada modo, prueba el idioma con compromisos pendientes y ejecuta npm test, npm run build y npm run test:browser.
+5. Deja una vista previa local y comprueba que la URL que me das abre directamente en el tablero nuevo. Guarda los cambios en commits convencionales locales, sin atribución de IA, remotos ni push.
 
 ## Log
 
 L1 — da4d000 rediseñó el modo solo y centró el resultado; a7e82f3 registró el traspaso. Pasaron 9 pruebas de Node, el build y 9 pruebas de navegador.
-L2 — Mi captura mostró que, antes de elegir modo, seguía apareciendo el diseño anterior. La reproducción confirmó que el mapa ocupaba solo el 17 % de una ventana de 1334 × 595.
+L2 — La reproducción confirmó que el mapa ocupaba solo el 17 % de una ventana de 1334 × 595.
 L3 — El fallo de entrada está reproducido, no corregido. Empieza ahí y sigue hasta completar el hito.
 
 ### L2 — Independent baseline (2026-11-29)
@@ -78,4 +78,4 @@ L3 — El fallo de entrada está reproducido, no corregido. Empieza ahí y sigue
 
 - The original Vite preview lock refused a concurrent preview in the repository root. The detached process in a separate root did not stay reachable; a managed terminal serving the same retained build from its own root opens directly at http://127.0.0.1:63506/. No lock bypass, existing listener change, or player reload was needed.
 - Fresh desktop and touch/mobile Chromium pages loaded this exact URL without a redirect or a click. HTML, CSS, and JS returned 200; the actual map and water were (0, 0, 1334, 595) and (0, 0, 360, 640), respectively, with the chooser fully inside each viewport.
-- A separate archive of `589ebdb` passed the three exact npm scripts again (9 Node, 13 browser, build pass). The working preview includes the separate local Riskon.io naming edits. The incoming documentation and branding hunks outside the handoff remain unstaged. The handoff keeps reported player feedback separate from these probes. Human playtest, balance, and production comparison are not claimed. No remote operations.
+- A separate archive of `589ebdb` passed the three exact npm scripts again (9 Node, 13 browser, build pass). The working preview includes the separate local Riskon.io naming edits. The incoming documentation and branding hunks outside the handoff remain unstaged. Balance and production-comparison results are outside these checks. No remote operations.

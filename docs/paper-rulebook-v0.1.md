@@ -1,8 +1,8 @@
-# Colon.io — Paper rulebook v0.1
+# Riskon.io — Paper rulebook v0.1
 
-**Three players. The player with the most completed contracts wins.** Use the crossings to deliver to the Market, but plan for the tide to close a route or for a rival to deny access.
+**Three players. The player with the most deliveries wins.** Use the crossings to deliver to the Market, but plan for the tide to close a route or for a rival to deny access.
 
-> **Playtest hypotheses:** The operational rules and all numbers below are provisional, including the starting values carried over from the [design brief](game-design.md). The worked match demonstrates the rules on paper; it is not a playtest or evidence of balance.
+> **Provisional rules:** The operational rules and numbers below include starting values from the [design brief](game-design.md). The worked match illustrates the rules; it does not establish balance.
 
 ## 1. Map and setup
 
@@ -24,7 +24,7 @@ Each base has free access to the shared Junction. From there, each route leads i
 | Ridge Road | Open | Open | Open | None |
 
 1. Draw folded slips labeled A, B, and C to assign seats at random. Turn order is **C → A → B** in every round.
-2. Each player starts at their base with **3 strength, 3 coins, 0 completed contracts, and no Ridge Road delivery in progress**. Track these four values publicly. Strength and coins are counts on paper; use hidden scraps only to commit strength in a contest.
+2. Each player starts at their base with **3 strength, 3 coins, 0 deliveries, and no Ridge Road delivery in progress**. Track these four values publicly. Strength and coins are counts on paper; use hidden scraps only to commit strength in a contest.
 3. Mark the starting controllers on the map. Set the tide to **Middle** and start round 1. Play **4 rounds**, with one turn per player per round.
 
 ## 2. Turn and tide
@@ -41,20 +41,20 @@ The steps are **Low → Middle → High**. Falling at Low or rising at High leav
 
 **Then, take exactly one main action:** Deliver, Contest, or Recruit. Asking for passage costs no action. Resolve the chosen action before the next player rolls. After B acts, advance the round unless it was round 4.
 
-## 3. Deliver a contract
+## 3. Deliver cargo
 
-Each player starts with one contract: take a load from their base to the Market. Delivering it earns **1 completed contract** and makes a new contract available for a later turn. There is no movement to track between actions; a Ridge Road mark tracks the load, not the player.
+Each player starts with one load at their base. Bringing it to the Market counts as **1 delivery** and makes another load available for a later turn. There is no movement to track between actions; a Ridge Road mark tracks the load, not the player.
 
 | Route | What one Deliver action does |
 | --- | --- |
-| Open crossing you control | Complete the contract immediately, free of charge. |
-| Open crossing a rival controls | Complete the contract immediately if granted free passage or if you pay the quoted toll. |
+| Open crossing you control | Complete the delivery immediately, free of charge. |
+| Open crossing a rival controls | Complete the delivery immediately if granted free passage or if you pay the quoted toll. |
 | Ridge Road, no load in progress | Mark a load in progress. Do not score yet. |
-| Ridge Road, load in progress | Clear your mark and complete the contract, regardless of tide or control. |
+| Ridge Road, load in progress | Clear your mark and complete the delivery, regardless of tide or control. |
 
 If you have a Ridge Road load in progress, your next **Deliver** action must finish it. You may Contest or Recruit instead and leave the mark in place. You cannot finish a load on the turn you start it, and an unfinished load earns nothing when the match ends.
 
-**Passage and tolls.** Before choosing your action, you may ask the controller of each open rival crossing once. You may propose a price; the controller gives one final answer for that crossing this turn: free, **1 coin**, **2 coins**, or refuse. A refusal, a closed crossing, or a price you cannot afford makes that crossing unavailable for delivery this turn. You can still choose any other legal route or action. If you choose to deliver through a priced crossing, pay the controller immediately and score the contract; otherwise, no payment is made. No other coin transfers or income are allowed.
+**Passage and tolls.** Before choosing your action, you may ask the controller of each open rival crossing once. You may propose a price; the controller gives one final answer for that crossing this turn: free, **1 coin**, **2 coins**, or refuse. A refusal, a closed crossing, or a price you cannot afford makes that crossing unavailable for delivery this turn. You can still choose any other legal route or action. If you choose to deliver through a priced crossing, pay the controller immediately and count the delivery; otherwise, no payment is made. No other coin transfers or income are allowed.
 
 ## 4. Contest a crossing
 
@@ -64,7 +64,7 @@ You may contest **one open crossing controlled by a rival** if you have at least
 2. Reveal together. Both immediately subtract the strength they committed, regardless of the outcome.
 3. If the attacker committed more, mark the attacker as the new controller. Otherwise, including on a tie, the defender keeps control.
 
-This uses only the attacker's action. Defending does not use the defender's next turn. Control changes immediately, but capturing never scores a contract, grants coins or strength, or lets the attacker deliver on the same turn.
+This uses only the attacker's action. Defending does not use the defender's next turn. Control changes immediately, but capturing does not count as a delivery, grant coins or strength, or let the attacker deliver on the same turn.
 
 ## 5. Recruit
 
@@ -72,7 +72,7 @@ Add **2 strength** to your total at your base. There is no coin cost or strength
 
 ## 6. End the match and name the winner
 
-Stop immediately after B's turn in round 4, even if no one has scored. Of the players with the most completed contracts, the one with the most coins wins. If still tied, the tied player earliest in **C → A → B** wins. Ownership, remaining strength, and unfinished loads do not count.
+Stop immediately after B's turn in round 4, even if no one has scored. Of the players with the most deliveries, the one with the most coins wins. If still tied, the tied player earliest in **C → A → B** wins. Ownership, remaining strength, and unfinished loads do not count.
 
 ## 7. Worked match
 
@@ -83,10 +83,10 @@ Start at Middle with A controlling Stone Ford and B controlling Harbor Ferry. Be
 3. **Round 3.** C (`5 → Middle`) and A (`3 → Middle`) each deliver through their own crossing. B (`5 → High`) cannot use the Ford, and C refuses Ferry passage. B contests the Ferry, spending 1 against C's 0, retakes control, and does not score this turn.
 4. **Round 4.** C (`2 → Middle`) has 0 strength and both controllers refuse passage. There is no time to finish a new detour, so C recruits to **2 strength**. A (`3 → Middle`) and B (`5 → High`) repeat the deliveries through their own crossings. Stop after B's turn.
 
-| Player | Completed contracts | Coins |
+| Player | Deliveries | Coins |
 | --- | ---: | ---: |
 | A | 3 | 4 |
 | B | 2 | 3 |
 | C | 2 | 2 |
 
-**A wins with 3 completed contracts.** The tide removed C's planned route; B's refusal made the other crossing unavailable for delivery. C fought for access rather than starting the slower delivery, but could not defend the crossing after spending all their strength.
+**A wins with 3 deliveries.** The tide removed C's planned route; B's refusal made the other crossing unavailable for delivery. C fought for access rather than starting the slower delivery, but could not defend the crossing after spending all their strength.

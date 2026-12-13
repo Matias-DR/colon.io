@@ -1,16 +1,26 @@
 # Current handoff
 
+## Coast interface · 2026-12-12
+
+Prepared for `main` on 2026-12-13: `46065c3` and `10b24c6` include the earlier local game work described below; `1cf61a6` includes the interface changes. The RISKON header now groups **Private multiplayer** and **New island** on room-enabled hosts. Removed the extra shell copy, table tag and footer. Increased the shared type scale to 112.5%, adjusted compact boards, and replaced transient wait text with in-place indicators. See [chart controls](amber-coast.md), [room feedback](private-online-rooms.md), `prototype/coast-pan.mjs`, `coast-panels.mjs`, `coast-online.mjs` and `theme.css`.
+
+Verified web and standalone builds, 92 Node, 56 browser, 3 local room and 1 simulated production checks. Independent local Chromium probes confirmed drag vs. click, room controls, stable delayed start and 320 px fit. No remote deployment. **Next:** preview with `node server/serve.mjs` for multiplayer; the standalone edition is local only.
+
 ## Dark UI migration · 2026-12-12
 
 On `codex/shadcn-dark-ui`, [Harbor at night](dark-ui.md) documents the selected global skills, Lyra preset `b1GM7HHdg` and shared shadcn/Tailwind components. Edit `prototype/palette.css` for the only palette. The board renderers still own their geometry and gameplay. Web and offline builds include Space Grotesk locally.
 
-Working tree: 92 Node, 54 browser, 2 local-room and 1 production-fixture checks passed; normal, offline and production builds passed. No live deployment. **Before publishing**, reconcile the earlier uncommitted game work with its local UI integration (see [task log](../odd/tasks/shadcn-dark-ui.md)). A clean checkout lacks Three Ports: 27/28 browser checks passed there; the same Atlas test timed out on pristine `6447b8e`.
+Published the six migration commits to [GitHub main](https://github.com/Matias-DR/colon.io/commit/065587724f0abaabddadeed4a357d2afd1f7fdf0) by fast-forward on 2026-12-12. Verified the production-mode build and private-room fixture against the published source. Vercel deployment of this revision was not checked.
+
+The earlier uncommitted game changes and their overlapping UI integration remain local (see [task log](../odd/tasks/shadcn-dark-ui.md)). Clean checkout: 90 Node and 27/28 browser checks passed. The Atlas case expects the Three Ports entry that is absent from both the clean checkout and pristine `6447b8e`. Full working tree before publication: 92 Node, 54 browser, 2 local-room and 1 production-fixture checks passed.
 
 ## Start here: deployable private rooms on Vercel
 
 Use `main` as the production branch of `Matias-DR/colon.io`, with the repository root as one Vercel Hobby project. Vite serves the game and one same-origin Function runs the invitation-only rooms, with encrypted, expiring state in free Upstash Redis. The [step-by-step deployment guide in Spanish](vercel-private-rooms.md) covers connecting the free database, Production-only variables, quotas and a two-browser smoke test. No credentials, cloud resources or deployment were created.
 
-**Branch transition:** The GitHub branch [`prod`](https://github.com/Matias-DR/colon.io/tree/prod) was verified at `c9fac6d` and is retained. Local `main` was fast-forwarded to that release. Publishing `main` and selecting it as the GitHub default are separate from selecting it in Vercel; see the guide for the Vercel setting.
+**GitHub:** [`main`](https://github.com/Matias-DR/colon.io/tree/main) is the verified default at `c28c284`. The obsolete `prod` branch was removed after confirming its tip `c9fac6d` is contained in `main`. Vercel settings were not changed; use the guide to select `main` for Production and validate the hosted game.
+
+**Hosted room incident:** The user reported an anonymous `503` before Redis. GitHub `main` advanced to `6447b8e` with static, sanitized Function warnings; the public HTTP contract is unchanged. The clean Node suite passed 90/90, and independent verification passed public-response parity plus a local production build and browser smoke. **Next:** When `6447b8e` is Ready in Vercel, reproduce and read only the `[private-room]` log code under **Production**. The live deployment and the cause of the hosted error have not been verified.
 
 **Local proof:** 88/88 Node tests, normal/Production/Preview builds, 2/2 local-room browser tests, and 1/1 production-build browser test. That last test used two profiles, alternating real handlers and a local model of Redis. The broader browser suite passed 24/25; the missing Three Ports button also fails on the clean baseline. A fresh offline install lacked the Vite tarball, so the clean build used installed dependencies matching the lockfile. **Next:** connect the Free integration and confirm a real invite, turn and reconnect on the production domain; neither hosted behavior nor Redis Lua was exercised here. [Verification record](../odd/tasks/vercel-private-rooms.md).
 
@@ -30,22 +40,125 @@ The [rules and controls](amber-coast.md) explain settlement, trade, development 
 
 ### Earlier route prototypes
 
-**Try the animated turns in the [new local preview](http://127.0.0.1:60168/).** Choose **Play solo**, then **Recruit +2** once the dock offers it. Watch the reinforcement, tide rolls, and rivals on the map. **Skip animation** goes straight to the next decision; reduced motion shows the settled state without movement. The [previous preview](http://127.0.0.1:63506/) and open player matches were left untouched.
+## The Tidal Atlas: 69 playable routes
 
-## Player feedback
+Open the [isolated Atlas preview](http://127.0.0.1:57262/?board=atlas&lang=es), or choose **The Tidal Atlas · 3 players** from the setup screen. The [Atlas rules](tidal-atlas.md) cover 42 sites across six districts, two-leg caravans, tidal shortcuts and dry alternatives, three markets, and a separate local save. The older preview was left running.
 
-On the previous build, the player could deliver but found the interface more like an office board than a game. Having decisions in one place helped when changing plans. The result was not clear. No exact round, tide, or score was reported.
+**Verified:** 11 Atlas Node and 4 Atlas Chromium checks (including a full 36-turn match and reload), plus 320 px zoom/keyboard travel in Firefox and WebKit. Legacy Node passed 22/22. Legacy Chromium passed 42/42 on the isolated repeat after an initial 39/42 run. A matched comparison saw no differences in old game state or save bytes. The [milestone](../odd/tasks/tidal-atlas.md) records commits and evidence.
 
-A later screenshot showed the opening mode chooser beside a small, boxed map. The [board-first milestone](../odd/tasks/board-first-match.md) recorded the fix.
+**Next:** Play with three people rotating seats. Measure whether open crossings earn useful tolls, whether any ferry dominates, and whether twelve rounds feel right. The dry-vs-shortcut replay was a pacing signal, not competitive balance evidence. Online play was not added.
 
-The player then reported that completed actions were not visible graphically between turns. They have not yet tested the animation build.
+## Three Ports: playable shared board
 
-## Verified independently
+Open the [local Three Ports preview](http://127.0.0.1:51533/) and choose **Three Ports · 3 players**. The [new board](three-ports.md) has three delivery points, each with a contested crossing and a dry two-action trail. Choose a port or click a path on the map. The token follows that path, trail cargo stays marked, and arrivals increment the selected port's total. The classic board and its saves are unchanged.
 
-- `0c4eecc`: cargo moves along the actual route, a detour pauses halfway, reinforcement appears at the base, a resolved contest animates at the crossing, and tide rolls mark route changes. The solo replay shows both rivals in order. The [v0.1 rules](paper-rulebook-v0.1.md) and rival policy are unchanged.
-- Independent Chromium confirmed the missing baseline motion, real cargo movement, chronological solo play, no motion or bids before reveal, and no stale completion after Skip. Switching EN/ES did not restart the animation. A completed 12-turn shared match showed the winner only after the last event.
-- `npm test` **9/9**, `npm run build` **passed**, and `npm run test:browser` **17/17**. Verified the exact preview at 1334×595 in shared mode and 360×640 in Spanish solo. See the [playback log](../odd/tasks/turn-playback.md) for evidence.
+**Verified:** Node **22/22**, independent Chromium **42/42**, and an independent save probe: v1 bytes matched; a v2 paid delivery restored without losing the destination or paying twice. The live preview was tested in Spanish with a delivery to Grain Market and cargo still traveling toward Lock Wharf.
 
-## Next playtest
+**Next:** Test with three people rotating seats and opening tides. The board is complete for local play; competitive balance and online play are not verified. Rules and toll coverage are committed; the UI stays in the working tree because integrating it depends on previously uncommitted changes.
 
-Play a round in each mode and check whether the route, actor, and outcome are legible at normal speed. Note the first event that is unclear or feels slow. Balance and production comparison were not rerun.
+## Classic estuary artwork
+
+The [versioned chart](../prototype/estuary-terrain.mjs) adds a seeded hex landscape with tidal flats, a ferry channel, and a dry ridge. Tide changes the terrain palette and crossing availability; the active base and revealed crossing controllers are marked on the board. The route topology, rules, and saved matches are unchanged.
+
+**Try it:** Rebuild on a separate loopback port using the [preview instructions](../README.md#play). Choose **3 players on one device**, select a crossing, and roll into high tide to see the Ford close without changing hands.
+
+**Verified:** Node **18/18**, production build, and Chromium **40/40**. Chromium, Firefox, and WebKit drew identical terrain and passed the 320 px high-tide check. In 12 paired cold starts against the pre-map build, transfer grew from 38,861 to 40,560 bytes, and time to the first accepted move went from 963 to 1,030 ms p50. No dependency, preview, or publication changed.
+
+**Next:** Play with three people rotating through A/B/C before making competitive balance claims. The opening disadvantage for C remains a rules question; the chart does not add online play.
+
+## Local match recovery
+
+The local v0.1 game now saves confirmed state automatically in both modes. Reload the same preview URL in the same browser, then choose **Continue / Continuar**. A match keeps its seat order, public totals, tide and history through the final result. A contest interrupted before reveal goes back to the last public state; its private choices are not saved. Starting another match asks before replacing a valid save.
+
+**Try it:** Use the [local preview instructions](../README.md#play) on a separate loopback port to leave an existing save alone. Resolve a move and a tide roll, reload, Continue, compare the current turn and history, and play to the 12-turn result. For an isolated automated run, use `npm test`, build with `npm run build -- --outDir <directory>`, and set `COLON_WEB_ROOT` to that directory for `npm run test:browser`.
+
+**Verified:** Node **16/16**, isolated production build, and independently run Chromium **39/39**. Both reloaded matches finished all 12 turns with no duplicate events. The six focused checks also passed after adding the independent probes for unchanged save bytes and an oversized invalid record. See the [milestone log](../odd/tasks/local-match-recovery.md) for commands and evidence. The engine/codec is committed as `d05519d`; the UI and browser checks remain in the working tree with the previous local history and playback changes. Nothing was published.
+
+**Next decision:** Whether to adopt the tested Ridge Road escort in both local modes. The experiment does not change a regular match or a save.
+
+## Opening competitiveness: one trial qualifies; v0.1 unchanged
+
+The [Ridge Road escort](../odd/tasks/opening-competitiveness.md#l13--escort-passes-the-paired-screen-not-an-approval) allows the player who started without a crossing to deliver fresh cargo in one action for 1 strength while they control neither crossing. It does not grant coins or control. Starting strength covers at most three escorts without recruiting, so a fourth delivery still needs another route.
+
+Run `node scripts/opening-balance.mjs escort`. Across 19,601 paired tide paths per policy, the crossing-first profile raised C from 2 to 4 mean deliveries and from 0% to **6.17% outright wins** (10,923/177,147). Delivery-first raised C from 3 to 4 deliveries but still produced no wins. A/B kept their mean deliveries; paid passage was still used in every modeled match. The previous strength, toll waiver, and one-turn detour trials remain out. The candidate is isolated in the replay harness, not the local game.
+
+**Verified:** Opening harness **12/12**, unchanged prior CLI results, Node **16/16**, isolated Vite build and independent Chromium **39/39** across both modes. The independent refusal probe confirmed that three escorts use up starting strength and a fourth is rejected without changing state. No current preview or save was touched.
+
+## Tide die
+
+After the first turn, the current human player can throw the tide die or wait eight seconds for it to roll automatically. This works in solo and shared-device modes. The [one-shot timer](../prototype/tide-roll-window.mjs) doesn't run during earlier playback, and the deadline never applies to choosing a move. Solo rivals still roll automatically.
+
+The [six-faced die](../prototype/turn-playback.mjs) travels across the board, tumbles, and bounces rather than spinning in place. The numeral appears when it lands; the tide and gates follow. The standard build shows a stationary final face with reduced motion. Playback and Skip preserve the same engine roll in the localized history. No dependency, draw rule, or scoring rule changed.
+
+The original throw passed an independent check of both [specs](../odd/tasks/tide-die-throw.md). Commit `8bebaf2` holds the timer and backward-compatible solo seam; the verified UI integration remains in the working tree to keep prior local UI changes out of the commit.
+
+The demo preview uses the explicit [tide-die demo build](../README.md#verify), so the throw still plays when the Codex browser requests reduced motion. The two prior live previews (51295 and 60364) were stopped at the user's request. The new regression failed on the previous rendering (all four animation tracks missing), then verified travel, tumble, rebounds, and the landed face and numeral. Both builds, Node 12/12, and Chromium 33/33 passed.
+
+## Current bilingual copy
+
+The [English and Spanish copy](../prototype/i18n.mjs) uses **Deliveries / Entregas** and **+1 Delivery / +1 Entrega** on the scoreboard and reward. The goal, help, event history, and results use the same terms. A Ridge Road trip counts only when cargo reaches the Market. The [paper rulebook](paper-rulebook-v0.1.md) uses the same language; the rename did not change scoring or rival behavior.
+
+The isolated build passed all 122 English/Spanish message checks, engine 9/9, and [Chromium 28/28](../scripts/browser-check.cjs). The four focused checks failed on the old text and passed on the new copy. Fresh Chromium verified the tally and reward in both languages at 320 px. The [pre-rename preview](http://127.0.0.1:63977/) and any open matches there were left intact.
+
+For a current preview, rebuild the working tree using the [README](../README.md#play) and serve it from a separate port.
+
+## Previous v0.1 preview
+
+The [previously verified local v0.1 preview](http://127.0.0.1:51401/) predates this copy pass.
+
+## Solo balance: C trails
+
+The current [engine](../prototype/game.mjs) and [rivals](../prototype/solo.mjs) were run headlessly from `0206a59`, with no game changes. For each seat driven by the comparison policy, 19,601 distinct tide paths cover all 177,147 equally likely sequences of 11 fall/stay/rise rolls. Equivalent paths at the tide limits count with their full probability.
+
+| Evaluated seat | Wins | Avg. contracts | Avg. coins | Wins by contracts / coins / order |
+|---|---:|---:|---:|---:|
+| A | 59.1% | 3.12 | 2.16 | 70,914 / 0 / 33,799 |
+| B | 69.6% | 3.37 | 1.84 | 123,270 / 0 / 0 |
+| C | 0% | 2.99 | 0.46 | 0 / 0 / 0 |
+
+C starts without a crossing, pays for immediate delivery, and receives no tolls because rivals never ask. C tied for most contracts and lost on coins in 84.4% of the delivery-first scenarios. Capturing the Ford instead of paying on turn one lifted C to 22.8%; prioritizing the Ferry instead yielded 22.2%. With the Ford, 30,717 of 40,443 wins came down to turn order. This covers all tides under the tested policies, not all possible strategies.
+
+**Replay.** Inject the same rolls with `createGame({ rollDie })` for each `createSoloMatch(game, seat)` and let `solo.advance()` run the rivals. Finish any pending Ridge Road load, otherwise use an open owned crossing, then try an affordable rival passage (Ford before Ferry), then start Ridge Road or recruit if it is the last round. Defend with up to 2 strength. For `1,3,5,5,3,1,3,1,5,3,5`, the delivery-first run for C ends A **3/5**, B **2/3**, C **3/1** (contracts/coins): A wins on coins. Under the same rolls, a turn-one Ford capture with 3 strength instead gives all seats **2/3**: C wins on order.
+
+`npm test` passed 9/9. Browser and performance checks were not repeated for this headless diagnosis.
+
+Both scripted solo openings also passed the 12-turn [Chromium replay](../scripts/browser-check.cjs).
+
+## First-passage experiment: keep v0.1
+
+The experiment waived the first accepted toll only on completed delivery for the seat starting without a crossing. Refusal and unused quotes did not spend it. The same 19,601 paths per seat and policy reproduced the baseline exactly; results for A and B were unchanged.
+
+| C opening strategy | v0.1 win rate | Waiver win rate | Additional wins decided by |
+|---|---:|---:|---|
+| Deliver first | 0% | 1.95% | 3,454 contracts |
+| Capture the Ford on turn one | 22.83% | 39.14% | 28,887 turn-order tiebreaks |
+
+Delivery-first C still tied for most contracts and lost on coins in 93.5% of weighted cases. The extra wins after capture were entirely due to the last tiebreak, not more contracts. Do not adopt the waiver on this evidence. The engine, rivals, UI, and official rules are unchanged. For a winning delivery-first replay with the waiver, use `1,1,1,1,1,1,1,5,3,5,1`: C goes from **3/0** to **4/0** (contracts/coins), while A stays **3/6** and B **3/3**.
+
+## What changed
+
+- The [board-first milestone](../odd/tasks/board-first-match.md) places the mode chooser over the full map. Playback uses stable seat colors and labels such as **+2 fuerza**. History sits to the right of the action dock on wide layouts.
+- The bilingual log uses chronological public receipts in both modes: passage replies, deliveries, detours, recruits, tides, and revealed contests. It does not expose future solo actions or pending bids. **Skip animation** shows the resolved entries without duplicating them.
+- [Board playback](../prototype/turn-playback.mjs) still takes about 1.1 seconds to reach the Market, then keeps the contract label fully visible for about 1.2 seconds. Other notices also linger. Reduced motion keeps route travel and uses stationary fades for decorative cues. The [v0.1 rules](paper-rulebook-v0.1.md) and rival policy are unchanged.
+- Animation badges use larger, bolder type and larger seat and cargo icons. **?** opens the same bilingual rules text in a modal; **Close** and **Esc** both dismiss it.
+
+## Verification
+
+- Chromium verified the modal and the Spanish delivery badge at 320×640 and 1334×595. The mobile help control stays above the player cards, the reward fits within the chart, and keyboard dismissal returns focus to **?**.
+- Fresh isolated production build: `npm test` **9/9**, `npm run build` **passed**, and `npm run test:browser` **27/27**. The suite covers both paired solo replays, complete matches, the opening board at desktop and mobile sizes, history order, privacy, language changes, and match reset.
+- The cold-load probe had timed out on the current start screen. The [updated benchmark](build-comparison.md#current-prototype--5-december-2026) now works on both layouts, with independent verification of the accepted recruit and legacy output. The current board transfers **34,415 bytes** and reaches its first accepted move at **888 ms p50** under the lab profile. No preview or live game was replaced.
+
+## Local v0.1 close
+
+The [local v0.1 verification](../odd/tasks/close-local-v01.md) recorded identical builds, Node 9/9, Chromium 27/27, cold-load probe 12/12, and passing diff checks. General balance is still unproven; publication and online play remain out of scope.
+
+- [x] Test one toll-free authorized passage. Keep v0.1; the experiment does not support adopting the waiver.
+- [x] Re-verify the current static build and browser acceptance and refresh the production comparison.
+- [x] Add both paired solo browser replays and verify the isolated previews.
+- [x] Verify the final local build and record the closure evidence.
+
+## Local tooling
+
+Installed the 46 [Game Studio skills](https://github.com/bindaksu/gamedev-skills/tree/1ec60d3ba6585021c8d16a5c6db77c8c14425d9e) with `npx` in Codex's user-level `~/.agents/skills`. All 178 files matched the pinned source, and the local skill index includes all 46. No game behavior or next task changed.
+
+Installed [`build-procedural-hex-world`](https://github.com/clingsz/hexmap/tree/20b76b22faea2b6c9af4b5a2a46d59b30a0cd653/skills/build-procedural-hex-world) and [`design-procedural-gen`](https://github.com/fcsouza/agent-skills/tree/a06a4d1201b5c6f9e718d6d37f0e7c53f863248a/plugins/game-dev/design/procedural-gen) in the same user-level directory. All 86 files matched the pinned Git blobs, and both entries appear in the refreshed 87-skill index. The second pin preserves the name requested from Skills.sh; upstream now publishes `procedural-gen`. No bundled scripts or game checks ran; the next game task is unchanged.
