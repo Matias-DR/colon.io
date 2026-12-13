@@ -9,6 +9,7 @@ import { createCoastPan } from './coast-pan.mjs';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks } from './coast-ui-kit.mjs';
 import { button, label as uiLabel, nativeSelect } from './ui/primitives.jsx';
+import { setFeedback } from './ui/feedback.mjs';
 import { createElement } from 'react';
 import { TradeForm } from './coast-trade.jsx';
 import { createGameDialog } from './ui/game-dialog.jsx';
@@ -156,8 +157,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
   }
   function paintNetwork() {
-    const status=$('coast-network');
-    if(status.textContent!==networkMessage) status.textContent=networkMessage;
+    setFeedback($('coast-network'),networkMessage);
     $('coast-command').setAttribute('aria-busy',String(networkLocked));
     $('coast-command').querySelector('.ac-controlset')?.toggleAttribute('inert',networkLocked);
   }
@@ -256,6 +256,9 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const site=e.target.closest?.('#coast-map [data-kind][data-id]');
     if(site && ['Enter',' '].includes(e.key)){e.preventDefault();if(canPlay() && !suspended && site.dataset.kind===panel.kind)pick(site.dataset.id);}
   });
+  root.addEventListener('input',e=>{
+    if(e.target.form?.id==='coast-offer') setFeedback($('coast-trade-error'),'');
+  });
   root.addEventListener('submit',e=>{
     const form=e.target; if(!form.matches('#coast-offer,#coast-bank,#coast-card'))return;
     e.preventDefault();
@@ -268,7 +271,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
     const finish=ok=>{
       if(ok) gameDialog?.close();
-      else if($('coast-trade-error')) $('coast-trade-error').textContent=t('Offer something you own and ask for different resources.','Ofrece recursos que tengas y pide otros distintos.');
+      else if($('coast-trade-error')) setFeedback($('coast-trade-error'),
+        t('Offer something you own and ask for different resources.','Ofrece recursos que tengas y pide otros distintos.'), { repeat:true });
     };
     const result=play(a);
     if(network) void result.then(finish);

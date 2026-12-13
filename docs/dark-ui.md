@@ -11,6 +11,15 @@ hierarchy comes from contrast, not a different skin for each game.
 | Sea glass | `--ring` · `#8de6db` | Keyboard focus, distinct from selection |
 | Game series | `--chart-1…5` · teal, coral, gold, lavender, leaf | Seat/route data, paired with labels, glyphs or line patterns |
 
+## Action feedback
+
+Do not insert status rows above or between controls. Indicate waiting on the
+existing control. Keep routine move announcements in the game history and
+screen-reader live regions. For actionable failures, use
+[`setFeedback`](../prototype/ui/feedback.mjs) with an `.action-feedback` live
+region outside normal flow. Its visual hint lasts eight seconds without
+intercepting clicks. Polls do not replay it.
+
 ## What changed and why
 
 The previous Vite application built its controls in HTML templates and DOM

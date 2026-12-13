@@ -9,6 +9,7 @@ import { estuaryVersion, paintEstuary } from "./estuary-terrain.mjs";
 import { classicEstuary, threePorts } from "./board-maps.mjs";
 import { mountThreePorts } from "./three-ports-view.mjs";
 import { createGameDialog } from "./ui/game-dialog.jsx";
+import { setFeedback } from "./ui/feedback.mjs";
 import { button as buttonMarkup } from "./ui/primitives.jsx";
 import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLegacyControls } from "./legacy-controls.mjs";
 
@@ -332,8 +333,8 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
       target.replaceChildren(...controls);
     }
     const update = byId("update");
-    if (saveFailed) message = [message, t("saveUnavailable")].filter(Boolean).join(" ");
     if (update.textContent !== message) update.textContent = message;
+    setFeedback(byId("save-error"), saveFailed ? t("saveUnavailable") : "");
     if (focus) heading.focus();
   }
 

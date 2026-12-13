@@ -5,6 +5,7 @@ import { translateAtlas } from "./atlas-copy.mjs";
 import { badge, button, buttonLink, card, label, nativeSelect } from "./ui/primitives.jsx";
 import { createDisclosure } from "./ui/game-disclosure.jsx";
 import { createGameDialog } from "./ui/game-dialog.jsx";
+import { setFeedback } from "./ui/feedback.mjs";
 import "./atlas.css";
 
 const { sites, routes, rules } = map;
@@ -80,7 +81,8 @@ export function mountAtlas() {
           <p class="atlas-kicker" data-turn-context></p>
           <h2 id="atlas-turn-title" tabindex="-1"></h2>
           <div data-dock></div>
-          <p class="atlas-announcement" role="status"></p>
+          <div class="atlas-announcement sr-only" role="status"></div>
+          <div class="action-feedback" role="alert"></div>
         </div>
         <div class="atlas-log"></div>
       </aside>`, { class: "atlas-panel" })}
@@ -196,9 +198,10 @@ export function mountAtlas() {
       title: t("history"), count: history.length,
       html: `<ol id="atlas-history" reversed>${entries}</ol>`,
     });
-    const message = ruleError ? t("refusedAction") : storageError ? t("unsaved")
-      : history.length ? eventLine(history.at(-1)) : "";
-    if (el(".atlas-announcement").textContent !== message) el(".atlas-announcement").textContent = message;
+    const announcement = el(".atlas-announcement");
+    const message = history.length ? eventLine(history.at(-1)) : "";
+    if (announcement.textContent !== message) announcement.textContent = message;
+    setFeedback(el(".action-feedback"), ruleError ? t("refusedAction") : storageError ? t("unsaved") : "");
     if (focusSelector) (el(focusSelector) ?? title).focus({ preventScroll: true });
   }
 

@@ -76,6 +76,50 @@ test('room creation shows busy feedback on its action without moving the lobby',
   assert.equal(await page.locator('#coast-create').getAttribute('aria-busy'), 'false');
 });
 
+test('copying an invitation is silent and neither clipboard outcome moves the lobby', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  const { page } = await open(t, { viewport: { width: 320, height: 760 } });
+  await page.goto(web.origin + '/online?lang=es');
+  await page.getByRole('button', { name: 'Crear sala privada' }).click();
+  await page.getByRole('button', { name: 'Generar invitación' }).click();
+  const copy = page.getByRole('button', { name: 'Copiar código' });
+  await copy.scrollIntoViewIfNeeded();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      async writeText(code) {
+        if (window.denyCopy) throw new Error('Clipboard blocked');
+        window.copiedCode = code;
+      },
+    } });
+  });
+  const code = page.getByLabel('Comparte este código');
+  const status = page.getByRole('status');
+  const before = await copy.boundingBox();
+  await copy.click();
+  assert.equal(await page.evaluate(() => window.copiedCode), await code.inputValue());
+  assert.deepEqual(await copy.boundingBox(), before);
+  assert.equal(await status.textContent(), '');
+
+  await page.evaluate(() => { window.denyCopy = true; });
+  await copy.click();
+  assert.match(await status.innerText(), /código seleccionado/);
+  assert.ok(await code.evaluate(input => input.selectionStart === 0 && input.selectionEnd === input.value.length));
+  assert.deepEqual(await copy.boundingBox(), before);
+  const hint = status.getByText(/código seleccionado/);
+  await hint.evaluate(el => el.getAnimations().forEach(animation => animation.finish()));
+  assert.equal(await hint.evaluate(el => getComputedStyle(el).opacity), '0');
+  await copy.click();
+  assert.equal(await hint.evaluate(el => getComputedStyle(el).opacity), '1');
+  await page.evaluate(() => { window.denyCopy = false; });
+  await copy.click();
+  assert.equal(await status.textContent(), '');
+  assert.deepEqual(await copy.boundingBox(), before);
+});
+
 test('two isolated browsers join privately, play setup and a turn, and resume after a disconnect', { timeout: 60000 }, async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
@@ -98,6 +142,9 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.equal(await close.getAttribute('data-variant'), 'secondary');
   for (const width of [1024, 320]) {
     await host.setViewportSize({ width, height: 760 });
+    // The breakpoint transitions button padding and flex-shrink. Measure one settled layout.
+    await host.locator('.ac-lobby-actions').evaluate(row =>
+      Promise.all(row.getAnimations({ subtree: true }).map(animation => animation.finished)));
     const invite = await host.getByRole('button', { name: 'Generar invitación' }).boundingBox();
     const start = await host.getByRole('button', { name: 'Iniciar partida' }).boundingBox();
     const end = await close.boundingBox();
@@ -144,6 +191,18 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.equal(await guest.locator(board).getAttribute('data-seed'), seed);
   assert.equal(await guest.locator('[data-ui="advance"]').count(), 0);
 
+  const map = host.locator('#coast-map');
+  const firstSite = map.locator('[data-kind=vertex]').first();
+  await firstSite.scrollIntoViewIfNeeded();
+  const mapBefore = await map.boundingBox();
+  await host.route(url => url.pathname === api, route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 429, json: { error: 'rate_limited' } })
+    : route.continue());
+  await firstSite.click();
+  await host.locator('#coast-network').filter({ hasText: 'Demasiadas solicitudes' }).waitFor();
+  assert.deepEqual(await map.boundingBox(), mapBefore);
+  await host.unrouteAll();
+
   async function move(page, selector) {
     const revision = Number(await page.locator(board).getAttribute('data-room-revision'));
     await page.locator(selector).click();
@@ -157,6 +216,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
     await move(player, '#coast-map [data-kind=edge] >> nth=0');
   }
   await move(host, '#coast-command [data-ui="act"]');
+  assert.equal(await host.locator('#coast-network').textContent(), '');
   assert.equal(await host.locator(board).getAttribute('data-phase'), 'main');
   await move(host, '#coast-command [data-ui="act"]');
   assert.equal(await guest.locator(board).getAttribute('data-actor'), '1');

@@ -1,6 +1,7 @@
 import './coast-online.css';
 import { mountCoast } from './coast-app.mjs';
 import { icon, seatMarks } from './coast-ui-kit.mjs';
+import { setFeedback } from './ui/feedback.mjs';
 import { button, buttonLink, card, badge, input, label as uiLabel, separator } from './ui/primitives.jsx';
 
 const endpoint = '/api/v1/private-room';
@@ -14,7 +15,6 @@ const problems = {
   closed: ['This room closed or expired.', 'La sala se cerró o caducó.'],
   unknown_move: ['The move could not be confirmed. Check the board before trying again.', 'No se pudo confirmar la jugada. Revisa el tablero antes de volver a intentarlo.'],
   failed: ['The request could not be completed.', 'No se pudo completar la solicitud.'],
-  copied: ['Invitation copied. Send it to one friend.', 'Invitación copiada. Envíala a una sola persona.'],
   copy_manually: ['Use your browser’s copy command on the selected code.', 'Usa el comando de copiar del navegador sobre el código seleccionado.'],
 };
 
@@ -82,7 +82,7 @@ export function mountPrivateRooms() {
         ${button(lang === 'es' ? 'EN' : 'ES',{class:'ac-nav ac-lang',type:'button','data-room':'language',id:'coast-room-language','aria-label':lang === 'es'?'English':'Español',variant:'ghost'})}</nav>
         </div></header><main class="ac-width ac-lobby-main">
         <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
-        <p id="coast-room-status" class="ac-lobby-status" role="status" aria-atomic="true"></p>
+        <div id="coast-room-status" class="action-feedback" role="status" aria-atomic="true"></div>
         ${room ? lobbyTable(room) : card(`
           ${button(t('Create private room','Crear sala privada'),{id:'coast-create',class:'ac-primary',type:'button','data-room':'create',variant:'default'})}
           ${separator()}
@@ -107,8 +107,7 @@ export function mountPrivateRooms() {
         (action === 'invite' && room.playerCount >= 4);
       control.setAttribute('aria-busy', String(sendingType === action));
     }
-    const status = lobby.querySelector('#coast-room-status');
-    if (status.textContent !== message) status.textContent = message;
+    setFeedback(lobby.querySelector('#coast-room-status'), message);
   }
 
   function lobbyTable(room) {
@@ -214,9 +213,15 @@ export function mountPrivateRooms() {
     if (type === 'language') changeLanguage(lang === 'es' ? 'en' : 'es');
     if (['create','invite','start','leave'].includes(type)) void send(type);
     if (type === 'copy' && invite) {
-      try { await navigator.clipboard.writeText(invite.code); notice = 'copied'; }
-      catch { const input = lobby.querySelector('#coast-invite-code'); input?.focus(); input?.select(); notice = 'copy_manually'; }
-      paint();
+      if (notice === 'copy_manually') { notice = ''; paint(); }
+      try { await navigator.clipboard.writeText(invite.code); }
+      catch {
+        const input = lobby.querySelector('#coast-invite-code');
+        input?.focus({ preventScroll: true });
+        input?.select();
+        notice = 'copy_manually';
+        paint();
+      }
     }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });

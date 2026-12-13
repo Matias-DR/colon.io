@@ -194,9 +194,15 @@ test('a real local trade gets a response and the visible table plays through to 
   assert.equal(await page.locator('#coast-partner').inputValue(), '');
   assert.ok(await page.locator('#coast-offer input').evaluateAll(fields => fields.every(field => field.value === '0')));
   await page.locator('#coast-partner').selectOption('1');
+  const submit = page.getByRole('button',{name:'Enviar oferta',exact:true});
+  await submit.scrollIntoViewIfNeeded();
+  const before = await submit.boundingBox();
+  await submit.click();
+  await page.getByRole('alert').filter({hasText:'Ofrece recursos'}).waitFor();
+  assert.deepEqual(await submit.boundingBox(), before);
   await page.locator('[name=give-sheep]').fill('1');
   await page.locator('[name=get-wood]').fill('1');
-  await page.getByRole('button',{name:'Enviar oferta',exact:true}).click();
+  await submit.click();
   await page.waitForFunction(()=>document.querySelector('#coast-log').innerText.includes('Propuesta de intercambio'));
   await page.waitForFunction(()=>/Intercambio (aceptado|rechazado)/.test(document.querySelector('#coast-log').innerText));
   let phase;

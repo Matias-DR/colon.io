@@ -85,6 +85,32 @@ body[aria-busy="true"]::after {
   @keyframes launch-spin { to { transform: rotate(360deg); } }
 }
 
+.action-feedback {
+  position: fixed;
+  inset-block-start: max(.75rem, env(safe-area-inset-top));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(26rem, calc(100% - 1.5rem));
+  z-index: 10;
+  pointer-events: none;
+}
+.action-feedback > span {
+  display: block;
+  padding: .65rem .9rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 4px 16px #0005;
+  font-size: .875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  animation: hide-feedback 0s 8s forwards;
+}
+/* Keep the live region and field description available after the visual hint. */
+@keyframes hide-feedback { to { opacity: 0; } }
+
 [data-slot="dialog-content"] {
   max-height: calc(100dvh - 2rem);
   overflow: auto;

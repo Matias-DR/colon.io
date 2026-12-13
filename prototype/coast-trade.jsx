@@ -50,10 +50,12 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
             ))}
           </TableBody>
         </Table>
-        <div id="coast-trade-error" role="alert" />
-        <Button type="submit" disabled={!hasResources && !legal.some(a => a.type === "offer")}>
-          {t("Send offer", "Enviar oferta")}
-        </Button>
+        <div className="relative grid">
+          <div id="coast-trade-error" className="action-feedback" role="alert" />
+          <Button type="submit" disabled={!hasResources && !legal.some(a => a.type === "offer")}>
+            {t("Send offer", "Enviar oferta")}
+          </Button>
+        </div>
       </form>
       <h3>{t("Bank & ports", "Banco y puertos")}</h3>
       <p>{t("4:1 normally; an owned port improves your rate.", "Normalmente 4:1; un puerto propio mejora la tasa.")}</p>

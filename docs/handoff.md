@@ -1,5 +1,11 @@
 # Current handoff
 
+## Stable action feedback · 2026-12-13
+
+Copying an invitation is silent on success. Across the [private rooms](private-online-rooms.md), Coast trade dialog, Atlas, Estuary and Three Ports, errors use [out-of-flow hints](dark-ui.md#action-feedback) via `prototype/ui/feedback.mjs` and `theme.css`; routine receipts stay in history and live regions. At 320 px, copying previously moved the button 75 px and a rejected move shifted the board 65 px. Both now stay still.
+
+Prepared for `main` on 2026-12-13. Passed web, offline and production builds, 92 Node, 60 browser, 4 private-room and 1 simulated production tests. **Next:** check the hosted layout separately if requested.
+
 ## Private room layout · 2026-12-13
 
 Simplified both [private room screens](private-online-rooms.md) in `prototype/coast-online.mjs` and `coast-online.css`. One card stacks create and join around a shadcn Separator. Host actions stay in a row with Close room at the right. Chromium confirmed the layout at 320 and 1024 px; `scripts/private-room-browser.test.mjs` covers it.

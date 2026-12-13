@@ -120,8 +120,7 @@
 .atlas-turn, .atlas-log { padding: .7rem .78rem; }
 .atlas-turn .atlas-kicker { color: var(--primary); }
 .atlas-turn h2 { font-size: 1.62rem; margin-block: .14rem .2rem; line-height: 1.1; }
-.atlas-guidance, .atlas-announcement { color: var(--muted-foreground); font-size: .84rem; }
-.atlas-announcement:not(:empty) { margin-top: .45rem; border-block-start: 1px solid var(--border); padding-top: .35rem; }
+.atlas-guidance { color: var(--muted-foreground); font-size: .84rem; }
 .atlas-journey { display: flex; flex-wrap: wrap; gap: .12rem .35rem; list-style: none; margin-block: .43rem !important; color: var(--card-foreground); font-size: .81rem; font-weight: 700; }
 .atlas-journey li + li::before { content: "→ "; color: var(--primary); }
 .atlas-choice-label { color: var(--muted-foreground); margin-block: .44rem .28rem; }

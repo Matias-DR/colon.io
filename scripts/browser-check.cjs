@@ -236,6 +236,7 @@ test("completes the 12-turn paper match across language switches without exposin
   assert.equal(await text(page, "#turn"), "Ronda 1 de 4 · Jugador C");
   assert.equal(await text(page, "#command-title"), "Jugador A: ¿dejas pasar?");
   assert.match(await status(), /Letras sorteadas/);
+  assert.ok((await page.locator("#update").boundingBox()).width <= 1, "Receipts do not occupy space in the command panel");
   assert.deepEqual(await totals(page), initialTotals);
   await play("Cobrar 1 moneda");
   assert.match(await status(), /ofreció paso.*1 moneda/);

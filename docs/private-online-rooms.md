@@ -4,7 +4,7 @@ The server runs the existing two-to-four-seat Amber Coast rules. Players open th
 
 On a room-enabled server, **Private multiplayer** is beside **New island** in the header. A pending request dims and disables the action in place. The compass indicates a lobby connection attempt, and the turn desk shows activity during a move or reconnect. Errors remain readable without a stream of progress messages.
 
-The entry card puts **Create private room** above a horizontal separator and the **Join with a code** form below it. In the lobby, the host sees **Generate invitation** and **Start match** on the left, with **Close room** at the right end of the same row.
+The entry card puts **Create private room** above a horizontal separator and the **Join with a code** form below it. In the lobby, the host sees **Generate invitation** and **Start match** on the left, with **Close room** at the right end of the same row. **Copy code** is silent on success. If clipboard access fails, the code is selected for manual copying. That hint and room errors appear outside the page layout, without moving controls or the game board.
 
 ## Design decision
 

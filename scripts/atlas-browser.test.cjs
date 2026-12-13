@@ -61,6 +61,9 @@ test("the option opens a large playable chart without replacing a classic save",
   assert.equal(await page.locator("svg [data-district]").count(), 6);
   await button(page, "Start local match").click();
   await approachPine(page, true);
+  const announcement = page.getByRole("status");
+  assert.ok(await announcement.textContent());
+  assert.ok((await announcement.boundingBox()).width <= 1, "The last event is announced without a second visible row");
   await leg(page, "pine-spoke-inner").click();
   await commit(page);
   assert.equal(await score(page, "A"), "1");
@@ -73,6 +76,23 @@ test("the option opens a large playable chart without replacing a classic save",
   assert.equal(await score(page, "A"), "1");
   assert.equal(await save(page, keys.atlas), atlas);
   assert.equal(await player(page, "A").getAttribute("data-position"), "pine-center");
+});
+
+test("save failures stay outside the game layout on each board", async (t) => {
+  const page = await open(t, { width: 360 });
+  for (const [board, start, message] of [
+    ["atlas", "Start local match", "could not save this Atlas match"],
+    ["estuary", "3 players on one device", "could not be saved"],
+    ["ports", "Three Ports · 3 players", "could not be saved"],
+  ]) {
+    await page.goto(web.origin + "/?board=" + board);
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("Storage unavailable"); }; });
+    await button(page, start).click();
+    const warning = page.getByRole("alert").filter({ hasText: message });
+    await warning.waitFor();
+    assert.equal(await warning.evaluate(el => getComputedStyle(el).position), "fixed", board);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  }
 });
 
 test("a rival can refuse passage and the players can contest the same crossing in private", async (t) => {
