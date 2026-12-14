@@ -61,8 +61,7 @@ test('two browser profiles play and reconnect using the production Vite entry an
     (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
   await host.getByRole('link', { name: 'Private multiplayer' }).click();
   await host.getByRole('button', { name: 'Create private room' }).click();
-  await host.getByRole('button', { name: 'Generate invitation' }).click();
-  const invite = await host.locator('#coast-invite-code').inputValue();
+  const invite = await host.locator('#coast-copy').textContent();
   await guest.goto(origin + '/online?lang=en');
   await guest.getByLabel('Invitation code').fill(invite);
   await guest.getByRole('button', { name: 'Join room' }).click();

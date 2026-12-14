@@ -126,7 +126,8 @@ function transition(store, { token, csrf, body }, matchFactory) {
       result = store.join(body.invite, nickname);
       if (!result) return fail(404, 'invite_unavailable');
     }
-    return serveRoom(200, result.room, result.session, {}, { cookie: result.token, changedRoomId: result.room.id });
+    const data = body.type === 'create' ? { invite: store.invite(result.room) } : {};
+    return serveRoom(200, result.room, result.session, data, { cookie: result.token, changedRoomId: result.room.id });
   }
 
   if (!member || !validCsrf(csrf, member.session.csrf)) return fail(403, 'forbidden');

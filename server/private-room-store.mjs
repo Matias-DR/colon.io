@@ -86,10 +86,11 @@ export class PrivateRoomStore {
 
   view(room, session) {
     const host = session.id === room.host;
+    const inviteRemainingMs = host && room.invite ? room.invite.expires - this.now() : 0;
     const nicknames = room.members.map(id => this.sessions.get(id).nickname ?? null);
     return { id: room.id, revision: room.revision, status: room.status, host, seat: session.seat, playerCount: room.members.length,
       ...(nicknames.some(Boolean) ? { nicknames } : {}),
-      inviteRevision: host && room.invite?.expires > this.now() ? room.invite.revision : null,
+      ...(inviteRemainingMs > 0 ? { inviteRevision: room.invite.revision, inviteRemainingMs } : { inviteRevision: null }),
       match: room.match ? room.match.view(session.seat) : null };
   }
 

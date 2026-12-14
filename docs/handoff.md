@@ -1,5 +1,11 @@
 # Current handoff
 
+## Instant room codes · 2026-12-14
+
+[Private room](private-online-rooms.md) creation now issues the shared code in the same request. The host clicks the code to copy it. A single ES/EN instruction and a shadcn Progress bar show how to copy and how much of the 15-minute window remains. The server returns the remaining time only to the host, never the plaintext on reload. See `server/private-room-{api,store}.mjs`, `prototype/coast-online.{mjs,css}` and `prototype/components/ui/progress.jsx`.
+
+Passed 95 Node, 66 browser, 9 private-room and 1 simulated production tests. Independent probes checked copying, expiry, replacement and guest privacy. **Next:** verify the hosted lobby only if requested.
+
 ## Coast icons · 2026-12-14
 
 The 20 custom interface icons are editable in [Blender](../art/coast-icons.blend). Render the orthographic camera to [the transparent 5 × 4 WebP](../prototype/coast-icons.webp) in the row order in `prototype/coast-ui-kit.mjs`. The game adds the die pips. `prototype/coast.css` embeds the sheet for both web and offline play. Lucide and the board illustrations are unchanged.

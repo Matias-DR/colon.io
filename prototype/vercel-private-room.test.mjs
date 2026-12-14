@@ -134,7 +134,8 @@ test('canonical production origin uses its paired REST settings across fresh Fun
   assert.equal(response.status, 200);
   const session = response.headers.get('set-cookie').split(';')[0];
   assert.match(response.headers.get('set-cookie'), /^__Host-riskon_room=[\w-]+; Path=\/; HttpOnly; SameSite=Strict; Secure$/);
-  const created = await response.json();
+  const { invite, ...created } = await response.json();
+  assert.match(invite, /^[A-Za-z0-9_-]{24}$/);
   const resumed = await createVercelRoomHandler(env, dependencies)(createRequest({ create: false, headers: { Cookie: session } }));
   assert.deepEqual(await resumed.json(), created);
 });

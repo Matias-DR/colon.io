@@ -144,10 +144,9 @@ test('both players see their nicknames as text in the lobby and after a match re
   await host.getByRole('button', { name: 'English' }).click();
   assert.equal(await host.getByLabel('Nickname').inputValue(), names[0]);
   await host.getByRole('button', { name: 'Create private room' }).click();
-  await host.getByRole('button', { name: 'Generate invitation' }).click();
   await guest.goto(web.origin + '/online?lang=es');
   await guest.getByLabel('Apodo').fill(names[1]);
-  await guest.getByLabel('Código de invitación').fill(await host.getByLabel('Share this code').inputValue());
+  await guest.getByLabel('Código de invitación').fill(await host.locator('#coast-copy').textContent());
   await guest.getByRole('button', { name: 'Unirse a la sala' }).click();
   for (const page of [guest, host]) {
     for (const name of names) await page.getByText(name, { exact: true }).waitFor();
@@ -203,6 +202,45 @@ test('room creation shows busy feedback on its action without moving the lobby',
   assert.equal(await page.locator('#coast-create').getAttribute('aria-busy'), 'false');
 });
 
+test('the room code has one localized instruction and counts down from issuance to expiry', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  let now = Date.now();
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch, now: () => now });
+  t.after(() => web.close());
+  const { page } = await open(t);
+  await page.clock.setFixedTime(now);
+  await page.goto(web.origin + '/online?lang=es');
+  await page.getByRole('button', { name: 'Crear sala privada' }).click();
+  await page.getByRole('heading', { name: 'Sala de espera' }).waitFor();
+  assert.equal(await page.getByText('Código de sala. Clic para copiar.', { exact: true }).count(), 1);
+  assert.doesNotMatch(await page.locator('main').innerText(), /Comparte|Copiar código|Generar invitación/);
+  const copy = page.locator('#coast-copy');
+  const original = await copy.textContent();
+  assert.match(original, /^[A-Za-z0-9_-]{24}$/);
+  const bar = page.getByRole('progressbar');
+  assert.equal(await bar.getAttribute('aria-valuenow'), '100');
+  assert.equal(await bar.getAttribute('data-slot'), 'progress');
+  await page.clock.setFixedTime(now + 7.5 * 60_000);
+  await page.waitForFunction(() => document.querySelector('[role=progressbar]')?.ariaValueNow === '50');
+  await page.getByRole('button', { name: 'English' }).click();
+  assert.equal(await page.getByText('Room code. Click to copy.', { exact: true }).count(), 1);
+  assert.doesNotMatch(await page.locator('main').innerText(), /Share the same code|Share this code|Copy code/);
+  assert.equal(await copy.textContent(), original);
+  assert.equal(await bar.getAttribute('aria-valuenow'), '50');
+  assert.ok(await bar.evaluate(el => {
+    const track = el.getBoundingClientRect();
+    const fill = el.querySelector('[data-slot="progress-indicator"]').getBoundingClientRect();
+    return track.height > 0 && Math.abs(fill.right - track.left - track.width / 2) < 1;
+  }));
+  now += 15 * 60_000;
+  await page.waitForFunction(() => document.querySelector('[role=progressbar]')?.ariaValueNow === '0');
+  assert.equal(await copy.count(), 0);
+  await page.getByRole('button', { name: 'Regenerate code' }).click();
+  assert.notEqual(await copy.textContent(), original);
+  assert.equal(await bar.getAttribute('aria-valuenow'), '100');
+});
+
 test('copying an invitation briefly shows a check only on success without moving the lobby', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
@@ -211,8 +249,7 @@ test('copying an invitation briefly shows a check only on success without moving
   const { page } = await open(t, { viewport: { width: 320, height: 760 } });
   await page.goto(web.origin + '/online?lang=es');
   await page.getByRole('button', { name: 'Crear sala privada' }).click();
-  await page.getByRole('button', { name: 'Generar invitación' }).click();
-  const copy = page.getByRole('button', { name: 'Copiar código' });
+  const copy = page.getByRole('button', { name: /^[A-Za-z0-9_-]{24}$/ });
   await copy.scrollIntoViewIfNeeded();
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -224,14 +261,14 @@ test('copying an invitation briefly shows a check only on success without moving
       },
     } });
   });
-  const code = page.getByLabel('Comparte este código');
+  const code = await copy.textContent();
   const status = page.getByRole('status');
   const check = copy.locator('svg.lucide-check');
   const before = await copy.boundingBox();
   await copy.click();
   assert.equal(await check.isVisible(), false);
   await page.evaluate(() => window.confirmCopy());
-  assert.equal(await page.evaluate(() => window.copiedCode), await code.inputValue());
+  assert.equal(await page.evaluate(() => window.copiedCode), code);
   assert.equal(await check.isVisible(), true);
   assert.equal(await check.getAttribute('aria-hidden'), 'true');
   assert.deepEqual(await copy.boundingBox(), before);
@@ -246,7 +283,7 @@ test('copying an invitation briefly shows a check only on success without moving
   await copy.click();
   assert.equal(await check.isVisible(), false);
   assert.match(await status.innerText(), /código seleccionado/);
-  assert.ok(await code.evaluate(input => input.selectionStart === 0 && input.selectionEnd === input.value.length));
+  assert.equal(await page.evaluate(() => getSelection().toString()), code);
   assert.deepEqual(await copy.boundingBox(), before);
   const hint = status.getByText(/código seleccionado/);
   await hint.evaluate(el => el.getAnimations().forEach(animation => animation.finish()));
@@ -269,23 +306,22 @@ test('the host shares one room code with three independent browser profiles', { 
   t.after(() => web.close());
   await host.goto(web.origin + '/online?lang=es');
   await host.getByRole('button', { name: 'Crear sala privada' }).click();
-  await host.getByRole('button', { name: 'Generar invitación' }).click();
-  const field = host.getByLabel('Comparte este código');
-  const firstCode = await field.inputValue();
+  const field = host.locator('#coast-copy');
+  const firstCode = await field.textContent();
   await host.getByRole('button', { name: 'Regenerar código' }).click();
-  await host.waitForFunction(previous => document.querySelector('#coast-invite-code')?.value !== previous, firstCode);
-  const code = await field.inputValue();
+  await host.waitForFunction(previous => document.querySelector('#coast-copy')?.textContent !== previous, firstCode);
+  const code = await field.textContent();
   assert.notEqual(code, firstCode);
   await Promise.all(guests.map(async ({ page }) => {
     await page.goto(web.origin + '/online?lang=en');
     await page.getByLabel('Invitation code').fill(code);
     await page.getByRole('button', { name: 'Join room' }).click();
     await page.getByRole('heading', { name: 'Private lobby' }).waitFor();
-    assert.equal(await page.locator('#coast-invite-code').count(), 0);
+    assert.equal(await page.locator('#coast-copy, [role=progressbar]').count(), 0);
     assert.equal(await page.locator('#coast-start').count(), 0);
   }));
   await host.getByRole('heading', { name: /4 \/ 4/ }).waitFor();
-  assert.equal(await field.inputValue(), code);
+  assert.equal(await field.textContent(), code);
   assert.equal(await host.locator('#coast-invite').isDisabled(), true);
   assert.equal(await host.locator('#coast-start').isEnabled(), true);
   assert.ok(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -319,7 +355,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
     // The breakpoint transitions button padding and flex-shrink. Measure one settled layout.
     await host.locator('.ac-lobby-actions').evaluate(row =>
       Promise.all(row.getAnimations({ subtree: true }).map(animation => animation.finished)));
-    const invite = await host.getByRole('button', { name: 'Generar invitación' }).boundingBox();
+    const invite = await host.getByRole('button', { name: 'Regenerar código' }).boundingBox();
     const start = await host.getByRole('button', { name: 'Iniciar partida' }).boundingBox();
     const end = await close.boundingBox();
     const seats = await host.getByRole('list').boundingBox();
@@ -331,8 +367,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
     assert.ok(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
       [...document.querySelectorAll('main button')].every(el => el.scrollWidth <= el.clientWidth)));
   }
-  await host.getByRole('button', { name: 'Generar invitación' }).click();
-  const code = await host.locator('#coast-invite-code').inputValue();
+  const code = await host.locator('#coast-copy').textContent();
   assert.match(code, /^[A-Za-z0-9_-]{24}$/);
   await guest.getByLabel('Invitation code').fill(code);
   await guest.getByRole('button', { name: 'Join room' }).click();

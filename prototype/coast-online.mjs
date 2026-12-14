@@ -1,10 +1,14 @@
 import './coast-online.css';
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Progress } from './components/ui/progress.jsx';
 import { mountCoast } from './coast-app.mjs';
 import { escapeText, icon, seatMarks } from './coast-ui-kit.mjs';
 import { setFeedback } from './ui/feedback.mjs';
 import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, separator } from './ui/primitives.jsx';
 
 const endpoint = '/api/v1/private-room';
+const inviteLifetimeSeconds = 15 * 60;
 const problems = {
   invalid_nickname: ['Choose a nickname with up to 20 visible characters.', 'Elige un apodo de hasta 20 caracteres visibles.'],
   invite_unavailable: ['This code is unavailable or the room is full.', 'El código no está disponible o la sala está llena.'],
@@ -47,6 +51,7 @@ export function mountPrivateRooms() {
   document.body.className = 'ac-body';
   let current = { room: null }, invite, draft = '', nickname = '', notice = '', connection = 'connecting';
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
+  let progressRoot, progressTimer;
   const canJoin = () => /^[A-Za-z0-9_-]{24}$/.test(draft.trim()) && notice !== 'invite_unavailable';
 
   function changeLanguage(next) {
@@ -55,11 +60,35 @@ export function mountPrivateRooms() {
     if (!table) paint();
   }
 
+  function clearProgress() {
+    clearTimeout(progressTimer);
+    progressRoot?.unmount();
+    progressRoot = null;
+  }
+
+  function updateProgress() {
+    clearTimeout(progressTimer);
+    const remaining = invite ? Math.max(0, invite.deadline - Date.now()) : 0;
+    if (!remaining && invite) {
+      invite = null;
+      paint();
+      return;
+    }
+    const seconds = Math.ceil(remaining / 1000);
+    const value = Math.min(100, seconds * 100 / inviteLifetimeSeconds);
+    progressRoot.render(createElement(Progress, {
+      value,
+      'aria-label': t('Room code time remaining', 'Tiempo restante del código de sala'),
+    }));
+    if (remaining) progressTimer = setTimeout(updateProgress, Math.min(remaining, 1000));
+  }
+
   function paint() {
     const room = current.room;
     const locked = sending || connection !== 'ready';
     const message = notice ? t(...problems[notice]) : '';
     if (room?.status === 'match') {
+      clearProgress();
       const key = room.id + ':' + room.seat;
       if (tableKey !== key) {
         table?.dispose();
@@ -71,11 +100,12 @@ export function mountPrivateRooms() {
     }
     table?.dispose();
     table = tableKey = null;
-    const key = JSON.stringify([lang, room?.id, room?.revision, room?.inviteRevision]);
+    const key = JSON.stringify([lang, room?.id, room?.revision, room?.inviteRevision, Boolean(invite)]);
     if (key !== lobbyKey || !lobby.isConnected) {
       const focus = lobby.contains(document.activeElement) ? document.activeElement.id : null;
       const changedStage = Boolean(lobby.querySelector('.ac-lobby-table')) !== Boolean(room);
       lobbyKey = key;
+      clearProgress();
       document.documentElement.lang = lang;
       document.title = t('Private room', 'Sala privada') + ' — Riskon';
       lobby.innerHTML = `<header class="ac-top"><div class="ac-width ac-bar">
@@ -102,10 +132,13 @@ export function mountPrivateRooms() {
       const code = lobby.querySelector('#coast-join-code');
       if (code) code.value = draft;
       const share = lobby.querySelector('#coast-invite-code');
-      if (share) share.value = invite.code;
+      if (share) share.textContent = invite.code;
+      const progress = lobby.querySelector('#coast-invite-progress');
+      if (progress) progressRoot = createRoot(progress);
       if (changedStage || (focus && !document.getElementById(focus))) document.getElementById('coast-room-title').focus();
       else if (focus) document.getElementById(focus)?.focus();
     }
+    if (progressRoot) updateProgress();
     lobby.querySelector('.ac-brand').setAttribute('aria-busy', String(connection !== 'ready'));
     const nicknameInput = lobby.querySelector('#coast-nickname');
     if (nicknameInput) {
@@ -130,12 +163,14 @@ export function mountPrivateRooms() {
     return `<section aria-labelledby="coast-crew-title">${card(`
       <h2 id="coast-crew-title" aria-busy="${!room.host}">${t('At the table','En la mesa')} <span>${room.playerCount} / 4</span></h2>
       <ol class="ac-lobby-seats">${seats}</ol>
-      ${room.host ? `<p>${t('Share the same code with up to three friends. It expires after 15 minutes or when you generate a new one.', 'Comparte el mismo código con hasta tres amigos. Caduca a los 15 minutos o al generar otro.')}</p>
-        ${invite ? `${uiLabel(t('Share this code','Comparte este código'),{for:'coast-invite-code'})}<div class="ac-invite-line">
-          ${input({id:'coast-invite-code',readonly:true,spellcheck:'false'})}
-          ${button(`<span>${t('Copy code','Copiar código')}</span>${checkIcon()}`,{id:'coast-copy',type:'button',class:'ac-alt relative','data-room':'copy',variant:'secondary'})}</div>` : ''}
+      ${room.host ? `<div class="ac-invite-line">
+          ${invite?.code ? `<p id="coast-invite-label">${t('Room code. Click to copy.', 'Código de sala. Clic para copiar.')}</p>
+            ${button(`<span id="coast-invite-code"></span>${checkIcon()}`,{id:'coast-copy',type:'button',class:'ac-alt relative','data-room':'copy','aria-describedby':'coast-invite-label',variant:'secondary'})}`
+            : !invite ? `<p>${t('Room code expired.', 'El código de sala caducó.')}</p>` : ''}
+          <div id="coast-invite-progress"></div>
+        </div>
         <div class="ac-lobby-actions">
-          ${button(room.inviteRevision != null ? t('Regenerate code','Regenerar código') : t('Generate invitation','Generar invitación'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
+          ${button(t('Regenerate code','Regenerar código'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
           ${button(t('Start match','Iniciar partida'),{id:'coast-start',class:'ac-primary',type:'button','data-room':'start',variant:'default'})}
           ${button(t('Close room','Cerrar sala'),{id:'coast-leave',class:'ac-alt',type:'button','data-room':'leave',variant:'secondary'})}
         </div>` : `
@@ -145,10 +180,20 @@ export function mountPrivateRooms() {
 
   function accept({ invite: code, ...next }) {
     if (current.room && !next.room) notice = 'closed';
+    // Use the server's remaining lifetime, not its wall clock. A late poll cannot extend a code.
+    const room = next.room;
+    if (!room?.host || !room.inviteRemainingMs) {
+      invite = null;
+    } else {
+      const deadline = Date.now() + room.inviteRemainingMs;
+      if (room.id !== current.room?.id || room.inviteRevision !== current.room?.inviteRevision) {
+        invite = { code, deadline };
+      } else if (invite) {
+        invite.deadline = Math.min(invite.deadline, deadline);
+      }
+    }
     current = next;
     if (next.room) draft = nickname = '';
-    if (code) invite = { code, revision: next.room.inviteRevision };
-    if (!next.room?.host || invite?.revision !== next.room.inviteRevision) invite = null;
   }
 
   function schedule(delay = 1250) {
@@ -235,16 +280,19 @@ export function mountPrivateRooms() {
     const type = control?.dataset.room;
     if (type === 'language') changeLanguage(lang === 'es' ? 'en' : 'es');
     if (['create','invite','start','leave'].includes(type)) void send(type);
-    if (type === 'copy' && invite) {
+    if (type === 'copy' && invite?.code) {
       const label = control.querySelector('span');
       const check = control.querySelector('svg');
       for (const part of [label, check]) part.getAnimations().forEach(animation => animation.cancel());
       if (notice === 'copy_manually') { notice = ''; paint(); }
       try { await navigator.clipboard.writeText(invite.code); }
       catch {
-        const input = lobby.querySelector('#coast-invite-code');
-        input?.focus({ preventScroll: true });
-        input?.select();
+        if (!control.isConnected) return;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
         notice = 'copy_manually';
         paint();
         return;

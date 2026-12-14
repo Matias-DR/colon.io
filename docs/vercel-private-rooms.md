@@ -43,7 +43,7 @@ Copia los **43 caracteres** resultantes al campo de Vercel. No compartas la clav
 ## 4. Desplegar y comprobar una partida
 
 1. En **Deployments**, crea un **nuevo despliegue de la rama de producción** ya configurada. Si ya existe un despliegue **Production** de la rama correcta, puedes usar **Redeploy**. Los cambios de variables **no modifican** un despliegue anterior. Espera a que figure como **Ready**. [Cuándo se aplican las variables](https://vercel.com/docs/environment-variables/managing-environment-variables).
-2. En un navegador, abre tu dominio de producción seguido de `/online`. Crea una sala y genera una invitación. Comparte **solo el código de invitación**, no las credenciales del proyecto.
+2. En un navegador, abre tu dominio de producción seguido de `/online`. Crea una sala y haz clic en el código para copiarlo. Comparte **solo el código de invitación**, no las credenciales del proyecto.
 3. En hasta tres perfiles de navegador independientes, abre el mismo `/online` y usa el mismo código. Cada invitado debe ocupar un puesto distinto. Inicia la partida desde el primer perfil, haz una jugada y recarga el segundo: **debe volver al mismo asiento y mostrar la jugada**.
 4. En otro perfil sin sesión, comprueba que no se vea la sala y que no se pueda entrar si está llena, si la partida comenzó o si el código caducó o se reemplazó. En la pestaña **Red** de las herramientas del navegador, la respuesta de `/api/v1/private-room` debe llevar `Cache-Control: no-store`.
 

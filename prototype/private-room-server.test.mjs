@@ -73,12 +73,14 @@ test('private room lifecycle: rotate a shared code, admit distinct guests, lock 
   const host = h.makeClient();
   let { response, data } = await host.request(undefined, { type: 'create' });
   assert.equal(response.status, 200); assert.equal(data.room.status, 'lobby'); assert.equal(data.room.playerCount, 1);
-  const first = await host.request(undefined, { type: 'invite', roomId: data.room.id, revision: data.room.revision });
-  assert.equal(first.response.status, 200); assert.match(first.data.invite, /^[A-Za-z0-9_-]{24}$/);
-  const rotated = await host.request(undefined, { type: 'invite', roomId: first.data.room.id, revision: first.data.room.revision });
-  assert.notEqual(rotated.data.invite, first.data.invite);
+  assert.match(data.invite, /^[A-Za-z0-9_-]{24}$/);
+  assert.equal(data.room.inviteRevision, data.room.revision);
+  assert.equal(Object.hasOwn((await host.request()).data, 'invite'), false);
+  const rotated = await host.request(undefined, { type: 'invite', roomId: data.room.id, revision: data.room.revision });
+  assert.equal(rotated.response.status, 200);
+  assert.notEqual(rotated.data.invite, data.invite);
   const guest = h.makeClient();
-  const rejectedOld = await guest.request(undefined, { type: 'join', invite: first.data.invite });
+  const rejectedOld = await guest.request(undefined, { type: 'join', invite: data.invite });
   assert.equal(rejectedOld.response.status, 404); assert.deepEqual(rejectedOld.data, { error: 'invite_unavailable' });
   const joined = await guest.request(undefined, { type: 'join', invite: rotated.data.invite });
   assert.equal(joined.response.status, 200); assert.equal(joined.data.room.playerCount, 2);
@@ -180,7 +182,7 @@ test('an active room retains every seat and refuses cross-origin reads', async t
 });
 
 test('a failed start leaves the lobby and outstanding invitation unchanged', async t => {
-  const h = await harness({ matchFactory() { throw new Error('Fixture rejected start'); } }); t.after(h.close);
+  const h = await harness({ now: () => 1000, matchFactory() { throw new Error('Fixture rejected start'); } }); t.after(h.close);
   const host = h.makeClient(), first = h.makeClient(), second = h.makeClient();
   const send = (type, room) => host.request(undefined, { type, roomId: room.id, revision: room.revision });
   const { data: opened } = await host.request(undefined, { type: 'create' });

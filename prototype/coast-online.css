@@ -61,14 +61,15 @@
 .ac-lobby-seats i { font: 700 1.1875rem "Space Grotesk Variable",system-ui,sans-serif; color: var(--seat,var(--primary)); }
 .ac-lobby-seats bdi, #amber-coast[data-room-revision] :is(#coast-command, #coast-turn-title, #coast-seats, #coast-log) { overflow-wrap: anywhere; }
 .ac-lobby-seats .ac-seat-badge { justify-self: start; }
-.ac-invite-line { display: flex; align-items: stretch; width: 100%; gap: 8px; }
-.ac-invite-line input { min-width: 0; }
-.ac-invite-line button { flex: none; }
+.ac-invite-line { display: grid; grid-template-columns: minmax(0,1fr); width: 100%; gap: 8px; }
+#amber-coast #coast-copy { height: auto; padding-block: 8px; white-space: normal; }
+#coast-invite-code { font-size: 1rem; overflow-wrap: anywhere; user-select: text; }
+#coast-invite-progress [data-slot="progress"] { height: 6px; }
 #coast-copy svg { position: absolute; inset: 0; margin: auto; visibility: hidden; }
 .ac-controlset[inert] { opacity: .55; }
 @media (max-width:600px) {
   .ac-lobby-seats { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .ac-lobby-actions { gap: 6px; }
   .ac-lobby-actions button { flex-shrink: 1; height: auto; padding-inline: 4px; white-space: normal; }
-  .ac-invite-line { flex-wrap: wrap; }
+  #coast-invite-code { font-size: .8125rem; }
 }

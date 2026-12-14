@@ -194,18 +194,22 @@ test('private rooms survive fresh handlers and serialize same-revision moves acr
 });
 
 test('Redis deadlines protect idle rooms and invitations even when a new handler polls', async t => {
-  const { redis, handler, send, command, advance } = harness(t);
+  const { redis, handler, send, advance } = harness(t);
   const host = {};
-  const { data: opened } = await send(handler(), { type: 'create' }, host);
-  const { data: invited } = await send(handler(), command('invite', opened.room), host);
+  const { data: invited } = await send(handler(), { type: 'create' }, host);
+  assert.equal(invited.room.inviteRemainingMs, 15 * 60_000);
   advance(14 * 60_000);
   const joined = await send(handler(), { type: 'join', invite: invited.invite });
   assert.equal(joined.status, 200);
+  assert.equal(Object.hasOwn(joined.data, 'invite'), false);
+  assert.equal(Object.hasOwn(joined.data.room, 'inviteRemainingMs'), false);
+  assert.equal((await send(handler(), null, host)).data.room.inviteRemainingMs, 60_000);
   advance(60_000);
   assert.equal((await send(handler(), { type: 'join', invite: invited.invite })).status, 404);
   const poll = await send(handler(), null, host);
   assert.equal(poll.data.room.revision, joined.data.room.revision);
   assert.equal(poll.data.room.inviteRevision, null);
+  assert.equal(Object.hasOwn(poll.data.room, 'inviteRemainingMs'), false);
   assert.ok([...redis.records.values()].some(record => record.until === time + 44 * 60_000));
   advance(29 * 60_000);
   assert.deepEqual((await send(handler(), null, host)).data, { room: null });
