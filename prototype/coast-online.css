@@ -8,7 +8,7 @@
 .ac-lobby .ac-bar a.ac-nav { text-decoration: none; }
 .ac-lobby-table, .ac-lobby-card { display: grid; min-width: 0; align-content: start; gap: 12px; padding: clamp(16px,4vw,28px); background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-top: 2px solid var(--primary); border-radius: var(--radius); }
 .ac-lobby-card { gap: 20px; }
-.ac-lobby-card form { display: grid; gap: 12px; }
+.ac-lobby-card form, .ac-nickname { display: grid; gap: 12px; }
 .ac-lobby-main h2 { font-size: 1.25rem; font-weight: 600; }
 .ac-lobby-card, .ac-lobby-table { margin-block-start: 1.5rem; }
 .ac-lobby-table { justify-items: start; }
@@ -60,6 +60,7 @@
 .ac-lobby-seats li { min-width: 0; display: grid; align-content: start; gap: 8px; padding: 12px; font-weight: 650; background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); }
 .ac-lobby-seats li[data-empty] { background: transparent; border-style: dashed; color: var(--muted-foreground); }
 .ac-lobby-seats i { font: 700 1.1875rem "Space Grotesk Variable",system-ui,sans-serif; color: var(--seat,var(--primary)); }
+.ac-lobby-seats bdi, #amber-coast[data-room-revision] :is(#coast-command, #coast-seats, #coast-log) { overflow-wrap: anywhere; }
 .ac-lobby-seats .ac-seat-badge { justify-self: start; }
 .ac-invite-line { display: flex; align-items: stretch; width: 100%; gap: 8px; }
 .ac-invite-line input { min-width: 0; }

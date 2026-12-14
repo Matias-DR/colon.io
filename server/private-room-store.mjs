@@ -19,24 +19,26 @@ export class PrivateRoomStore {
     this.invites = new Map();
   }
 
-  create() {
+  create(nickname) {
     this.sweep();
     if (this.rooms.size >= ROOM_LIMIT) return null;
     let id;
     do { id = randomBytes(16).toString('base64url'); } while (this.rooms.has(id));
     const now = this.now();
     const room = { id, created: now, touched: now, revision: 0, status: 'lobby', host: null, members: [], invite: null, match: null };
-    const credential = this.newSession(room, 0);
+    const credential = this.newSession(room, 0, nickname);
     room.host = credential.session.id;
     room.members.push(room.host);
     this.rooms.set(room.id, room);
     return { ...credential, room };
   }
 
-  newSession(room, seat) {
+  newSession(room, seat, nickname = '') {
     let token, id;
     do { token = opaque(); id = hash(token); } while (this.sessions.has(id));
     const session = { id, csrf: opaque(), roomId: room.id, seat };
+    const name = nickname.trim();
+    if (name) session.nickname = name;
     this.sessions.set(id, session);
     return { session, token };
   }
@@ -71,12 +73,12 @@ export class PrivateRoomStore {
     return code;
   }
 
-  join(code) {
+  join(code, nickname) {
     this.sweep();
     const entry = this.invites.get(hash(code));
     const room = entry && this.rooms.get(entry.roomId);
     if (!room || entry.expires <= this.now() || room.invite !== entry || room.status !== 'lobby' || room.members.length >= seatLimit) return null;
-    const credential = this.newSession(room, room.members.length);
+    const credential = this.newSession(room, room.members.length, nickname);
     room.members.push(credential.session.id);
     this.touch(room);
     return { ...credential, room };
@@ -84,7 +86,9 @@ export class PrivateRoomStore {
 
   view(room, session) {
     const host = session.id === room.host;
+    const nicknames = room.members.map(id => this.sessions.get(id).nickname ?? null);
     return { id: room.id, revision: room.revision, status: room.status, host, seat: session.seat, playerCount: room.members.length,
+      ...(nicknames.some(Boolean) ? { nicknames } : {}),
       inviteRevision: host && room.invite?.expires > this.now() ? room.invite.revision : null,
       match: room.match ? room.match.view(session.seat) : null };
   }

@@ -45,11 +45,12 @@ export function journalPanel(lang) {
   return `<section aria-label="${title}">${card(`<h2>${title}</h2><ol id="coast-log"></ol>`, { class:'ac-journal' })}</section>`;
 }
 
-export function drawInventory(s,lang,{ viewer = 0, online = false } = {}) {
+export function drawInventory(s,lang,table = {}) {
+  const { viewer = 0, online = false } = table;
   const t=dict(lang), cards=s.players[viewer].resources;
   return {
     hand: RESOURCES.map(r=>`<div class="ac-resource ac-${r}" data-resource="${r}"><span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b></div>`).join(''),
-    seats: s.players.map(p=>`<li class="ac-seat s${p.id} ${s.actor===p.id?'is-active':''}"><span class="ac-marker">${seatMarks[p.id]}</span><div><strong>${seat(p.id,lang,{viewer,online})}</strong><small>${p.id===viewer?t('Your seat','Tu puesto'):online?t('Guest seat','Otro puesto'):t('Local rival','Rival local')}</small></div><span class="ac-seat-score">${p.id===viewer||(!online&&s.phase==='finished')?p.points:p.publicPoints}<small> / 10</small></span></li>`).join('')
+    seats: s.players.map(p=>`<li class="ac-seat s${p.id} ${s.actor===p.id?'is-active':''}"><span class="ac-marker">${seatMarks[p.id]}</span><div><strong>${esc(seat(p.id,lang,table))}</strong><small>${p.id===viewer?t('Your seat','Tu puesto'):online?t('Guest seat','Otro puesto'):t('Local rival','Rival local')}</small></div><span class="ac-seat-score">${p.id===viewer||(!online&&s.phase==='finished')?p.points:p.publicPoints}<small> / 10</small></span></li>`).join('')
   };
 }
 
@@ -61,9 +62,10 @@ export function modeFor(s,mode,viewer=0) {
   if(s.actor!==viewer) return null;
   return ({'setup-settlement':'settlement','setup-road':'road','free-road':'road',robber:'robber'})[s.phase] || (s.phase==='main'?mode:null);
 }
-export function commandPanel(match,legal,mode,lang,{ viewer=0, online=false } = {}) {
+export function commandPanel(match,legal,mode,lang,table = {}) {
+  const { viewer=0, online=false } = table;
   const t=dict(lang), {state:s}=match, p=s.players[viewer], phase=s.phase;
-  const playerName=id=>seat(id,lang,{viewer,online});
+  const playerName=id=>esc(seat(id,lang,table));
   const available=type=>legal.some(a=>a.type===type);
   let title=t('YOUR TURN','TU TURNO'),desc='',controls='';
   const make=(a,text,css='ac-primary')=>btn('act',text,css,{'data-index':legal.indexOf(a)});

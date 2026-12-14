@@ -1,5 +1,9 @@
 # Current handoff
 
+## Temporary room nicknames · 2026-12-14
+
+[Private multiplayer](private-online-rooms.md) accepts an optional nickname when creating or joining a room. Named and unnamed guests use the same code. Nicknames follow seats through reloads and disappear on departure or expiry. See `prototype/coast-online.mjs`, `coast-ui-kit.mjs`, `server/private-room-api.mjs` and `private-room-store.mjs`. The Redis fixture verifies that an invalid nickname takes no seat and a later join can still use that code.
+
 ## Shared room codes · 2026-12-13
 
 The host can send one [room code](private-online-rooms.md#room-lifecycle) to three guests. Each gets an independent seat. Regenerating, starting or closing invalidates the code, and joining does not extend the 15-minute window. A full lobby rejects joins until a seat opens. See `server/private-room-store.mjs`, `server/upstash-room-repository.mjs` and `prototype/coast-online.mjs`.

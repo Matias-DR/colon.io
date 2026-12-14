@@ -61,6 +61,45 @@ function harness(t) {
   return { redis, handler, send, command, advance: ms => { clock += ms; }, key };
 }
 
+test('nicknames follow occupied seats across handlers and disappear with the room', async t => {
+  const { handler, send, command, redis, advance } = harness(t);
+  const host = {}, guest = {}, unnamed = {};
+  const rejected = await send(handler(), { type: 'create', nickname: '\u202eunsafe' }, host);
+  assert.equal(rejected.status, 400);
+  assert.deepEqual(rejected.data, { error: 'invalid_nickname' });
+  assert.equal(host.cookie, undefined);
+  const opened = await send(handler(), { type: 'create', nickname: '  Mar Azul  ' }, host);
+  assert.equal(opened.status, 200);
+  assert.deepEqual(opened.data.room.nicknames, ['Mar Azul']);
+  const invited = await send(handler(), command('invite', opened.data.room), host);
+  const join = { type: 'join', invite: invited.data.invite };
+  const joined = await send(handler(), join, unnamed);
+  assert.equal(joined.status, 200);
+  assert.deepEqual(joined.data.room.nicknames, ['Mar Azul', null]);
+  for (const nickname of [42, 'x'.repeat(21), 'A\nB']) {
+    const invalid = await send(handler(), { ...join, nickname }, guest);
+    assert.equal(invalid.status, 400);
+    assert.deepEqual(invalid.data, { error: 'invalid_nickname' });
+    assert.equal(guest.cookie, undefined);
+  }
+  const named = await send(handler(), { ...join, nickname: '  Río  ' }, guest);
+  assert.equal(named.status, 200);
+  assert.deepEqual(named.data.room.nicknames, ['Mar Azul', null, 'Río']);
+  assert.deepEqual((await send(handler(), null)).data, { room: null });
+  assert.doesNotMatch(JSON.stringify([...redis.records]), /Mar Azul|Río/);
+  assert.equal((await send(handler(), command('leave', named.data.room), unnamed)).status, 200);
+  const { data: resumed } = await send(handler(), null, guest);
+  assert.equal(resumed.room.seat, 1);
+  assert.deepEqual(resumed.room.nicknames, ['Mar Azul', 'Río']);
+  assert.equal((await send(handler(), command('leave', resumed.room), host)).status, 200);
+  assert.deepEqual((await send(handler(), null, guest)).data, { room: null });
+  const fresh = await send(handler(), { type: 'create', nickname: '   ' }, guest);
+  assert.equal(fresh.status, 200);
+  assert.equal(fresh.data.room.nicknames, undefined);
+  advance(31 * 60_000);
+  assert.deepEqual((await send(handler(), null, guest)).data, { room: null });
+});
+
 test('one room code admits three concurrent guests across handlers without overbooking', async t => {
   const { redis, handler, send, command } = harness(t);
   const host = {};

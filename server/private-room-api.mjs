@@ -108,16 +108,22 @@ function transition(store, { token, csrf, body }, matchFactory) {
   // This callback is synchronous: no yield may split membership/version checks from mutation.
   const member = store.member(token);
   if (body.type === 'create' || body.type === 'join') {
+    const keys = body.type === 'create' ? ['type'] : ['type', 'invite'];
+    if (Object.hasOwn(body, 'nickname')) keys.push('nickname');
+    if (!exactKeys(body, keys)) return fail(400, 'invalid_request');
+    const { nickname = '' } = body;
+    if (typeof nickname !== 'string' || nickname.length > 20 || /[\p{Cc}\p{Cs}\p{Bidi_Control}\p{Zl}\p{Zp}]/u.test(nickname)) {
+      return fail(400, 'invalid_nickname');
+    }
     let result;
     if (body.type === 'create') {
-      if (!exactKeys(body, ['type'])) return fail(400, 'invalid_request');
       if (member) return fail(409, 'action_unavailable');
-      result = store.create();
+      result = store.create(nickname);
       if (!result) return fail(503, 'capacity');
     } else {
-      if (!exactKeys(body, ['type', 'invite']) || typeof body.invite !== 'string') return fail(400, 'invalid_request');
+      if (typeof body.invite !== 'string') return fail(400, 'invalid_request');
       if (member || !/^[A-Za-z0-9_-]{24}$/.test(body.invite)) return fail(404, 'invite_unavailable');
-      result = store.join(body.invite);
+      result = store.join(body.invite, nickname);
       if (!result) return fail(404, 'invite_unavailable');
     }
     return serveRoom(200, result.room, result.session, {}, { cookie: result.token, changedRoomId: result.room.id });

@@ -1,11 +1,12 @@
 import './coast-online.css';
 import { mountCoast } from './coast-app.mjs';
-import { icon, seatMarks } from './coast-ui-kit.mjs';
+import { escapeText, icon, seatMarks } from './coast-ui-kit.mjs';
 import { setFeedback } from './ui/feedback.mjs';
 import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, separator } from './ui/primitives.jsx';
 
 const endpoint = '/api/v1/private-room';
 const problems = {
+  invalid_nickname: ['Choose a nickname with up to 20 visible characters.', 'Elige un apodo de hasta 20 caracteres visibles.'],
   invite_unavailable: ['This code is unavailable or the room is full.', 'El código no está disponible o la sala está llena.'],
   stale_room: ['The room changed. Check the latest turn before trying again.', 'La sala cambió. Revisa el turno antes de volver a intentarlo.'],
   action_unavailable: ['That action is not available on this turn.', 'Esa acción no está disponible en este turno.'],
@@ -44,8 +45,9 @@ export function mountPrivateRooms() {
   lobby.className = 'ac-lobby';
   document.documentElement.classList.add('ac-page');
   document.body.className = 'ac-body';
-  let current = { room: null }, invite, draft = '', notice = '', connection = 'connecting';
+  let current = { room: null }, invite, draft = '', nickname = '', notice = '', connection = 'connecting';
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
+  const canJoin = () => /^[A-Za-z0-9_-]{24}$/.test(draft.trim()) && notice !== 'invite_unavailable';
 
   function changeLanguage(next) {
     lang = next;
@@ -84,13 +86,17 @@ export function mountPrivateRooms() {
         <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
         <div id="coast-room-status" class="action-feedback" role="status" aria-atomic="true"></div>
         ${room ? lobbyTable(room) : card(`
+          <div class="ac-nickname">
+            ${uiLabel(t('Nickname (optional)','Apodo (opcional)'),{for:'coast-nickname'})}
+            ${input({id:'coast-nickname',name:'nickname',maxlength:20,autocomplete:'off',autocapitalize:'none',spellcheck:'false',autocorrect:'off','aria-describedby':'coast-room-status'})}
+          </div>
           ${button(t('Create private room','Crear sala privada'),{id:'coast-create',class:'ac-primary',type:'button','data-room':'create',variant:'default'})}
           ${separator()}
           <form id="coast-join" action="${endpoint}" method="post" aria-labelledby="coast-join-heading">
             <h2 id="coast-join-heading">${t('Join with a code','Unirse con código')}</h2>
             ${uiLabel(t('Invitation code','Código de invitación'),{for:'coast-join-code'})}
-            ${input({id:'coast-join-code',name:'invite',required:true,minlength:24,maxlength:24,autocapitalize:'none',spellcheck:'false',autocorrect:'off',enterkeyhint:'go','aria-describedby':'coast-room-status'})}
-            ${button(t('Join room','Unirse a la sala'),{id:'coast-join-submit',class:'ac-alt',type:'submit','data-room':'join',variant:'secondary'})}
+            ${input({id:'coast-join-code',name:'invite',required:true,autocapitalize:'none',spellcheck:'false',autocorrect:'off',enterkeyhint:'go','aria-describedby':'coast-room-status'})}
+            ${button(t('Join room','Unirse a la sala'),{id:'coast-join-submit',class:'ac-alt',type:'submit','data-room':'join',variant:'secondary',disabled:true})}
           </form>`,{class:'ac-lobby-card'})}</main>`;
       if (!lobby.isConnected) document.body.replaceChildren(lobby);
       const code = lobby.querySelector('#coast-join-code');
@@ -101,9 +107,15 @@ export function mountPrivateRooms() {
       else if (focus) document.getElementById(focus)?.focus();
     }
     lobby.querySelector('.ac-brand').setAttribute('aria-busy', String(connection !== 'ready'));
+    const nicknameInput = lobby.querySelector('#coast-nickname');
+    if (nicknameInput) {
+      nicknameInput.value = nickname;
+      nicknameInput.disabled = sending;
+      nicknameInput.setAttribute('aria-invalid', String(notice === 'invalid_nickname'));
+    }
     for (const control of lobby.querySelectorAll('main button[data-room]')) {
       const action = control.dataset.room;
-      control.disabled = locked || (action === 'start' && room.playerCount < 2) ||
+      control.disabled = locked || (action === 'join' && !canJoin()) || (action === 'start' && room.playerCount < 2) ||
         (action === 'invite' && room.playerCount >= 4);
       control.setAttribute('aria-busy', String(sendingType === action));
     }
@@ -112,7 +124,9 @@ export function mountPrivateRooms() {
 
   function lobbyTable(room) {
     const seats = seatMarks.map((mark, id) => `<li class="s${id}" ${id >= room.playerCount ? 'data-empty' : ''}>
-      <i aria-hidden="true">${mark}</i>${t('Seat ','Puesto ')}${id+1}${badge(id === room.seat ? t('You','Tú') : id >= room.playerCount ? t('Open','Disponible') : t('Joined','Ocupado'),{class:'ac-seat-badge',variant:'secondary'})}</li>`).join('');
+      <i aria-hidden="true">${mark}</i>
+      <bdi>${escapeText(room.nicknames?.[id] || t('Seat ','Puesto ') + (id+1))}</bdi>
+      ${badge(id === room.seat ? t('You','Tú') : id >= room.playerCount ? t('Open','Disponible') : t('Joined','Ocupado'),{class:'ac-seat-badge',variant:'secondary'})}</li>`).join('');
     return `<section aria-labelledby="coast-crew-title">${card(`
       <h2 id="coast-crew-title" aria-busy="${!room.host}">${t('At the table','En la mesa')} <span>${room.playerCount} / 4</span></h2>
       <ol class="ac-lobby-seats">${seats}</ol>
@@ -132,7 +146,7 @@ export function mountPrivateRooms() {
   function accept({ invite: code, ...next }) {
     if (current.room && !next.room) notice = 'closed';
     current = next;
-    if (next.room) draft = '';
+    if (next.room) draft = nickname = '';
     if (code) invite = { code, revision: next.room.inviteRevision };
     if (!next.room?.host || invite?.revision !== next.room.inviteRevision) invite = null;
   }
@@ -162,6 +176,7 @@ export function mountPrivateRooms() {
     if (sending || connection !== 'ready') return false;
     const { room, csrf } = current;
     const body = { type, ...fields, ...(room ? { roomId: room.id, revision: room.revision } : {}) };
+    if ((type === 'create' || type === 'join') && nickname) body.nickname = nickname;
     sending = true;
     sendingType = type;
     notice = '';
@@ -193,16 +208,22 @@ export function mountPrivateRooms() {
   }
 
   lobby.addEventListener('input', event => {
+    if (event.target.id === 'coast-nickname') {
+      nickname = event.target.value;
+      if (notice === 'invalid_nickname') { notice = ''; paint(); }
+    }
     if (event.target.id === 'coast-join-code') {
       draft = event.target.value;
       event.target.removeAttribute('aria-invalid');
-      if (notice === 'invite_unavailable') { notice = ''; paint(); }
+      if (notice === 'invite_unavailable') notice = '';
+      paint();
     }
   });
   lobby.addEventListener('submit', async event => {
     event.preventDefault();
     if (event.target.id !== 'coast-join') return;
     draft = String(new FormData(event.target).get('invite') ?? '');
+    if (!canJoin()) return;
     if (!await send('join', { invite: draft.trim() }) && notice === 'invite_unavailable') {
       const input = lobby.querySelector('#coast-join-code');
       input?.setAttribute('aria-invalid', 'true');

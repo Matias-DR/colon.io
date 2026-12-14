@@ -146,7 +146,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
     if(journal.length) {
       if(!$('coast-log')) root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));
-      $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${seat(e.actor,lang,table)}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
+      $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${esc(seat(e.actor,lang,table))}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
         (journal.length>logLimit?`<li>${button(t('Earlier moves','Jugadas anteriores'),{type:'button','data-ui':'more',class:'ac-text',variant:'ghost'})}</li>`:'');
     }
     if(network) paintNetwork();
@@ -170,6 +170,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const lastEntry=journal.at(-1)?.number;
     revision=room.revision;
     table.viewer=viewer=room.seat;
+    table.nicknames=room.nicknames;
     match={state:room.match.state, board, legalActions:()=>room.match.legal};
     journal=room.match.journal;
     mode=null;

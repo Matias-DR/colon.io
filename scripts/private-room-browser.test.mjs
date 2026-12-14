@@ -49,6 +49,76 @@ test('the online entry presents a labeled POST form without replacing the local 
   await page.getByRole('button', { name: 'Nueva isla', exact: true }).waitFor();
 });
 
+test('join requires a complete invitation and stays disabled after a rejected code until edited', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page } = await open(t);
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  const attempts = [];
+  page.on('request', request => {
+    if (request.method() === 'POST') attempts.push(request.postDataJSON());
+  });
+  await page.goto(web.origin + '/online?lang=es');
+  const code = page.getByLabel('Código de invitación');
+  const join = page.getByRole('button', { name: 'Unirse a la sala' });
+  await page.waitForFunction(() => document.querySelector('#coast-create')?.disabled === false);
+  for (const value of ['', 'a'.repeat(23), 'a'.repeat(25), 'a'.repeat(23) + '!']) {
+    await code.fill(value);
+    assert.ok(await join.isDisabled(), value || 'empty invitation');
+    await code.press('Enter');
+  }
+  assert.deepEqual(attempts, []);
+  const invite = 'a'.repeat(22) + '-_';
+  await code.fill(invite);
+  assert.ok(await join.isEnabled());
+  await join.click();
+  await page.getByRole('status').filter({ hasText: 'El código no está disponible o la sala está llena.' }).waitFor();
+  assert.deepEqual(attempts, [{ type: 'join', invite }]);
+  assert.ok(await join.isDisabled());
+  await code.fill('b'.repeat(24));
+  assert.ok(await join.isEnabled());
+  await code.clear();
+  assert.ok(await join.isDisabled());
+});
+
+test('both players see their nicknames as text in the lobby and after a match reload', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page: host } = await open(t);
+  const { page: guest } = await open(t, { viewport: { width: 320, height: 760 } });
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  const names = ['Mar <b>&</b>', 'W'.repeat(20)];
+  await host.goto(web.origin + '/online?lang=es');
+  await host.getByLabel('Apodo').fill(names[0]);
+  await host.getByRole('button', { name: 'English' }).click();
+  assert.equal(await host.getByLabel('Nickname').inputValue(), names[0]);
+  await host.getByRole('button', { name: 'Create private room' }).click();
+  await host.getByRole('button', { name: 'Generate invitation' }).click();
+  await guest.goto(web.origin + '/online?lang=es');
+  await guest.getByLabel('Apodo').fill(names[1]);
+  await guest.getByLabel('Código de invitación').fill(await host.getByLabel('Share this code').inputValue());
+  await guest.getByRole('button', { name: 'Unirse a la sala' }).click();
+  for (const page of [guest, host]) {
+    for (const name of names) await page.getByText(name, { exact: true }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await page.evaluate(names => names.every(name =>
+      ![location.href, JSON.stringify(localStorage), JSON.stringify(sessionStorage)].some(s => s.includes(name))), names));
+  }
+  await host.getByRole('button', { name: 'Start match' }).click();
+  await guest.locator('#coast-seats').waitFor();
+  await guest.reload();
+  for (const page of [host, guest]) {
+    await page.locator('#coast-seats strong').first().waitFor();
+    assert.deepEqual(await page.locator('#coast-seats strong').allTextContents(), names);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  assert.equal(await guest.locator('#coast-command h2').textContent(), 'Turno de ' + names[0]);
+  await host.locator('#coast-map [data-kind=vertex]').first().click();
+  assert.equal(await guest.locator('#coast-log li b').first().textContent(), names[0]);
+});
+
 test('room creation shows busy feedback on its action without moving the lobby', async t => {
   const web = await staticFiles.serveStatic({ '/': webRoot });
   const { page } = await open(t, { viewport: { width: 390, height: 800 }, reducedMotion: 'reduce' });
