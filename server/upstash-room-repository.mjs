@@ -9,6 +9,8 @@ const seatToken = /^[A-Za-z0-9_-]{43}$/;
 const inviteToken = /^[A-Za-z0-9_-]{24}$/;
 const digest = /^[a-f0-9]{64}$/;
 const envelopeLimit = 64 * 1024;
+// Three guests may compete for the same lobby snapshot. Each winner takes one seat.
+const maxJoinAttempts = 3;
 const error = (status, code) => ({ status, body: { error: code } });
 
 export function createUpstashRoomRepository({ redis, origin, key, now = Date.now }) {
@@ -78,41 +80,51 @@ export function createUpstashRoomRepository({ redis, origin, key, now = Date.now
       after ? roomExpiresAt(after.room) : 0, ROOM_LIMIT, remove.length, ROOM_MAX_AGE_MS, ...next.values()]);
   }
 
+  async function loadRooms(store, indexes) {
+    const ids = [...new Set((await fetchKeys(indexes)).filter(id => id !== null))];
+    if (ids.some(id => !roomId.test(id))) throw new Error('Invalid room index');
+    const ciphertexts = await fetchKeys(ids.map(dataKey));
+    const previous = new Map();
+    for (const [index, id] of ids.entries()) {
+      const ciphertext = ciphertexts[index];
+      if (ciphertext === null) continue;
+      const snapshot = open(id, ciphertext);
+      loadRoom(store, id, snapshot);
+      previous.set(id, { snapshot, ciphertext });
+    }
+    return previous;
+  }
+
   return {
     async run(input, transition) {
       try {
-        const store = new PrivateRoomStore(now);
-        const admission = input.body?.type === 'create' || input.body?.type === 'join';
-        if (admission && !await allowed(roomRateScope(store, input))) return error(429, 'rate_limited');
-
+        const joining = input.body?.type === 'join';
+        const admission = input.body?.type === 'create' || joining;
         const indexes = [];
         if (seatToken.test(input.token ?? '')) indexes.push(lookup('seat', input.token));
-        if (input.body?.type === 'join' && typeof input.body.invite === 'string' && inviteToken.test(input.body.invite)) {
+        if (joining && typeof input.body.invite === 'string' && inviteToken.test(input.body.invite)) {
           indexes.push(lookup('invite', input.body.invite));
         }
-        const ids = [...new Set((await fetchKeys(indexes)).filter(id => id !== null))];
-        if (ids.some(id => !roomId.test(id))) throw new Error('Invalid room index');
-        const ciphertexts = await fetchKeys(ids.map(dataKey));
-        const previous = new Map();
-        for (const [index, id] of ids.entries()) {
-          const ciphertext = ciphertexts[index];
-          if (ciphertext === null) continue;
-          const snapshot = open(id, ciphertext);
-          loadRoom(store, id, snapshot);
-          previous.set(id, { snapshot, ciphertext });
-        }
-        if (!admission && !await allowed(roomRateScope(store, input))) return error(429, 'rate_limited');
 
-        // The real room policy runs against only the scoped records just loaded.
-        const result = transition(store);
-        const id = result.changedRoomId;
-        if (!id) return result;
-        if (!roomId.test(id)) throw new Error('Invalid changed room');
-        const room = store.rooms.get(id);
-        const saved = await commit(id, previous.get(id), room ? saveRoom(store, room) : null);
-        if (saved === 1) return result;
-        if (saved === -1) return error(503, 'capacity');
-        if (saved === 0) return input.body?.type === 'join' ? error(404, 'invite_unavailable') : error(409, 'stale_room');
+        for (let attempt = 1; attempt <= maxJoinAttempts; attempt++) {
+          const store = new PrivateRoomStore(now);
+          if (admission && attempt === 1 && !await allowed(roomRateScope(store, input))) return error(429, 'rate_limited');
+          const previous = await loadRooms(store, indexes);
+          if (!admission && !await allowed(roomRateScope(store, input))) return error(429, 'rate_limited');
+
+          const result = transition(store);
+          const id = result.changedRoomId;
+          if (!id) return result;
+          if (!roomId.test(id)) throw new Error('Invalid changed room');
+          const room = store.rooms.get(id);
+          const saved = await commit(id, previous.get(id), room ? saveRoom(store, room) : null);
+          if (saved === 1) return result;
+          if (saved === -1) return error(503, 'capacity');
+          if (saved !== 0) return error(503, 'server_error');
+          if (!joining) return error(409, 'stale_room');
+          // A zero confirms nothing was written. Recheck the code and capacity on a fresh snapshot.
+        }
+        return error(404, 'invite_unavailable');
       } catch {
         // Never retry an uncertain write or switch to per-instance rooms.
       }

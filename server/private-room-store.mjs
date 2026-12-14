@@ -77,7 +77,6 @@ export class PrivateRoomStore {
     const room = entry && this.rooms.get(entry.roomId);
     if (!room || entry.expires <= this.now() || room.invite !== entry || room.status !== 'lobby' || room.members.length >= seatLimit) return null;
     const credential = this.newSession(room, room.members.length);
-    this.revokeInvite(room);
     room.members.push(credential.session.id);
     this.touch(room);
     return { ...credential, room };

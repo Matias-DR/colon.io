@@ -6,7 +6,7 @@ import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, se
 
 const endpoint = '/api/v1/private-room';
 const problems = {
-  invite_unavailable: ['That invitation is no longer available. Ask the host for a new code.', 'La invitación ya no está disponible. Pide un código nuevo al anfitrión.'],
+  invite_unavailable: ['This code is unavailable or the room is full.', 'El código no está disponible o la sala está llena.'],
   stale_room: ['The room changed. Check the latest turn before trying again.', 'La sala cambió. Revisa el turno antes de volver a intentarlo.'],
   action_unavailable: ['That action is not available on this turn.', 'Esa acción no está disponible en este turno.'],
   forbidden: ['Your seat could not be verified.', 'No se pudo verificar tu puesto.'],
@@ -69,7 +69,7 @@ export function mountPrivateRooms() {
     }
     table?.dispose();
     table = tableKey = null;
-    const key = JSON.stringify([lang, room?.id, room?.revision, invite?.revision]);
+    const key = JSON.stringify([lang, room?.id, room?.revision, room?.inviteRevision]);
     if (key !== lobbyKey || !lobby.isConnected) {
       const focus = lobby.contains(document.activeElement) ? document.activeElement.id : null;
       const changedStage = Boolean(lobby.querySelector('.ac-lobby-table')) !== Boolean(room);
@@ -116,12 +116,12 @@ export function mountPrivateRooms() {
     return `<section aria-labelledby="coast-crew-title">${card(`
       <h2 id="coast-crew-title" aria-busy="${!room.host}">${t('At the table','En la mesa')} <span>${room.playerCount} / 4</span></h2>
       <ol class="ac-lobby-seats">${seats}</ol>
-      ${room.host ? `<p>${t('Share a new code with one friend at a time. A code expires in 15 minutes or when replaced.', 'Comparte cada código con una sola persona. Caduca en 15 minutos o al reemplazarlo.')}</p>
+      ${room.host ? `<p>${t('Share the same code with up to three friends. It expires after 15 minutes or when you generate a new one.', 'Comparte el mismo código con hasta tres amigos. Caduca a los 15 minutos o al generar otro.')}</p>
         ${invite ? `${uiLabel(t('Share this code','Comparte este código'),{for:'coast-invite-code'})}<div class="ac-invite-line">
           ${input({id:'coast-invite-code',readonly:true,spellcheck:'false'})}
           ${button(`<span>${t('Copy code','Copiar código')}</span>${checkIcon()}`,{id:'coast-copy',type:'button',class:'ac-alt relative','data-room':'copy',variant:'secondary'})}</div>` : ''}
         <div class="ac-lobby-actions">
-          ${button(t('Generate invitation','Generar invitación'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
+          ${button(room.inviteRevision != null ? t('Regenerate code','Regenerar código') : t('Generate invitation','Generar invitación'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
           ${button(t('Start match','Iniciar partida'),{id:'coast-start',class:'ac-primary',type:'button','data-room':'start',variant:'default'})}
           ${button(t('Close room','Cerrar sala'),{id:'coast-leave',class:'ac-alt',type:'button','data-room':'leave',variant:'secondary'})}
         </div>` : `

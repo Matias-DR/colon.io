@@ -133,6 +133,40 @@ test('copying an invitation briefly shows a check only on success without moving
   assert.deepEqual(await copy.boundingBox(), before);
 });
 
+test('the host shares one room code with three independent browser profiles', { timeout: 60000 }, async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page: host } = await open(t, { viewport: { width: 320, height: 760 } });
+  const guests = await Promise.all([open(t), open(t), open(t)]);
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  await host.goto(web.origin + '/online?lang=es');
+  await host.getByRole('button', { name: 'Crear sala privada' }).click();
+  await host.getByRole('button', { name: 'Generar invitación' }).click();
+  const field = host.getByLabel('Comparte este código');
+  const firstCode = await field.inputValue();
+  await host.getByRole('button', { name: 'Regenerar código' }).click();
+  await host.waitForFunction(previous => document.querySelector('#coast-invite-code')?.value !== previous, firstCode);
+  const code = await field.inputValue();
+  assert.notEqual(code, firstCode);
+  await Promise.all(guests.map(async ({ page }) => {
+    await page.goto(web.origin + '/online?lang=en');
+    await page.getByLabel('Invitation code').fill(code);
+    await page.getByRole('button', { name: 'Join room' }).click();
+    await page.getByRole('heading', { name: 'Private lobby' }).waitFor();
+    assert.equal(await page.locator('#coast-invite-code').count(), 0);
+    assert.equal(await page.locator('#coast-start').count(), 0);
+  }));
+  await host.getByRole('heading', { name: /4 \/ 4/ }).waitFor();
+  assert.equal(await field.inputValue(), code);
+  assert.equal(await host.locator('#coast-invite').isDisabled(), true);
+  assert.equal(await host.locator('#coast-start').isEnabled(), true);
+  assert.ok(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await host.getByRole('button', { name: 'Iniciar partida' }).click();
+  await Promise.all([host, ...guests.map(({ page }) => page)].map(page =>
+    page.locator('#amber-coast[data-room-revision]').waitFor()));
+});
+
 test('two isolated browsers join privately, play setup and a turn, and resume after a disconnect', { timeout: 60000 }, async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');

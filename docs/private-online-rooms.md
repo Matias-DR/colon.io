@@ -1,6 +1,6 @@
 # Private online Amber Coast
 
-The server runs the existing two-to-four-seat Amber Coast rules. Players open the same `/online` page on separate browsers, join by one-time invitation, and play the same island. The browser submits a move, not a score, a die result, or a state. Local and portable play remain separate. This document describes the single-process server; see [Vercel Hobby deployment](vercel-private-rooms.md) for the stateless Function and Redis-backed mode.
+The server runs the existing two-to-four-seat Amber Coast rules. Players open the same `/online` page on separate browsers, join with a shared room code, and play the same island. The browser submits a move, not a score, a die result, or a state. Local and portable play remain separate. This document describes the single-process server; see [Vercel Hobby deployment](vercel-private-rooms.md) for the stateless Function and Redis-backed mode.
 
 On a room-enabled server, **Private multiplayer** is beside **New island** in the header. A pending request dims and disables the action in place. The compass indicates a lobby connection attempt, and the turn desk shows activity during a move or reconnect. Errors remain readable without a stream of progress messages.
 
@@ -21,7 +21,8 @@ A player may infer some information from public play. The server does not promis
 
 ## Room lifecycle
 
-- The host opens a lobby. No names, emails, chat, room search, or persistent identity. The host issues one code at a time and sends it directly to one friend; generating another invalidates the previous code. Each code is valid once, for up to 15 minutes, and is sent in a POST body, never a URL.
+- The host opens a lobby. No names, emails, chat, room search, or persistent identity. Choose **Generate invitation** once and share the same code privately with up to three guests. Each joins with an independent session. Anyone with the code can take a free seat, including a vacancy left by a departing guest. A full lobby refuses new arrivals.
+- A code lasts 15 minutes from issuance, not from the last join. **Regenerate code** replaces it immediately without affecting seated players. The code travels in a POST body, never a URL. Reloading restores a seat but not the plaintext code; the host can generate a replacement.
 - The host starts when 2–4 people have joined. Start revokes any outstanding code and locks membership. Closing the tab keeps the seat: reload in the same browser to resume. The host can close the room; a guest can leave a lobby or explicitly end an in-progress game by leaving. There is no bot substitution or cross-device recovery.
 - Rooms and credentials expire after 30 minutes without a successful mutation or at eight hours from creation, and are lost on server restart. Polling does not renew them. The app does not retain IP addresses, write access logs, or emit tracking events. This milestone caps the single process at 64 rooms, 4 KiB per API request body, and 24 journal entries per match, with separate bounds on reads, writes, and admissions.
 
@@ -42,6 +43,6 @@ For internet play, keep the Node listener on loopback. Set `RISKON_PUBLIC_ORIGIN
 
 Success is `{room,csrf}` (issue adds `invite`, leave returns `{room:null}`). A room view is `{id,revision,status,host,seat,playerCount,inviteRevision,match}`. `status` is `lobby` or `match`; `host` indicates the viewer, `inviteRevision` is the host-only active code's issuance revision or `null`, and `match` is null until start. The match view is `{seed,state,legal,journal}`; `state` contains public engine rendering fields and only the viewer's `resources`, `development`, and `points`. `winnerPoints` is public when the game ends. Legal commands are scoped to the acting seat. Journal entries contain `{number,actor,a}` and `dice` for a roll; `a` contains a type and a public target seat only when applicable. Offers have no terms in the journal.
 
-Errors carry `{error}` only. `invalid_request` (400/413/415), `forbidden` (403), `invite_unavailable` (404), `stale_room` and `action_unavailable` (409), `rate_limited` (429), `capacity` (503), and `server_error` (500) do not include internal state or credential material. An unavailable invitation always has the same response, whether it was invalid, expired, consumed, or revoked.
+Errors carry `{error}` only. `invalid_request` (400/413/415), `forbidden` (403), `invite_unavailable` (404), `stale_room` and `action_unavailable` (409), `rate_limited` (429), `capacity` (503), and `server_error` (500) do not include internal state or credential material. An invalid, expired or revoked invitation and an attempt to join a full room return the same response.
 
 Code review focus: [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [OWASP CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).

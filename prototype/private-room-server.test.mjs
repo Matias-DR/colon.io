@@ -68,7 +68,7 @@ async function harness(options = {}) {
   return { origin, close, makeClient };
 }
 
-test('private room lifecycle: invite rotation, one-use admission, start lock, authorized moves and leave', async t => {
+test('private room lifecycle: rotate a shared code, admit distinct guests, lock on start and play', async t => {
   const h = await harness(); t.after(h.close);
   const host = h.makeClient();
   let { response, data } = await host.request(undefined, { type: 'create' });
@@ -82,10 +82,24 @@ test('private room lifecycle: invite rotation, one-use admission, start lock, au
   assert.equal(rejectedOld.response.status, 404); assert.deepEqual(rejectedOld.data, { error: 'invite_unavailable' });
   const joined = await guest.request(undefined, { type: 'join', invite: rotated.data.invite });
   assert.equal(joined.response.status, 200); assert.equal(joined.data.room.playerCount, 2);
-  const reuse = h.makeClient(); const used = await reuse.request(undefined, { type: 'join', invite: rotated.data.invite });
-  assert.equal(used.response.status, 404); assert.deepEqual(used.data, { error: 'invite_unavailable' });
-  const started = await host.request(undefined, { type: 'start', roomId: joined.data.room.id, revision: joined.data.room.revision });
+  const join = client => client.request(undefined, { type: 'join', invite: rotated.data.invite });
+  const duplicate = await join(guest);
+  assert.equal(duplicate.response.status, 404);
+  assert.deepEqual(duplicate.data, { error: 'invite_unavailable' });
+  const second = await join(h.makeClient());
+  assert.equal(second.response.status, 200);
+  assert.equal(second.data.room.playerCount, 3);
+  assert.equal(second.data.room.seat, 2);
+  assert.equal(second.data.room.inviteRevision, null);
+  assert.notEqual(second.data.csrf, joined.data.csrf);
+  const { data: lobby } = await host.request();
+  assert.equal(lobby.room.inviteRevision, rotated.data.room.inviteRevision);
+  const started = await host.request(undefined, { type: 'start', roomId: lobby.room.id, revision: lobby.room.revision });
   assert.equal(started.response.status, 200); assert.equal(started.data.room.status, 'match');
+  assert.equal(started.data.room.inviteRevision, null);
+  const late = await join(h.makeClient());
+  assert.equal(late.response.status, 404);
+  assert.deepEqual(late.data, { error: 'invite_unavailable' });
   assert.equal(started.data.room.match.legal.length, 1);
   const move = await host.request(undefined, { type: 'move', roomId: joined.data.room.id, revision: started.data.room.revision, action: { type: 'pass' } });
   assert.equal(move.response.status, 200);

@@ -1,12 +1,18 @@
 # Current handoff
 
+## Shared room codes · 2026-12-13
+
+The host can send one [room code](private-online-rooms.md#room-lifecycle) to three guests. Each gets an independent seat. Regenerating, starting or closing invalidates the code, and joining does not extend the 15-minute window. A full lobby rejects joins until a seat opens. See `server/private-room-store.mjs`, `server/upstash-room-repository.mjs` and `prototype/coast-online.mjs`.
+
+Web, offline and Vercel builds passed with 94 Node, 60 browser, 5 private-room and 1 simulated production tests. **Next:** check the hosted room separately if requested.
+
 ## Stable action feedback · 2026-12-13
 
-**Copy code** shows a Lucide check for 1.5 seconds only after the clipboard write succeeds, without a separate notification. Verified unchanged button bounds at 320 and 1024 px. See `prototype/coast-online.mjs`, `coast-online.css`, `ui/primitives.jsx` and `scripts/private-room-browser.test.mjs`. Invitations are single-use; let each guest join before issuing the next.
+**Copy code** shows a Lucide check for 1.5 seconds only after the clipboard write succeeds, without a separate notification. Verified unchanged button bounds at 320 and 1024 px. See `prototype/coast-online.mjs`, `coast-online.css`, `ui/primitives.jsx` and `scripts/private-room-browser.test.mjs`.
 
 Across the [private rooms](private-online-rooms.md), Coast trade dialog, Atlas, Estuary and Three Ports, errors use [out-of-flow hints](dark-ui.md#action-feedback) via `prototype/ui/feedback.mjs` and `theme.css`; routine receipts stay in history and live regions.
 
-Stable feedback shipped in `1e95c34`; the copy check is prepared for `main`. Passed web, offline and production builds, 92 Node, 60 browser, 4 private-room and 1 simulated production tests. **Next:** verify the hosted button separately if requested.
+Stable feedback shipped in `1e95c34`; the copy check shipped in `2204eaa`. Passed web, offline and production builds, 92 Node, 60 browser, 4 private-room and 1 simulated production tests.
 
 ## Private room layout · 2026-12-13
 
@@ -46,7 +52,7 @@ Use `main` as the production branch of `Matias-DR/colon.io`, with the repository
 
 ## Private rooms on the local Node server
 
-Run `npm run build`, then `node server/serve.mjs`. Open the [private room](http://127.0.0.1:8787/online?lang=es) in two separate browser profiles to create a lobby, share a single-use code, and play. [Design, privacy boundaries, and hosting instructions](private-online-rooms.md) cover the 2–4 seat limit, server-owned play, and memory-only rooms.
+Run `npm run build`, then `node server/serve.mjs`. Open the [private room](http://127.0.0.1:8787/online?lang=es) in separate browser profiles to create a lobby, share one code, and play. [Design, privacy boundaries, and hosting instructions](private-online-rooms.md) cover the 2–4 seat limit, server-owned play, and memory-only rooms.
 
 **Evidence:** Node 78/78, production build, existing browser suite 50/50, and new room browser suite 2/2. Independent checks confirmed room isolation, expiry, and HTTPS-origin cookie settings; the Spanish local opening matched the pre-feature build. See the [milestone](../odd/tasks/private-online-rooms.md) for details. **Next:** Configure a dedicated HTTPS origin before testing across devices over the internet. No deployment or live TLS test ran.
 
