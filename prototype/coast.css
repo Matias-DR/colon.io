@@ -8,12 +8,21 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #amber-coast :is(button,a,input,select,summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 #amber-coast button:disabled { cursor: not-allowed; opacity: .52; }
 #amber-coast .ac-width { width: min(1280px, calc(100% - clamp(32px, 7.5vw, 124px))); max-width: none; margin-inline: auto; }
-.ac-icon { display: inline-block; flex: none; vertical-align: middle; }
+.ac-icon, .ac-die {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  pointer-events: none;
+  width: var(--ac-icon-size);
+  height: var(--ac-icon-size);
+  background: url("./coast-icons.webp?inline") no-repeat;
+  background-size: 500% 400%;
+}
+#amber-coast :is(.ac-icon, .ac-die) svg { width: 100%; height: 100%; fill: var(--background); }
 #amber-coast .ac-top { color: var(--foreground); background: #0b2024; border-bottom: 1px solid var(--border); }
 .ac-bar,.ac-bar nav,.ac-brand,.ac-charthead,.ac-actions { display: flex; align-items: center; }
 .ac-bar { min-height: 62px; gap: 20px; }
 #amber-coast .ac-brand { gap: 10px; font: 700 1.25rem/1 "Space Grotesk Variable", system-ui, sans-serif; letter-spacing: .04em; color: var(--foreground); text-decoration: none; }
-.ac-brand .ac-icon { color: var(--primary); }
 .ac-bar nav { margin-left: auto; gap: 8px; }
 #amber-coast .ac-nav,#amber-coast .ac-new { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; }
 #amber-coast .ac-lang { font-size: 0.75rem; }
@@ -79,9 +88,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-actions { width: 100%; gap: 6px; }
 .ac-actions button { flex: 1; }
 .ac-dice { display: flex; align-items: center; gap: 4px; margin-top: 10px; color: var(--muted-foreground); font: 0.6875rem "Space Grotesk Variable",system-ui,sans-serif; }
-.ac-dice span { margin-left: 5px; }
-.ac-die { width: 26px; height: 26px; }
-.ac-die rect { fill: var(--muted); stroke: var(--primary); }.ac-die circle { fill: var(--foreground); }
+.ac-dice span:last-child { margin-left: 5px; }
+.ac-die { --ac-icon-size: 26px; }
 #coast-command > :first-child { margin-top: 0; }
 .ac-players { display: grid; gap: 12px; min-width: 0; }
 #coast-seats { display: grid; gap: 8px; list-style: none; padding: 0; }
@@ -130,11 +138,11 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 @media (max-width:650px) {
   #amber-coast .ac-width { width: calc(100% - 24px); }
   .ac-bar { min-height: 50px; gap: 6px; flex-wrap: wrap; padding-block: 5px; }.ac-bar nav { gap: 1px; }#amber-coast .ac-new,#amber-coast .ac-nav { font-size: 0.75rem; }
-  #amber-coast .ac-brand { font-size: 1rem; gap: 4px; }.ac-brand .ac-icon { width: 25px; }.ac-intro { padding: 16px 0 13px; }.ac-sub { font-size: 0.75rem; }
+  #amber-coast .ac-brand { font-size: 1rem; gap: 4px; }.ac-brand .ac-icon { width: 25px; height: 25px; }.ac-intro { padding: 16px 0 13px; }.ac-sub { font-size: 0.75rem; }
   .ac-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }.ac-left,.ac-side { display: contents; }.ac-chartpane,.ac-hand,.ac-players,.ac-command { width: 100%; }
   .ac-chartpane { order: 1; }.ac-command-region { order: 2; }.ac-hand-region { order: 3; }.ac-players-region { order: 4; }.ac-mapwrap { height: clamp(295px,87vw,410px); }
-  .ac-compass { left: 10px; top: 8px; }.ac-compass svg { width: 25px; height: 25px; }
-  #coast-hand { gap: 4px; }.ac-resource { padding-inline: 2px; }.ac-resource-art { min-height: 26px; }.ac-resource-art svg { width: 28px; height: 28px; }
+  .ac-compass { left: 10px; top: 8px; }.ac-compass .ac-icon { width: 25px; height: 25px; }
+  #coast-hand { gap: 4px; }.ac-resource { padding-inline: 2px; }.ac-resource-art { min-height: 26px; }.ac-resource-art .ac-icon { width: 28px; height: 28px; }
   .ac-resource b { font-size: 1.1875rem; }:is(.ac-hand,.ac-players,.ac-journal) h2 { font-size: 1.3125rem; }#coast-log li { gap: 6px; }.ac-controlset { margin-top: 10px; }
 }
 @media (max-width: 420px) {

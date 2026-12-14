@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast icons · 2026-12-14
+
+The 20 custom interface icons are editable in [Blender](../art/coast-icons.blend). Render the orthographic camera to [the transparent 5 × 4 WebP](../prototype/coast-icons.webp) in the row order in `prototype/coast-ui-kit.mjs`. The game adds the die pips. `prototype/coast.css` embeds the sheet for both web and offline play. Lucide and the board illustrations are unchanged.
+
+Checked all icons, six die faces, and desktop and 320 px layouts. Web, offline and production-mode builds passed, as did 95 Node, 66 browser, 8 private-room and 1 simulated production tests. **Next:** retain the transparent margins when editing the models.
+
 ## Coast turn cards · 2026-12-14
 
 [Amber Coast](amber-coast.md) marks the current player's card with a 2 px primary border and `aria-current`. The heading above the cards now says **Your turn** or names the active player. The action panel disappears when empty. See `prototype/coast-panels.mjs`, `coast-app.mjs`, `coast.css` and `coast-online.css`.

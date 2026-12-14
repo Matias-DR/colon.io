@@ -23,6 +23,16 @@ test('the single HTML file plays with the network offline and no local server', 
     await page.goto(pathToFileURL(file).href);
     assert.ok(await page.evaluate(async () =>
       (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
+    const positions = await page.locator('#coast-hand .ac-icon').evaluateAll(async icons => {
+      const styles = icons.map(icon => getComputedStyle(icon));
+      const source = styles[0].backgroundImage;
+      if (!styles.every(style => style.backgroundImage === source)) throw new Error('Expected one resource sheet');
+      const sheet = new Image();
+      sheet.src = source.match(/^url\("(.+)"\)$/)?.[1] ?? '';
+      await sheet.decode();
+      return styles.map(style => style.backgroundPosition);
+    });
+    assert.equal(new Set(positions).size, 5);
     await page.locator('#coast-map [data-kind=vertex]').first().click({timeout:4000});
     assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'),'setup-road');
     const old=await page.locator('#amber-coast').getAttribute('data-shape');
