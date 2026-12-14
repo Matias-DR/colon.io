@@ -82,6 +82,55 @@ test('join requires a complete invitation and stays disabled after a rejected co
   assert.ok(await join.isDisabled());
 });
 
+test('the trade partner list routes bank and port exchanges to the matching legal move', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { generateIsland } = await import('../prototype/coast-map.mjs');
+  const { page } = await open(t);
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  const match = createOnlineMatch({ players: 2, seed: 'COBRE-27' }).view(0);
+  const board = generateIsland(match.seed);
+  const room = { id: 'test', revision: 1, status: 'match', seat: 0, playerCount: 2, nicknames: ['Mar', 'Sol'], match };
+  match.state.phase = 'main';
+  Object.assign(match.state.players[0].resources, { wood: 2, brick: 4 });
+  const wood = { type: 'bank', give: 'wood', get: 'ore' };
+  const brick = { type: 'bank', give: 'brick', get: 'wheat' };
+  match.legal = [{ type: 'end' }, wood, brick];
+  const moves = [];
+  await page.route(url => url.pathname === api, route => {
+    if (route.request().method() === 'POST') moves.push(route.request().postDataJSON().action);
+    return route.fulfill({ json: { room, csrf: 'test' } });
+  });
+  function ownPort(resource) {
+    const port = board.ports.find(p => p.resource === resource);
+    match.state.buildings[board.edges[port.edge].a] = { owner: 0, type: 'settlement' };
+  }
+  ownPort('wood');
+  for (const [destination, exchange, expected] of [
+    ['Bank (4:1)', '4 Brick → 1 Grain', brick],
+    ['Port (3:1)', '3 Brick → 1 Grain', brick],
+    ['Specialty port (2:1)', '2 Timber → 1 Ore', wood],
+  ]) {
+    if (destination === 'Port (3:1)') ownPort(null);
+    await page.goto(web.origin + '/online?lang=en');
+    await page.getByRole('button', { name: 'Trade', exact: true }).click();
+    const partner = page.getByLabel('Trade with');
+    assert.equal(await partner.inputValue(), '');
+    assert.ok(await partner.getByRole('option', { name: 'Sol' }).isEnabled());
+    assert.equal(await partner.getByRole('option', { name: 'Bank (4:1)' }).isDisabled(), destination !== 'Bank (4:1)');
+    await partner.selectOption({ label: destination });
+    const choices = page.getByLabel('Available exchanges');
+    assert.equal(await choices.inputValue(), '');
+    assert.deepEqual(await choices.locator('option:enabled').allTextContents(), [exchange]);
+    await choices.selectOption({ label: exchange });
+    await page.getByRole('button', { name: 'Make exchange' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    assert.deepEqual(moves.at(-1), expected);
+  }
+  assert.equal(moves.length, 3);
+});
+
 test('both players see their nicknames as text in the lobby and after a match reload', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');

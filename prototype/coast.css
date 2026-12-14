@@ -65,7 +65,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .s2, .coast-chart .seat-2 { --seat: var(--chart-4); }
 .s3, .coast-chart .seat-3 { --seat: var(--chart-1); }
 #coast-command h2 { font-weight: 600; font-size: clamp(1.5rem,2.3625vw,2.125rem); margin: 0; line-height: 1.06; }
-#coast-command .ac-instruction { margin-top: 8px; font-size: 0.8125rem; color: var(--muted-foreground); line-height: 1.48; }
+#coast-command .ac-turn-details { margin-top: 8px; font-size: 0.8125rem; color: var(--muted-foreground); line-height: 1.48; }
 .ac-controlset { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
 #amber-coast :is(.ac-primary,.ac-alt,.ac-card) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; font-size: 0.8125rem; font-weight: 650; }
 #amber-coast .ac-text { font-size: 0.75rem; text-decoration: underline; text-underline-offset: 3px; }
@@ -97,6 +97,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #coast-dialog p { font-size: 0.8125rem; line-height: 1.5; color: var(--muted-foreground); }
 #coast-dialog label { display: block; font-size: 0.8125rem; font-weight: 600; margin: 12px 0 7px; }
 #coast-dialog select { width: 100%; margin-top: 3px; }
+#coast-dialog:has(#coast-partner) h2, #coast-dialog label[for="coast-partner"] { margin: 0; }
 #coast-trade-error { position: absolute; inset-block: auto calc(100% + .25rem); max-width: 100%; }
 .ac-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ac-zoom { display: flex; gap: 2px; align-items: center; }
@@ -133,6 +134,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-resource b { font-size: 1.1875rem; }:is(.ac-hand,.ac-players,.ac-journal) h2 { font-size: 1.3125rem; }#coast-log li { gap: 6px; }.ac-controlset { margin-top: 10px; }
 }
 @media (max-width: 420px) {
+  #coast-dialog:has(#coast-partner) { padding: 14px; }
   .ac-bar:has(.ac-private-link) .ac-new .ac-icon { display: none; }
   .ac-hand { padding-inline: 8px; }
 }

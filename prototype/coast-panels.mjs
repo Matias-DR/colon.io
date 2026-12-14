@@ -67,45 +67,33 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   const t=dict(lang), {state:s}=match, p=s.players[viewer], phase=s.phase;
   const playerName=id=>esc(seat(id,lang,table));
   const available=type=>legal.some(a=>a.type===type);
-  let title=t('YOUR TURN','TU TURNO'),desc='',controls='';
+  let title=t('YOUR TURN','TU TURNO'),details='',controls='';
   const make=(a,text,css='ac-primary')=>btn('act',text,css,{'data-index':legal.indexOf(a)});
   const mapMode=modeFor(s,mode,viewer),kind=commandKind[mapMode];
   const choices=kind?legal.filter(a=>a.type===mapMode):[];
-  const instruction=body=>body?`<p class="ac-instruction">${body}</p>`:'';
   if(phase==='finished') {
     title=s.winner===viewer?t('You won the island!','¡La isla es tuya!'):t(playerName(s.winner)+' wins', 'Victoria de '+playerName(s.winner));
     const score=s.winnerPoints ?? s.players[s.winner].points;
-    desc=t('Victory at','Victoria con')+' '+score+' '+points(score,t)+'.';
+    details=t('Victory at','Victoria con')+' '+score+' '+points(score,t)+'.';
     controls=btn('new',icon('islands')+(online?t('Leave room','Salir de la sala'):t('Play another island','Jugar otra isla')),'ac-primary');
   } else if(s.actor!==viewer) {
     title=t('Turn: ','Turno de ')+playerName(s.actor);
     if(!online)controls=btn('advance',icon('bolt',17)+t('Advance rival','Avanzar rival'),'ac-alt');
   } else if(kind && choices.length) {
-    const directions = {
-      settlement: t('Select a junction on the chart to found a settlement.', 'Elige un cruce en la carta para fundar un poblado.'),
-      city: t('Select a settlement to upgrade it to a city.', 'Elige un poblado para convertirlo en ciudad.'),
-      road: t('Select a highlighted edge to lay a road.', 'Elige un tramo marcado para construir un camino.'),
-      robber: t('Select another tile to move the robber.', 'Elige otro terreno para mover al ladrón.'),
-    };
-    desc=directions[mapMode];
     if(phase==='main') controls=btn('cancel',t('Back','Volver'),'ac-text');
   } else if(phase==='roll') {
-    desc=t('Everyone collects from matching hexes. A seven wakes the robber.','Todos cobran de los terrenos que coincidan. Un siete activa al ladrón.');
     controls=make(legal.find(a=>a.type==='roll'), icon('dice')+t('Roll dice','Lanzar dados'));
   } else if(phase==='discard') {
-    desc=t('A seven was rolled. Return cards until you have discarded half your original hand.','Salió un siete. Devuelve cartas hasta descartar la mitad de tu mano original.');
     controls=legal.map(a=>make(a,icon(a.resource)+label(a.resource,lang),'ac-alt')).join('');
   } else if(phase==='steal') {
-    desc=t('Choose a rival to take one random card.','Elige un rival para robarle una carta al azar.');
     controls=legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('');
   } else if(phase==='offer') {
     const o=s.offer, bundle=b=>RESOURCES.filter(r=>b[r]).map(r=>b[r]+' '+label(r,lang)).join(', ');
-    desc=t('Trade offer from ','Oferta de ')+playerName(o.from)+'. '+t('You receive ','Recibes ')+bundle(o.give)+t('; you give ','; entregas ')+bundle(o.get)+'.';
+    details=t('Trade offer from ','Oferta de ')+playerName(o.from)+'. '+t('You receive ','Recibes ')+bundle(o.give)+t('; you give ','; entregas ')+bundle(o.get)+'.';
     const accept=legal.find(a=>a.type==='accept');
     if(accept && RESOURCES.every(r=>p.resources[r]>=(o.get[r]||0)))controls+=make(accept,t('Accept offer','Aceptar oferta'));
     controls+=make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt');
   } else if(phase==='main') {
-    desc=t('Build or trade in any order before ending your turn.','Construye o negocia en el orden que prefieras antes de terminar.');
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,18)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
       <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt')}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
   }
@@ -113,7 +101,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     controls+=Object.keys(p.development).filter(k=>p.development[k]>0).map(k=>btn('dev',icon('cards',15)+label(k,lang)+' ×'+p.development[k],'ac-card',{'data-card':k,disabled:!available(k)})).join('');
   }
   return {choices,kind,html:
-    `<h2>${title}</h2>${instruction(desc)}
+    `<h2>${title}</h2>${details?`<p class="ac-turn-details">${details}</p>`:''}
     ${s.dice?`<div class="ac-dice" aria-label="${t('Last roll','Última tirada')} ${s.dice.join(' + ')}">${die(s.dice[0])}${die(s.dice[1])}<span>${t('Last roll','Última tirada')} <b>${s.dice[0]+s.dice[1]}</b></span></div>`:''}
     ${controls?`<div class="ac-controlset">${controls}</div>`:''}`};
 }

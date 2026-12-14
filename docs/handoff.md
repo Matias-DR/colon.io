@@ -1,5 +1,11 @@
 # Current handoff
 
+## Room entry and trade controls · 2026-12-14
+
+[Private rooms](private-online-rooms.md) gate Join on code format and disable rejected codes until edited. [Amber Coast](amber-coast.md) drops turn hints but keeps offer terms and scores. **Trade with** includes players, bank and ports. **Have** shows the player's stock. See `prototype/coast-online.mjs`, `coast-panels.mjs`, `coast-trade.jsx` and `coast.css`.
+
+Web, offline and Vercel builds passed with 95 Node, 65 browser, 8 private-room and 1 simulated production tests. The browser checks cover the shared code in four profiles, literal nickname text after reload, and trade amounts at 320 px. **Next:** check a hosted room only if requested.
+
 ## Temporary room nicknames · 2026-12-14
 
 [Private multiplayer](private-online-rooms.md) accepts an optional nickname when creating or joining a room. Named and unnamed guests use the same code. Nicknames follow seats through reloads and disappear on departure or expiry. See `prototype/coast-online.mjs`, `coast-ui-kit.mjs`, `server/private-room-api.mjs` and `private-room-store.mjs`. The Redis fixture verifies that an invalid nickname takes no seat and a later join can still use that code.

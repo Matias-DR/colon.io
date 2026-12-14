@@ -161,12 +161,12 @@ test('new island changes playable geography, while a seed reproduces it and mobi
 });
 
 // Use public controls and explicit chart choices for the COBRE-27 fixture.
-async function advanceTable(page, stopAtMain) {
-  return page.evaluate(stopAtMain => {
+async function advanceTable(page, stopAtPhase) {
+  return page.evaluate(stopAtPhase => {
     const root=document.querySelector('#amber-coast');
     for (let i=0;i<45;i++) {
       const phase=root.dataset.phase, mine=root.dataset.actor==='0';
-      if(phase==='finished'||(stopAtMain&&mine&&phase==='main')) return phase;
+      if(phase==='finished'||(mine&&phase===stopAtPhase)) return phase;
       const control=selector=>root.querySelector('#coast-command '+selector+':not(:disabled)');
       const targets = root.querySelectorAll('#coast-map [data-kind]');
       if (mine && targets.length) {
@@ -182,13 +182,47 @@ async function advanceTable(page, stopAtMain) {
       button.click();
     }
     return root.dataset.phase;
-  },stopAtMain);
+  },stopAtPhase);
 }
+
+test('turn controls and the trade dialog show game data without instructions', async t => {
+  const page = await open(t, 320);
+  const instructions = page.locator('#coast-command p');
+  const setupText = await instructions.allTextContents();
+  assert.equal(await advanceTable(page, 'roll'), 'roll');
+  const rollText = await instructions.allTextContents();
+  await page.getByRole('button', { name: 'Lanzar dados' }).click();
+  assert.equal(await advanceTable(page, 'main'), 'main');
+  await t.test('setup, roll and main turn have no description between the title and actions', async () => {
+    assert.deepEqual([...setupText, ...rollText, ...await instructions.allTextContents()], []);
+  });
+  const hand = await page.locator('#coast-hand [data-resource] b').allTextContents();
+  await page.getByRole('button', { name: 'Comerciar', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await t.test('the introductory offer explanation is gone', async () => {
+    assert.doesNotMatch(await dialog.innerText(), /Envía una oferta|Las cartas solo cambian/);
+  });
+  await t.test('each row shows the current hand beside the resource and fits on mobile', async () => {
+    assert.deepEqual(await dialog.locator('thead th').allTextContents(), ['Recurso', 'Tienes', 'Dar', 'Pedir']);
+    assert.equal(hand.length, 5);
+    assert.deepEqual(await dialog.locator('tbody tr td:first-of-type').allTextContents(), hand);
+    assert.ok(await dialog.locator('[data-slot="table-container"]').evaluate(el => el.scrollWidth <= el.clientWidth));
+    // Leave room for two digits and the native number spinner.
+    assert.ok(await dialog.locator('input').evaluateAll(fields => fields.every(field => {
+      const style = getComputedStyle(field);
+      return field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) >= 34;
+    })));
+  });
+  await t.test('the separate bank section and empty-hand notice are gone', async () => {
+    assert.doesNotMatch(await dialog.innerText(), /Banco y puertos|Normalmente 4:1|Tu mano todavía no alcanza/);
+    assert.equal(await dialog.locator('#coast-exchange').count(), 0);
+  });
+});
 
 test('a real local trade gets a response and the visible table plays through to ten points', {timeout:90000}, async t => {
   const page=await open(t);
   for(let i=0;i<6;i++) {
-    if(await advanceTable(page,true)==='main' && await page.locator('#amber-coast').getAttribute('data-actor')==='0') break;
+    if(await advanceTable(page,'main')==='main' && await page.locator('#amber-coast').getAttribute('data-actor')==='0') break;
   }
   await page.getByRole('button',{name:'Comerciar',exact:true}).click();
   assert.equal(await page.locator('#coast-partner').inputValue(), '');
@@ -206,7 +240,7 @@ test('a real local trade gets a response and the visible table plays through to 
   await page.waitForFunction(()=>document.querySelector('#coast-log').innerText.includes('Propuesta de intercambio'));
   await page.waitForFunction(()=>/Intercambio (aceptado|rechazado)/.test(document.querySelector('#coast-log').innerText));
   let phase;
-  for(let pass=0;pass<90 && phase!=='finished';pass++) phase=await advanceTable(page,false);
+  for(let pass=0;pass<90 && phase!=='finished';pass++) phase=await advanceTable(page);
   assert.equal(phase,'finished');
   assert.match(await page.locator('#coast-command').innerText(),/Victoria con (1[0-9]|[2-9][0-9]) puntos/);
   assert.ok(await page.getByRole('button',{name:'Jugar otra isla',exact:true}).isVisible());
