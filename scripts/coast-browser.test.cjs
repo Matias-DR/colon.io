@@ -50,6 +50,7 @@ test('individual player cards mark only the current seat with a primary border',
     return color;
   });
   async function checkCards(active) {
+    assert.equal(await page.locator('.ac-players h2').innerText(), active === 0 ? 'Tu turno' : 'Turno de Alba');
     const styles = await cards.evaluateAll(items => items.map(item => {
       const css = getComputedStyle(item);
       return { width: css.borderWidth, color: css.borderColor, style: css.borderStyle };
@@ -133,7 +134,7 @@ test('the log appears only after a move and panels omit numbered subtitles, roun
   const journal = page.locator('.ac-journal, #coast-log, .ac-log-empty');
   assert.equal(await journal.count(), 0);
   await page.locator('#coast-map [data-kind=vertex]').first().click();
-  for (const headings of [['Tus recursos','En la mesa','Bitácora'], ['Your resources','At the table','Voyage log']]) {
+  for (const headings of [['Tus recursos','Tu turno','Bitácora'], ['Your resources','Your turn','Voyage log']]) {
     assert.equal(await deskHeader.count(), 0);
     assert.equal(await page.locator('.ac-command-region').isVisible(), false);
     assert.ok(await page.locator('#coast-map [data-kind=edge]').count() > 0);
@@ -281,6 +282,7 @@ test('a real local trade gets a response and the visible table plays through to 
   for(let pass=0;pass<90 && phase!=='finished';pass++) phase=await advanceTable(page);
   assert.equal(phase,'finished');
   assert.equal(await page.locator('#coast-seats [aria-current=true]').count(), 0);
+  assert.equal(await page.locator('.ac-players h2').innerText(), 'En la mesa');
   assert.match(await page.locator('#coast-command').innerText(),/Victoria con (1[0-9]|[2-9][0-9]) puntos/);
   assert.ok(await page.getByRole('button',{name:'Jugar otra isla',exact:true}).isVisible());
 });

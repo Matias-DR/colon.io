@@ -143,6 +143,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-seed').textContent=t('SEED / ','SEMILLA / ')+board.seed;
     $('coast-command').innerHTML=panel.html;
     const inv=drawInventory(s,lang,table);
+    $('coast-turn-title').textContent=inv.turnTitle;
     $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
     if(journal.length) {
       if(!$('coast-log')) root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));

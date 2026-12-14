@@ -2,9 +2,9 @@
 
 ## Coast turn cards · 2026-12-14
 
-[Amber Coast](amber-coast.md) marks the current player's card with a 2 px primary border and `aria-current` instead of a turn banner. The action panel disappears when empty. See `prototype/coast-panels.mjs`, `coast.css` and `coast-online.css`.
+[Amber Coast](amber-coast.md) marks the current player's card with a 2 px primary border and `aria-current`. The heading above the cards now says **Your turn** or names the active player. The action panel disappears when empty. See `prototype/coast-panels.mjs`, `coast-app.mjs`, `coast.css` and `coast-online.css`.
 
-Verified local and private turn changes, card layouts from 320 to 1366 px, and web, offline and production-mode builds. Passed 95 Node, 66 browser, 8 private-room and 1 simulated production tests. **Next:** check a hosted room only if requested.
+Verified both languages, local and private turn changes, and long nicknames at 320 px.
 
 ## Room entry and trade controls · 2026-12-14
 

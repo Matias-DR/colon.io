@@ -164,9 +164,16 @@ test('both players see their nicknames as text in the lobby and after a match re
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   assert.equal(await guest.locator('#coast-seats [aria-current=true] strong').textContent(), names[0]);
+  assert.equal(await host.locator('.ac-players h2').textContent(), 'Your turn');
+  assert.equal(await guest.locator('.ac-players h2').textContent(), 'Turno de ' + names[0]);
   assert.equal(await guest.locator('.ac-command-region').isVisible(), false);
   await host.locator('#coast-map [data-kind=vertex]').first().click();
   assert.equal(await guest.locator('#coast-log li b').first().textContent(), names[0]);
+  await host.locator('#coast-map [data-kind=edge]').first().click();
+  await guest.getByRole('heading', { name: 'Tu turno', exact: true }).waitFor();
+  await host.setViewportSize({ width: 320, height: 760 });
+  assert.equal(await host.locator('.ac-players h2').textContent(), names[1] + "’s turn");
+  assert.ok(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
 test('room creation shows busy feedback on its action without moving the lobby', async t => {

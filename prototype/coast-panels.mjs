@@ -34,7 +34,7 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
       </section>
       <aside class="ac-side"><section class="ac-command-region" aria-label="${t('Turn desk','Puesto de mando')}">${card('<div id="coast-command"></div>', { class:'ac-command' })}</section>
         <section class="ac-players-region ac-players" aria-label="${t('Standings','Clasificación')}">
-          <h2>${t('At the table','En la mesa')}</h2><ol id="coast-seats"></ol>
+          <h2 id="coast-turn-title"></h2><ol id="coast-seats"></ol>
         </section>
       </aside></div>
     </main>
@@ -50,10 +50,17 @@ export function journalPanel(lang) {
 export function drawInventory(s,lang,table = {}) {
   const { viewer = 0, online = false } = table;
   const t=dict(lang), cards=s.players[viewer].resources;
+  const actor=s.phase==='finished'?null:s.actor;
+  let turnTitle=t('At the table','En la mesa');
+  if(actor!==null) {
+    const name=seat(actor,lang,table);
+    turnTitle=actor===viewer?t('Your turn','Tu turno'):t(`${name}’s turn`,`Turno de ${name}`);
+  }
   return {
+    turnTitle,
     hand: RESOURCES.map(r=>`<div class="ac-resource ac-${r}" data-resource="${r}"><span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b></div>`).join(''),
     seats: s.players.map(p=>{
-      const current=s.phase!=='finished' && s.actor===p.id;
+      const current=actor===p.id;
       const role=p.id===viewer?t('Your seat','Tu puesto'):online?t('Guest seat','Otro puesto'):t('Local rival','Rival local');
       const score=p.id===viewer||(!online&&s.phase==='finished')?p.points:p.publicPoints;
       const player=card(`<span class="ac-marker">${seatMarks[p.id]}</span>
