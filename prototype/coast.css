@@ -48,8 +48,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-compass span { font: 700 0.5625rem "Space Grotesk Variable", system-ui, sans-serif; }
 #coast-map { width: 100%; height: 100%; }
 #coast-map .coast-chart { width: 100%; height: 100%; overflow: visible; }
-.ac-hand,.ac-command,.ac-players,.ac-journal { min-width: 0; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius); }
-.ac-hand,.ac-players,.ac-journal { padding: 16px 19px; gap: 0; }
+.ac-hand,.ac-command,.ac-seat,.ac-journal { min-width: 0; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius); }
+.ac-hand,.ac-journal { padding: 16px 19px; gap: 0; }
 .ac-kicker { display: block; color: var(--muted-foreground); font-size: 0.625rem; }
 #amber-coast :is(.ac-hand,.ac-players,.ac-journal) h2 { font-size: 1.5rem; font-weight: 600; }
 #coast-hand { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
@@ -58,7 +58,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-resource-art { grid-column: 1/-1; display: flex; align-items: center; min-height: 35px; }
 .ac-resource>span:nth-child(2) { color: var(--foreground); font-weight: 600; font-size: 0.75rem; }
 .ac-resource b { font: 600 1.375rem/1 "Space Grotesk Variable", system-ui, sans-serif; }
-.ac-command { padding: 0; gap: 0; overflow: hidden; border-top: 3px solid var(--primary); }
+.ac-command-region:has(#coast-command:empty) { display: none; }
+.ac-command { padding: 0; gap: 0; overflow: hidden; }
 #coast-command { padding: 17px; }
 .s0, .coast-chart .seat-0 { --seat: var(--chart-2); }
 .s1, .coast-chart .seat-1 { --seat: var(--chart-3); }
@@ -81,11 +82,14 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-dice span { margin-left: 5px; }
 .ac-die { width: 26px; height: 26px; }
 .ac-die rect { fill: var(--muted); stroke: var(--primary); }.ac-die circle { fill: var(--foreground); }
-#coast-seats { list-style: none; padding: 0; margin: 12px 0 0; }
-.ac-seat { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); min-height: 42px; padding: 5px 0; }
-.ac-marker { display: grid; place-items: center; width: 26px; height: 26px; font-size: 1rem; border-radius: var(--radius); background: var(--seat); color: #10191b; }
-.ac-seat strong { font-size: 0.8125rem; }.ac-seat div small { color: var(--muted-foreground); font-size: 0.625rem; display: block; line-height: 1.25; }
-.ac-seat-score { margin-left: auto; font: 600 1.25rem "Space Grotesk Variable",system-ui,sans-serif; color: var(--foreground); }.ac-seat-score small { color: var(--muted-foreground); font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
+#coast-command > :first-child { margin-top: 0; }
+.ac-players { display: grid; gap: 12px; min-width: 0; }
+#coast-seats { display: grid; gap: 8px; list-style: none; padding: 0; }
+.ac-seat { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; }
+[aria-current="true"] > .ac-seat { border: 2px solid var(--primary); padding: 9px 13px; }
+.ac-marker { display: grid; place-items: center; width: 32px; height: 32px; font-size: 1rem; border-radius: var(--radius); background: var(--seat); color: #10191b; }
+.ac-seat strong { font-size: 0.875rem; }.ac-seat div small { color: var(--muted-foreground); font-size: 0.6875rem; display: block; line-height: 1.25; }
+.ac-seat-score { white-space: nowrap; font: 600 1.25rem "Space Grotesk Variable",system-ui,sans-serif; color: var(--foreground); }.ac-seat-score small { color: var(--muted-foreground); font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
 .ac-journal { margin-top: 17px; }
 #coast-log { margin: 12px 0 0; padding: 0; list-style: none; }
 #coast-log li { display: flex; align-items: baseline; gap: 10px; padding: 6px 1px; border-top: 1px solid var(--border); font-size: 0.75rem; }
@@ -110,7 +114,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-mapwrap .target-vertex:is(:hover,:focus) { stroke: var(--primary); stroke-width: 2.5; stroke-opacity: 1; fill: var(--primary); fill-opacity: .44; }
 @media (max-width:850px) {
   #amber-coast .ac-width { width: calc(100% - 32px); }.ac-layout { grid-template-columns: minmax(0,1fr) minmax(218px,34%); gap: 12px; }
-  .ac-resource { padding: 6px; }.ac-resource>span:nth-child(2) { font-size: 0.6875rem; }.ac-hand,.ac-players,.ac-journal { padding: 13px; }#coast-command { padding: 12px; }
+  .ac-resource { padding: 6px; }.ac-resource>span:nth-child(2) { font-size: 0.6875rem; }.ac-hand,.ac-journal { padding: 13px; }#coast-command { padding: 12px; }
 }
 @media (max-width: 920px) {
   .ac-resource { grid-template-columns: minmax(0,1fr); text-align: center; }

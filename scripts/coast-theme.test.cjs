@@ -20,7 +20,7 @@ test("Coast opens without a text flash and groups both island actions in the hea
   assert.equal(await page.locator("body").innerText(), "");
   assert.equal(await page.locator('[aria-busy="true"]').count(), 1);
   await request.continue();
-  await page.locator("#coast-command").waitFor();
+  await page.locator("#coast-seats [aria-current=true]").waitFor();
   assert.equal(await page.locator(".ac-brand").innerText(), "RISKON");
   assert.equal(await page.locator(".ac-table-tag,.ac-topline,.ac-main .ac-sub,.ac-over,footer").count(), 0);
   assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).fontSize), "18px");
@@ -48,10 +48,11 @@ test("Coast keeps the mobile chart keyboard accessible without a location picker
   const page = await browser.newPage({ viewport: { width: 320, height: 760 }, colorScheme: "light" });
   page.setDefaultTimeout(5000);
   await page.goto(web.origin + "/?lang=es&seed=COBRE-27");
-  await page.locator("#coast-command").waitFor();
+  await page.locator("#coast-seats [aria-current=true]").waitFor();
   const map = await page.locator("#coast-map").boundingBox();
-  const desk = await page.locator("#coast-command").boundingBox();
-  assert.ok(map.y + map.height <= desk.y);
+  const seats = await page.locator("#coast-seats").boundingBox();
+  assert.ok(map.y + map.height <= seats.y);
+  assert.equal(await page.locator(".ac-command-region").isVisible(), false);
   assert.equal(await page.locator("#amber-coast button:not([data-slot=button])").count(), 0);
   const removed = page.locator(".ac-suggestion, #coast-locations, #coast-site, [data-ui=site]");
   assert.equal(await removed.count(), 0);

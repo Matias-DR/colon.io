@@ -33,7 +33,9 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
         <section class="ac-hand-region" aria-label="${t('Resources','Recursos')}">${card(`<h2>${t('Your resources','Tus recursos')}</h2><div id="coast-hand"></div>`, { class:'ac-hand' })}</section>
       </section>
       <aside class="ac-side"><section class="ac-command-region" aria-label="${t('Turn desk','Puesto de mando')}">${card('<div id="coast-command"></div>', { class:'ac-command' })}</section>
-        <section class="ac-players-region" aria-label="${t('Standings','Clasificación')}">${card(`<h2>${t('At the table','En la mesa')}</h2><ol id="coast-seats"></ol>`, { class:'ac-players' })}</section>
+        <section class="ac-players-region ac-players" aria-label="${t('Standings','Clasificación')}">
+          <h2>${t('At the table','En la mesa')}</h2><ol id="coast-seats"></ol>
+        </section>
       </aside></div>
     </main>
     <div id="coast-dialog-host"></div>
@@ -50,7 +52,15 @@ export function drawInventory(s,lang,table = {}) {
   const t=dict(lang), cards=s.players[viewer].resources;
   return {
     hand: RESOURCES.map(r=>`<div class="ac-resource ac-${r}" data-resource="${r}"><span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b></div>`).join(''),
-    seats: s.players.map(p=>`<li class="ac-seat s${p.id} ${s.actor===p.id?'is-active':''}"><span class="ac-marker">${seatMarks[p.id]}</span><div><strong>${esc(seat(p.id,lang,table))}</strong><small>${p.id===viewer?t('Your seat','Tu puesto'):online?t('Guest seat','Otro puesto'):t('Local rival','Rival local')}</small></div><span class="ac-seat-score">${p.id===viewer||(!online&&s.phase==='finished')?p.points:p.publicPoints}<small> / 10</small></span></li>`).join('')
+    seats: s.players.map(p=>{
+      const current=s.phase!=='finished' && s.actor===p.id;
+      const role=p.id===viewer?t('Your seat','Tu puesto'):online?t('Guest seat','Otro puesto'):t('Local rival','Rival local');
+      const score=p.id===viewer||(!online&&s.phase==='finished')?p.points:p.publicPoints;
+      const player=card(`<span class="ac-marker">${seatMarks[p.id]}</span>
+        <div><strong>${esc(seat(p.id,lang,table))}</strong><small>${role}</small></div>
+        <span class="ac-seat-score">${score}<small> / 10</small></span>`, { class:'ac-seat ring-0' });
+      return `<li class="s${p.id}"${current?' aria-current="true"':''}>${player}</li>`;
+    }).join('')
   };
 }
 
@@ -67,7 +77,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   const t=dict(lang), {state:s}=match, p=s.players[viewer], phase=s.phase;
   const playerName=id=>esc(seat(id,lang,table));
   const available=type=>legal.some(a=>a.type===type);
-  let title=t('YOUR TURN','TU TURNO'),details='',controls='';
+  let title='',details='',controls='';
   const make=(a,text,css='ac-primary')=>btn('act',text,css,{'data-index':legal.indexOf(a)});
   const mapMode=modeFor(s,mode,viewer),kind=commandKind[mapMode];
   const choices=kind?legal.filter(a=>a.type===mapMode):[];
@@ -77,7 +87,6 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     details=t('Victory at','Victoria con')+' '+score+' '+points(score,t)+'.';
     controls=btn('new',icon('islands')+(online?t('Leave room','Salir de la sala'):t('Play another island','Jugar otra isla')),'ac-primary');
   } else if(s.actor!==viewer) {
-    title=t('Turn: ','Turno de ')+playerName(s.actor);
     if(!online)controls=btn('advance',icon('bolt',17)+t('Advance rival','Avanzar rival'),'ac-alt');
   } else if(kind && choices.length) {
     if(phase==='main') controls=btn('cancel',t('Back','Volver'),'ac-text');
@@ -100,10 +109,13 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   if(s.actor===viewer && (phase==='roll'||phase==='main') && !mapMode) {
     controls+=Object.keys(p.development).filter(k=>p.development[k]>0).map(k=>btn('dev',icon('cards',15)+label(k,lang)+' ×'+p.development[k],'ac-card',{'data-card':k,disabled:!available(k)})).join('');
   }
-  return {choices,kind,html:
-    `<h2>${title}</h2>${details?`<p class="ac-turn-details">${details}</p>`:''}
-    ${s.dice?`<div class="ac-dice" aria-label="${t('Last roll','Última tirada')} ${s.dice.join(' + ')}">${die(s.dice[0])}${die(s.dice[1])}<span>${t('Last roll','Última tirada')} <b>${s.dice[0]+s.dice[1]}</b></span></div>`:''}
-    ${controls?`<div class="ac-controlset">${controls}</div>`:''}`};
+  const html=[
+    title && `<h2>${title}</h2>`,
+    details && `<p class="ac-turn-details">${details}</p>`,
+    s.dice?`<div class="ac-dice" aria-label="${t('Last roll','Última tirada')} ${s.dice.join(' + ')}">${die(s.dice[0])}${die(s.dice[1])}<span>${t('Last roll','Última tirada')} <b>${s.dice[0]+s.dice[1]}</b></span></div>`:'',
+    controls && `<div class="ac-controlset">${controls}</div>`,
+  ].join('');
+  return {choices,kind,html};
 }
 
 export function rulesContent(lang) {

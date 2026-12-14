@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast turn cards · 2026-12-14
+
+[Amber Coast](amber-coast.md) marks the current player's card with a 2 px primary border and `aria-current` instead of a turn banner. The action panel disappears when empty. See `prototype/coast-panels.mjs`, `coast.css` and `coast-online.css`.
+
+Verified local and private turn changes, card layouts from 320 to 1366 px, and web, offline and production-mode builds. Passed 95 Node, 66 browser, 8 private-room and 1 simulated production tests. **Next:** check a hosted room only if requested.
+
 ## Room entry and trade controls · 2026-12-14
 
 [Private rooms](private-online-rooms.md) gate Join on code format and disable rejected codes until edited. [Amber Coast](amber-coast.md) drops turn hints but keeps offer terms and scores. **Trade with** includes players, bank and ports. **Have** shows the player's stock. See `prototype/coast-online.mjs`, `coast-panels.mjs`, `coast-trade.jsx` and `coast.css`.
@@ -32,7 +38,7 @@ Prepared for `main` on 2026-12-13. Web, offline and production builds passed, al
 
 ## Coast manual controls · 2026-12-13
 
-The active player sees **TU TURNO** / **YOUR TURN** once. Removed the hand count, standings flag, chart title, guide and scale. The **?** tooltip shows the seed. Human moves, trades and resource picks have no suggested defaults. See [chart controls](amber-coast.md), `prototype/coast-panels.mjs`, `coast-app.mjs`, `coast-trade.jsx` and `coast-chart.mjs`. Horizontal road paths had zero-height bounds; all legal roads now use rounded rectangular targets.
+Removed the hand count, standings flag, chart title, guide and scale. The **?** tooltip shows the seed. Human moves, trades and resource picks have no suggested defaults. See [chart controls](amber-coast.md), `prototype/coast-panels.mjs`, `coast-app.mjs`, `coast-trade.jsx` and `coast-chart.mjs`. Horizontal road paths had zero-height bounds; all legal roads now use rounded rectangular targets.
 
 Web, offline and production builds passed, as did 92 Node, 59 browser, 3 private-room tests and one local production fixture. Independent Chromium check at 320 px confirmed manual setup and tooltip fit. **Next:** check the hosted build separately if requested.
 

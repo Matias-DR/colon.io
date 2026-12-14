@@ -163,7 +163,8 @@ test('both players see their nicknames as text in the lobby and after a match re
     assert.deepEqual(await page.locator('#coast-seats strong').allTextContents(), names);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
-  assert.equal(await guest.locator('#coast-command h2').textContent(), 'Turno de ' + names[0]);
+  assert.equal(await guest.locator('#coast-seats [aria-current=true] strong').textContent(), names[0]);
+  assert.equal(await guest.locator('.ac-command-region').isVisible(), false);
   await host.locator('#coast-map [data-kind=vertex]').first().click();
   assert.equal(await guest.locator('#coast-log li b').first().textContent(), names[0]);
 });
@@ -376,7 +377,12 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
       Number(document.querySelector('#amber-coast')?.dataset.roomRevision) > previous, revision);
   }
   for (const player of [host, guest, guest, host]) {
-    assert.equal(await player.locator('#coast-command h2').innerText(), player===host?'TU TURNO':'YOUR TURN');
+    for (const peer of [host, guest]) {
+      const current = peer.locator('#coast-seats [aria-current=true]');
+      assert.equal(await current.count(), 1);
+      assert.ok(await current.evaluate((seat, index) => seat === seat.parentElement.children[index], player === host ? 0 : 1));
+      assert.equal(await peer.locator('.ac-command-region').isVisible(), false);
+    }
     assert.equal(await player.locator('.is-hinted, [data-ui=suggest]').count(), 0);
     await move(player, '#coast-map [data-kind=vertex] >> nth=0');
     await move(player, '#coast-map [data-kind=edge] >> nth=0');

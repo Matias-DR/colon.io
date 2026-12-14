@@ -36,20 +36,57 @@ test('the default game opens on a live Spanish island and accepts a founding by 
   assert.match(await page.locator('#coast-log').innerText(), /poblado/i);
 });
 
-test('players choose unranked legal sites on a chart without extra labels', async t => {
+test('individual player cards mark only the current seat with a primary border', async t => {
   const page = await open(t);
-  const heading = page.locator('#coast-command h2');
+  const seats = page.locator('#coast-seats');
+  const cards = seats.locator('[data-slot=card]');
+  assert.equal(await cards.count(), 4);
+  const primary = await seats.evaluate(list => {
+    const swatch = document.createElement('span');
+    swatch.style.color = 'var(--primary)';
+    list.after(swatch);
+    const color = getComputedStyle(swatch).color;
+    swatch.remove();
+    return color;
+  });
+  async function checkCards(active) {
+    const styles = await cards.evaluateAll(items => items.map(item => {
+      const css = getComputedStyle(item);
+      return { width: css.borderWidth, color: css.borderColor, style: css.borderStyle };
+    }));
+    assert.equal(await seats.locator('[aria-current=true]').count(), 1);
+    assert.equal(await seats.locator('[aria-current=true] strong').innerText(), active === 0 ? 'Tú' : 'Alba');
+    for (const [id, card] of styles.entries()) {
+      assert.equal(card.style, 'solid');
+      if (id === active) {
+        assert.equal(card.color, primary);
+        assert.ok(parseFloat(card.width) >= 2);
+      } else {
+        assert.notEqual(card.color, primary);
+      }
+    }
+  }
+  await checkCards(0);
+  await page.locator('#coast-map [data-kind=vertex]').first().click();
+  await page.locator('#coast-map [data-kind=edge]').first().click();
+  await checkCards(1);
+});
+
+test('players choose unranked legal sites on a chart without extra labels or a turn banner', async t => {
+  const page = await open(t);
+  const desk = page.locator('.ac-command-region');
   const map = page.locator('#coast-map');
   const removed = page.locator('#coast-count, .ac-players h2 + svg, .ac-players .ac-icon, .ac-turnline, .ac-chartfoot, #coast-map-guide, .ac-charthead b, [data-ui=suggest], .is-hinted');
   assert.equal(await removed.count(), 0);
   assert.doesNotMatch(await page.locator('#amber-coast').innerText(), /CARTA INSULAR|en mano|Selecciona en la carta|1 : 24 000|sugerida/i);
-  assert.equal(await heading.innerText(), 'TU TURNO');
+  assert.equal(await desk.isVisible(), false);
   assert.equal(await page.locator('#coast-command .ac-controlset').count(), 0);
   await map.locator('[data-kind=vertex][data-id="31"]').click();
-  assert.equal(await heading.innerText(), 'TU TURNO');
+  assert.equal(await desk.isVisible(), false);
   assert.equal(await removed.count(), 0);
   await map.locator('[data-kind=edge][data-id="34"]').press('Enter');
-  assert.match(await heading.innerText(), /^Turno de /);
+  assert.equal(await desk.locator('h2').count(), 0);
+  assert.ok(await desk.getByRole('button', { name: 'Avanzar rival' }).isVisible());
   assert.equal(await map.locator('[data-kind]').count(), 0);
 });
 
@@ -98,7 +135,7 @@ test('the log appears only after a move and panels omit numbered subtitles, roun
   await page.locator('#coast-map [data-kind=vertex]').first().click();
   for (const headings of [['Tus recursos','En la mesa','Bitácora'], ['Your resources','At the table','Voyage log']]) {
     assert.equal(await deskHeader.count(), 0);
-    assert.equal(await page.locator('#coast-command h2').innerText(), headings[0]==='Tus recursos'?'TU TURNO':'YOUR TURN');
+    assert.equal(await page.locator('.ac-command-region').isVisible(), false);
     assert.ok(await page.locator('#coast-map [data-kind=edge]').count() > 0);
     assert.deepEqual(await page.locator('.ac-hand h2, .ac-players h2, .ac-journal h2').allTextContents(), headings);
     assert.equal(await page.locator('.ac-hand .ac-kicker, .ac-players .ac-kicker, .ac-journal .ac-kicker, [data-ui=speed]').count(), 0);
@@ -193,7 +230,8 @@ test('turn controls and the trade dialog show game data without instructions', a
   const rollText = await instructions.allTextContents();
   await page.getByRole('button', { name: 'Lanzar dados' }).click();
   assert.equal(await advanceTable(page, 'main'), 'main');
-  await t.test('setup, roll and main turn have no description between the title and actions', async () => {
+  await t.test('setup, roll and main turn have no instructions or turn heading', async () => {
+    assert.equal(await page.locator('#coast-command h2').count(), 0);
     assert.deepEqual([...setupText, ...rollText, ...await instructions.allTextContents()], []);
   });
   const hand = await page.locator('#coast-hand [data-resource] b').allTextContents();
@@ -242,6 +280,7 @@ test('a real local trade gets a response and the visible table plays through to 
   let phase;
   for(let pass=0;pass<90 && phase!=='finished';pass++) phase=await advanceTable(page);
   assert.equal(phase,'finished');
+  assert.equal(await page.locator('#coast-seats [aria-current=true]').count(), 0);
   assert.match(await page.locator('#coast-command').innerText(),/Victoria con (1[0-9]|[2-9][0-9]) puntos/);
   assert.ok(await page.getByRole('button',{name:'Jugar otra isla',exact:true}).isVisible());
 });

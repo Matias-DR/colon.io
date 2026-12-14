@@ -2,7 +2,7 @@
 
 One person and three local rivals settle an island. Reach **10 points on your turn**. No account, remote service, save, or second device is needed.
 
-**Open the game:** use the root of the local preview. When **YOUR TURN** appears, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. After all four seats place twice, roll the dice. The turn panel shows actions and game information such as pending offers and the final score. Open **Rules** for instructions. The language control switches between English and Spanish.
+**Open the game:** use the root of the local preview. Under **At the table**, a thicker amber border marks the player who acts next. When your card has the border, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. After all four seats place twice, roll the dice. The action panel appears when there are controls, dice, pending offers or a final score to show. Open **Rules** for instructions. The language control switches between English and Spanish.
 
 **Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. Hover over, focus or tap **?** to see the island seed. Press **Escape** or tap elsewhere to dismiss it. The voyage log appears after the first move. A new island resets the view and clears the log.
 

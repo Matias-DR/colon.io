@@ -19,9 +19,8 @@
 #amber-coast.ac-lobby input[aria-invalid=true] { outline: 2px solid var(--chart-2); }
 #amber-coast.ac-lobby button { min-height: 44px; }
 #amber-coast.ac-lobby button:disabled { opacity: .58; }
-#coast-command, #coast-crew-title { position: relative; }
+#coast-crew-title { position: relative; }
 #coast-crew-title[aria-busy="true"]::after { position: absolute; inset-inline-start: 100%; top: 0; }
-#coast-command[aria-busy="true"]::after { position: absolute; top: 1rem; right: .75rem; }
 #amber-coast.ac-lobby button[aria-busy="true"] {
   position: relative;
   transition: none;
@@ -29,7 +28,7 @@
 }
 #amber-coast.ac-lobby button[aria-busy="true"]::after,
 #coast-crew-title[aria-busy="true"]::after,
-#coast-command[aria-busy="true"]::after {
+.ac-side:has(#coast-command[aria-busy="true"]) .ac-players h2::after {
   content: "";
   display: inline-block;
   width: 1em;
@@ -53,7 +52,7 @@
   .ac-brand[aria-busy="true"] .ac-icon,
   #amber-coast.ac-lobby button[aria-busy="true"]::after,
   #coast-crew-title[aria-busy="true"]::after,
-  #coast-command[aria-busy="true"]::after { animation: coast-busy-spin .8s linear infinite; }
+  .ac-side:has(#coast-command[aria-busy="true"]) .ac-players h2::after { animation: coast-busy-spin .8s linear infinite; }
   @keyframes coast-busy-spin { to { transform: rotate(360deg); } }
 }
 .ac-lobby-seats { width: 100%; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
