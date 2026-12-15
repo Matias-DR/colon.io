@@ -38,8 +38,15 @@
 .coast-chart .piece-road { fill: none; stroke: var(--seat); stroke-width: 6; stroke-linecap: round; }
 .coast-chart .piece { fill: var(--seat); stroke: var(--background); stroke-width: 1.6; pointer-events: none; }
 .coast-chart .vertex-dot { fill: #f0dfb5; stroke: #645640; stroke-width: 1.25; }
+.coast-chart .port-piers { fill: none; pointer-events: none; }
+.coast-chart .pier-base { stroke: #744727; stroke-width: 5.5; filter: drop-shadow(0 1px 1px #081d23a6); }
+.coast-chart .pier-deck { stroke: #efbb75; stroke-width: 4.5; stroke-dasharray: 3.2 1; }
+.coast-chart .port-access { visibility: hidden; fill: #ffdb7066; stroke: #fff4bb; stroke-width: 2.5; }
+.coast-chart .harbor:focus-within .port-access { visibility: visible; filter: drop-shadow(0 0 2px #ffd05a); }
+.coast-chart .port { cursor: pointer; outline: none; }
 .coast-chart .port circle { fill: #f2e2bd; stroke: #705b42; stroke-width: 1.5; }
-.coast-chart .port-tag { fill: var(--background); pointer-events: none; }
+.coast-chart .port:focus circle { stroke: #fff4bb; stroke-width: 3; }
+.coast-chart .port-tag { fill: var(--background); }
 .coast-chart .port-rate { fill: var(--foreground); font: 700 9px "Space Grotesk Variable", system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
 .coast-chart .target { fill: #f5cb54; fill-opacity: .08; stroke: #f8dc83; stroke-width: 1.3; cursor: pointer; }
 .coast-chart .target-vertex { stroke-width: 2; }

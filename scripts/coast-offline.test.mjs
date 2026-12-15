@@ -15,7 +15,7 @@ test('the single HTML file plays with the network offline and no local server', 
     const html = await buildCoastHtml();
     assert.match(html, /Space Grotesk Project Authors/);
     await writeFile(file,html);
-    const ctx=await browser.newContext({offline:true,locale:'es-AR'});
+    const ctx=await browser.newContext({offline:true,locale:'es-AR',hasTouch:true});
     const page=await ctx.newPage();
     const errors=[],requests=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -45,7 +45,17 @@ test('the single HTML file plays with the network offline and no local server', 
         assert.ok(Math.hypot(port.x - other.x, port.y - other.y) > port.width, 'port icons overlap');
       }
     }
-    await page.locator('#coast-map [data-kind=vertex]').first().click({timeout:4000});
+    // Inspecting a port highlights its two coastal sites without placing a settlement.
+    const badges = page.locator('.coast-chart .port');
+    const litSites = page.locator('.port-access:visible');
+    assert.equal(await litSites.count(), 0);
+    await badges.first().tap({timeout:4000});
+    const centers = sites => sites.evaluateAll(nodes => nodes.map(node => [node.getAttribute('cx'), node.getAttribute('cy')]).sort());
+    const sites = page.locator('#coast-map [data-kind=vertex]');
+    assert.deepEqual(await centers(litSites), await centers(sites.and(page.locator('[data-id="16"], [data-id="17"]'))));
+    await page.keyboard.press('Tab');
+    assert.deepEqual(await centers(litSites), await centers(sites.and(page.locator('[data-id="29"], [data-id="45"]'))));
+    await sites.and(page.locator('[data-id="29"]')).click({timeout:4000});
     assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'),'setup-road');
     const old=await page.locator('#amber-coast').getAttribute('data-shape');
     await page.getByRole('button',{name:'Nueva isla'}).click();

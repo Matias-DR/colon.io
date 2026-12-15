@@ -6,6 +6,8 @@ One person and three local rivals settle an island. Reach **10 points on your tu
 
 **Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. Hover over, focus or tap **?** to see the island seed. Press **Escape** or tap elsewhere to dismiss it. The voyage log appears after the first move. A new island resets the view and clears the log.
 
+**Find a port:** Follow the two wooden piers to the coast. A settlement or city at either end gives you the displayed trade rate. Click, tap or tab to a port to highlight both sites without placing a piece.
+
 **Arrange the panels:** The chart fills the screen. Drag a dotted grip with a mouse or touch, or focus it and use the arrow keys (**Shift** for finer movement). Panels stay inside the window and keep their positions through turns and language changes. Fold a panel with its chevron to uncover a site. The log starts folded on small screens.
 
 Press **Home** on a grip to reset that panel, or double-click any grip to reset all positions. A new island starts with the default layout. Each player arranges their own screen.

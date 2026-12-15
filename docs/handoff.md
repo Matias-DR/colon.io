@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast port access · 2026-12-15
+
+[Amber Coast](amber-coast.md) shows two wooden piers from each port to its coastal sites. Click, tap or focus the badge to highlight both. Piers shorten in narrow bays; trade rules and building targets are unchanged. See `prototype/coast-chart.mjs`, `coast-chart.css`, `coast-chart.test.mjs` and `scripts/coast-offline.test.mjs`.
+
+Checked 500 layouts and desktop/mobile interactions in Chromium, Firefox and WebKit. Web, offline and simulated production builds passed, with 97 Node, 70 browser, 9 private-room and 1 simulated production tests. **Next:** check the small port badges on a physical phone if available.
+
 ## Coast board miniatures · 2026-12-15
 
 `prototype/coast-chart.mjs` and `coast-chart.css` reuse eight interface icons for terrain, specialty ports and buildings. The [Blender board sheet](../art/coast-board.blend) adds only the anchor and robber in `prototype/coast-board.webp`. Seat-colored bases distinguish buildings. Ports sit closer to their own edges to avoid overlaps in narrow bays such as `COBRE-27`.

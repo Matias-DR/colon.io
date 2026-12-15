@@ -99,27 +99,45 @@ export function renderIsland(board, state, { lang = 'en', kind = null, targets =
     const hit = selectable('vertex', v.id, `${building ? `${building.kind === 'city' ? w.city : w.settlement} ` : ''}${w.site} ${v.id}`);
     return `<g class="vertex"><circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="4.8" class="vertex-dot"/>${piece}${hit ? `<circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="11"${hit}/>` : ''}</g>`;
   }).join('');
-  // Keep each badge near its own edge, even when two ports share a bay.
-  const portOffset = 22;
-  const ports = (board.ports || []).filter(p => numericId(p.edge) && edgeById.has(p.edge)).map(port => {
-    const edge = edgeById.get(port.edge), a = vertexById.get(edge.a), b = vertexById.get(edge.b); if (!a || !b) return '';
+  const harbors = (board.ports || []).flatMap(port => {
+    const edge = edgeById.get(port.edge);
+    if (!edge) return [];
+    const a = vertexById.get(edge.a), b = vertexById.get(edge.b);
+    if (!a || !b) return [];
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const land = tileById.get((edge.tiles || [])[0]);
     const landCenter = land ? tileCenter(land) : { x: mx, y: my + 1 };
     const dx = mx - landCenter.x, dy = my - landCenter.y, distance = Math.hypot(dx, dy) || 1;
-    const cx = mx + dx / distance * portOffset, cy = my + dy / distance * portOffset;
+    const offshore = offset => ({ x: mx + dx / distance * offset, y: my + dy / distance * offset });
+    return [{ port, a, b, offshore, center: offshore(34) }];
+  });
+  const ports = harbors.map(harbor => {
+    const { port, a, b, center } = harbor;
+    // Shorten both piers in a shared bay before the badges or rate tags collide.
+    const crowded = harbors.some(other => other !== harbor &&
+      Math.hypot(center.x - other.center.x, center.y - other.center.y) < 38);
+    const badge = crowded ? harbor.offshore(21) : center;
+    const route = `M${coord(a)}L${coord(badge)}L${coord(b)}`;
     const resource = port.resource && RESOURCE[port.resource] ? port.resource : null;
     const rate = resource ? '2:1' : '3:1';
-    return `<g class="port" transform="translate(${fmt(cx)} ${fmt(cy)})">
-      <title>${esc(w.port)} ${rate} ${esc(resource ? RESOURCE[resource][lang === 'es' ? 'es' : 'en'] : w.generic)}</title>
-      <circle r="14"/>${chartIcon(resource || 'anchor', 0, -2, 21)}
-      <rect class="port-tag" x="-11" y="8" width="22" height="11" rx="5"/><text class="port-rate" y="17">${rate}</text></g>`;
+    const title = esc(`${w.port} ${rate} ${resource ? RESOURCE[resource][lang === 'es' ? 'es' : 'en'] : w.generic}`);
+    return `<g class="harbor">
+      <g class="port-piers" aria-hidden="true">
+        <path class="pier-base" d="${route}"/><path class="pier-deck" d="${route}"/>
+        ${[a,b].map(v => `<circle class="port-access" cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="${state?.buildings?.[v.id] ? 18 : 8}"/>`).join('')}
+      </g>
+      <g class="port" transform="translate(${fmt(badge.x)} ${fmt(badge.y)})" tabindex="0" role="img" aria-label="${title}, ${w.site} ${a.id}, ${w.site} ${b.id}">
+        <title>${title}</title>
+        <circle r="14"/>${chartIcon(resource || 'anchor', 0, -2, 21)}
+        <rect class="port-tag" x="-11" y="8" width="22" height="11" rx="5"/><text class="port-rate" y="17">${rate}</text>
+      </g></g>`;
   }).join('');
   return `<svg class="coast-chart" xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="group" aria-label="${esc(w.title)}" preserveAspectRatio="xMidYMid meet">
     <title>${esc(w.title)}</title><defs><pattern id="chart-sea-lines" width="38" height="26" patternUnits="userSpaceOnUse"><path d="M2 8q8-4 16 0t16 0M-8 21q8-4 16 0t16 0"/></pattern>
     <pattern id="chart-paper" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".45"/><circle cx="7" cy="6" r=".35"/></pattern></defs>
     <rect x="${fmt(minX-margin)}" y="${fmt(minY-margin)}" width="${fmt(maxX-minX+margin*2)}" height="${fmt(maxY-minY+margin*2)}" class="sea"/>
     <rect x="${fmt(minX-margin)}" y="${fmt(minY-margin)}" width="${fmt(maxX-minX+margin*2)}" height="${fmt(maxY-minY+margin*2)}" class="sea-grain"/>
-    <g class="board-tiles">${tiles}</g><g class="board-edges">${roads}</g><g class="board-vertices">${buildings}</g><g class="board-ports">${ports}</g>
+    <g class="board-tiles">${tiles}</g><g class="board-ports">${ports}</g>
+    <g class="board-edges">${roads}</g><g class="board-vertices">${buildings}</g>
   </svg>`;
 }

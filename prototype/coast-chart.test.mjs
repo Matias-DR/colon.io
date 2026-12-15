@@ -33,6 +33,21 @@ test('renders a compact, accessible chart with illustrated land, number pips and
   assert.match(svg, /<title>/);
 });
 
+test('each pier connects the port badge to both ends of its own edge beneath the playing pieces', () => {
+  const svg = renderIsland(board, state);
+  const harbors = svg.split('class="harbor"').slice(1);
+  assert.equal(harbors.length, board.ports.length);
+  assert.ok(svg.indexOf('class="board-ports"') < svg.indexOf('class="board-vertices"'));
+  for (const [i, harbor] of harbors.entries()) {
+    const { a, b } = board.edges[board.ports[i].edge];
+    const [, x, y] = harbor.match(/class="port" transform="translate\(([-.\d]+) ([-.\d]+)\)"/);
+    const start = board.vertices[a], end = board.vertices[b];
+    const route = `M${start.x},${start.y}L${x},${y}L${end.x},${end.y}`;
+    assert.ok(harbor.includes(`class="pier-deck" d="${route}"`));
+    assert.ok(Number(y) < (start.y + end.y) / 2 - 22, 'leave space for the planks on open water');
+  }
+});
+
 test('land, ports and the robber use miniature artwork without obscuring the tile or port labels', () => {
   const svg = renderIsland(board, { ...state, robber: 0 }, { lang: 'es', kind: 'tile', targets: [0] });
   const tiles = svg.split('data-tile-id="').slice(1).map(tile => tile.split('class="board-edges"')[0]);
