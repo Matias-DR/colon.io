@@ -20,19 +20,31 @@ test('the single HTML file plays with the network offline and no local server', 
     const errors=[],requests=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
-    await page.goto(pathToFileURL(file).href);
+    await page.goto(pathToFileURL(file).href + '?seed=COBRE-27');
     assert.ok(await page.evaluate(async () =>
       (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
-    const positions = await page.locator('#coast-hand .ac-icon').evaluateAll(async icons => {
+    const spritePositions = selector => page.locator(selector).evaluateAll(async icons => {
       const styles = icons.map(icon => getComputedStyle(icon));
       const source = styles[0].backgroundImage;
-      if (!styles.every(style => style.backgroundImage === source)) throw new Error('Expected one resource sheet');
+      if (!styles.every(style => style.backgroundImage === source)) throw new Error('Expected a shared sprite sheet');
       const sheet = new Image();
       sheet.src = source.match(/^url\("(.+)"\)$/)?.[1] ?? '';
       await sheet.decode();
       return styles.map(style => style.backgroundPosition);
     });
-    assert.equal(new Set(positions).size, 5);
+    assert.equal(new Set(await spritePositions('#coast-hand .ac-icon')).size, 5);
+    const marks = await spritePositions('.coast-chart .board-mark');
+    assert.equal(marks.length, 5);
+    assert.equal(new Set(marks).size, 2);
+    // The timber and generic ports face each other in a narrow bay on COBRE-27.
+    const ports = await page.locator('.coast-chart .port circle').evaluateAll(circles =>
+      circles.map(circle => circle.getBoundingClientRect().toJSON()));
+    assert.equal(ports.length, 9);
+    for (const [i, port] of ports.entries()) {
+      for (const other of ports.slice(i + 1)) {
+        assert.ok(Math.hypot(port.x - other.x, port.y - other.y) > port.width, 'port icons overlap');
+      }
+    }
     await page.locator('#coast-map [data-kind=vertex]').first().click({timeout:4000});
     assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'),'setup-road');
     const old=await page.locator('#amber-coast').getAttribute('data-shape');

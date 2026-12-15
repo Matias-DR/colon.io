@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast board miniatures · 2026-12-15
+
+`prototype/coast-chart.mjs` and `coast-chart.css` reuse eight interface icons for terrain, specialty ports and buildings. The [Blender board sheet](../art/coast-board.blend) adds only the anchor and robber in `prototype/coast-board.webp`. Seat-colored bases distinguish buildings. Ports sit closer to their own edges to avoid overlaps in narrow bays such as `COBRE-27`.
+
+Verified the chart and offline regression tests, 500 island layouts, and desktop, zoom and mobile views in Chromium, Firefox and WebKit. Web, offline and simulated production builds passed with 96 Node, 69 browser, 9 private-room and 1 simulated production tests. **Next:** check on a physical phone if available.
+
 ## Full-screen Coast board · 2026-12-15
 
 [Amber Coast](amber-coast.md) now fills the viewport in local, private and offline matches. Drag the dotted grips or use the keyboard to reposition six floating panels. Positions survive turns and language changes, not a new island. See `prototype/coast-widgets.mjs`, `coast-app.mjs`, `coast-panels.mjs` and `coast.css`.
