@@ -1,5 +1,11 @@
 # Current handoff
 
+## Full-screen Coast board · 2026-12-15
+
+[Amber Coast](amber-coast.md) now fills the viewport in local, private and offline matches. Drag the dotted grips or use the keyboard to reposition six floating panels. Positions survive turns and language changes, not a new island. See `prototype/coast-widgets.mjs`, `coast-app.mjs`, `coast-panels.mjs` and `coast.css`.
+
+Web, offline and simulated production builds passed, with 95 Node, 69 browser, 9 room and 1 simulated production checks. Chromium verified touch dragging and all 57 opening sites on `COBRE-27` at seven viewport sizes. **Next:** check on a physical phone if available.
+
 ## Shared notifications · 2026-12-14
 
 [Sonner toasts](dark-ui.md#action-feedback) replace the custom notifications in private rooms, Coast trades, Atlas, Estuary and Three Ports. The [shadcn Toaster](../prototype/components/ui/sonner.jsx) shares one host across lobby and match changes. Polls do not repeat an unchanged error.

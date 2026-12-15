@@ -22,6 +22,86 @@ async function open(t, width=1280) {
   return page;
 }
 
+test('the chart fills the viewport behind the floating panels, including after a turn', async t => {
+  const page = await open(t);
+  assert.equal(await advanceTable(page, 'main'), 'main');
+  for (const [width, height] of [[1280,840], [320,640], [740,360]]) {
+    await page.setViewportSize({ width, height });
+    for (const selector of ['.ac-mapwrap', '#coast-map', '#coast-map .coast-chart']) {
+      assert.deepEqual(await page.locator(selector).boundingBox(), { x:0, y:0, width, height });
+    }
+    assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]), [width,height]);
+    const panels = await page.locator('[data-widget]').all();
+    assert.equal(panels.length, 6);
+    for (const panel of panels) {
+      const box = await panel.boundingBox();
+      assert.ok(box && box.width && box.height && box.x >= 0 && box.y >= 0 &&
+        box.x + box.width <= width && box.y + box.height <= height, await panel.getAttribute('data-widget'));
+      await panel.locator('.ac-grip').click({ trial:true });
+    }
+  }
+});
+
+test('each grip moves just its own widget, stays on screen and resets with Home', async t => {
+  const page = await open(t);
+  assert.equal(await advanceTable(page, 'main'), 'main');
+  const map = page.locator('#coast-map');
+  const board = await map.boundingBox();
+  const panels = await page.locator('[data-widget]').all();
+  assert.equal(panels.length, 6);
+  for (const panel of panels) {
+    const grip = panel.locator('.ac-grip');
+    const start = await panel.boundingBox();
+    const handle = await grip.boundingBox();
+    await page.mouse.move(handle.x + handle.width/2, handle.y + handle.height/2);
+    await page.mouse.down();
+    await page.mouse.move(0, 0, { steps:3 });
+    const top = await panel.boundingBox();
+    assert.deepEqual([top.x, top.y], [0, 0]);
+    await page.mouse.move(1279, 839, { steps:3 });
+    await page.mouse.up();
+    const bottom = await panel.boundingBox();
+    assert.deepEqual([bottom.x + bottom.width, bottom.y + bottom.height], [1280,840]);
+    if (await panel.getAttribute('data-widget') === 'map') {
+      await panel.locator('[data-ui=seed]').hover();
+      const seed = await page.locator('#coast-seed').boundingBox();
+      assert.ok(seed.x + seed.width <= 1280 && seed.y + seed.height <= 840);
+    }
+    await grip.press('ArrowLeft');
+    assert.ok((await panel.boundingBox()).x < bottom.x);
+    await grip.press('Home');
+    assert.deepEqual(await panel.boundingBox(), start);
+    assert.deepEqual(await map.boundingBox(), board);
+  }
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'main');
+});
+
+test('a moved hand survives turns and language changes and fits a smaller window', async t => {
+  const page = await open(t);
+  const hand = page.locator('.ac-hand-region');
+  const start = await hand.boundingBox();
+  const handle = await hand.locator('.ac-grip').boundingBox();
+  await page.mouse.move(handle.x + 8, handle.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(1200, 820);
+  await page.mouse.up();
+  const moved = await hand.boundingBox();
+  assert.ok(moved.x > start.x);
+  await hand.locator('.ac-fold').click();
+  assert.equal(await page.locator('#coast-hand').isVisible(), false);
+  await hand.locator('.ac-fold').click();
+  assert.deepEqual(await hand.boundingBox(), moved);
+  await page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
+  await page.locator('[data-ui=language]').click();
+  assert.equal((await hand.boundingBox()).x, moved.x);
+  await page.setViewportSize({width:320, height:480});
+  const box = await hand.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 480);
+  await page.setViewportSize({width:1280, height:840});
+  await page.locator('[data-ui=new]').click();
+  assert.equal((await hand.boundingBox()).x, start.x);
+});
+
 test('the default game opens on a live Spanish island and accepts a founding by keyboard', async t => {
   const page = await open(t);
   assert.match(await page.title(), /Costa Ámbar/);

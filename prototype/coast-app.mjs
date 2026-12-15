@@ -6,6 +6,7 @@ import { createMatch } from './coast-rules.mjs';
 import { createPilot } from './coast-bot.mjs';
 import { renderIsland } from './coast-chart.mjs';
 import { createCoastPan } from './coast-pan.mjs';
+import { createCoastWidgets } from './coast-widgets.mjs';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks } from './coast-ui-kit.mjs';
 import { button, label as uiLabel, nativeSelect, toasterHost } from './ui/primitives.jsx';
@@ -55,6 +56,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   document.documentElement.classList.add('ac-page');
   document.body.className='ac-body';
   document.body.replaceChildren(root, toasterHost());
+  const widgets = createCoastWidgets(root);
 
   function clearTradeError() {
     if (tradeToast) toast.dismiss(tradeToast);
@@ -69,18 +71,20 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(tooltip) tooltip.hidden=true;
     document.removeEventListener('keydown',dismissSeed);
   }
-  function frame() {
+  function frame(newMatch = false) {
     hideSeed();
     document.documentElement.lang=lang;
     document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
     const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
     root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
+    widgets.newFrame(newMatch);
     pan=createCoastPan(root.querySelector('.ac-mapwrap'),$('coast-map'));
     const help = root.querySelector('.ac-seed-help');
     const trigger = help.querySelector('button');
     const tooltip = $('coast-seed');
     const showSeed = () => {
       tooltip.hidden = false;
+      tooltip.classList.toggle('ac-above', help.getBoundingClientRect().bottom + tooltip.offsetHeight > root.clientHeight);
       document.addEventListener('keydown',dismissSeed);
     };
     help.addEventListener('pointerenter', event => {
@@ -137,7 +141,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     try { sessionStorage.setItem(sessionKey,JSON.stringify([...seen])); } catch { /* The in-memory set still works. */ }
     match=createMatch(board,{players:4,random:randomStream('match/v1/'+board.seed)});
     pilot=createPilot(); mode=null; suspended=false; journal=[]; logLimit=6;
-    frame();address();render();schedule();
+    frame(true);address();render();schedule();
   }
   function render() {
     const {state:s}=match;
@@ -154,7 +158,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-turn-title').textContent=inv.turnTitle;
     $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
     if(journal.length) {
-      if(!$('coast-log')) root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));
+      if(!$('coast-log')) {
+        root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));
+        widgets.restore();
+      }
       $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${esc(seat(e.actor,lang,table))}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
         (journal.length>logLimit?`<li>${button(t('Earlier moves','Jugadas anteriores'),{type:'button','data-ui':'more',class:'ac-text',variant:'ghost'})}</li>`:'');
     }

@@ -51,7 +51,8 @@ test("Coast keeps the mobile chart keyboard accessible without a location picker
   await page.locator("#coast-seats [aria-current=true]").waitFor();
   const map = await page.locator("#coast-map").boundingBox();
   const seats = await page.locator("#coast-seats").boundingBox();
-  assert.ok(map.y + map.height <= seats.y);
+  assert.deepEqual(map, { x: 0, y: 0, width: 320, height: 760 });
+  assert.ok(seats.y >= map.y && seats.y + seats.height <= map.height);
   assert.equal(await page.locator(".ac-command-region").isVisible(), false);
   assert.equal(await page.locator("#amber-coast button:not([data-slot=button])").count(), 0);
   const removed = page.locator(".ac-suggestion, #coast-locations, #coast-site, [data-ui=site]");
