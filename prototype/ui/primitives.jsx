@@ -10,7 +10,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
+import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
+
+// The lobby and match replace the body, but share one Sonner subscription.
+let notifications;
+export function toasterHost() {
+  if (!notifications) {
+    notifications = document.createElement("div");
+    const toaster = createRoot(notifications);
+    flushSync(() => toaster.render(
+      <Toaster position="top-center" duration={8000} toastOptions={{ style: { pointerEvents: "none" } }} />
+    ));
+  }
+  return notifications;
+}
 
 // The game controllers own their DOM and delegated events. Materialize each
 // stateless registry variant once, then clone it; never mount a root per move

@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { Progress } from './components/ui/progress.jsx';
 import { mountCoast } from './coast-app.mjs';
 import { escapeText, icon, seatMarks } from './coast-ui-kit.mjs';
-import { setFeedback } from './ui/feedback.mjs';
-import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, separator } from './ui/primitives.jsx';
+import { toast } from 'sonner';
+import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, separator, toasterHost } from './ui/primitives.jsx';
 
 const endpoint = '/api/v1/private-room';
 const inviteLifetimeSeconds = 15 * 60;
@@ -52,6 +52,7 @@ export function mountPrivateRooms() {
   let current = { room: null }, invite, draft = '', nickname = '', notice = '', connection = 'connecting';
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
   let progressRoot, progressTimer;
+  let lastMessage = '', roomToast;
   const canJoin = () => /^[A-Za-z0-9_-]{24}$/.test(draft.trim()) && notice !== 'invite_unavailable';
 
   function changeLanguage(next) {
@@ -87,6 +88,12 @@ export function mountPrivateRooms() {
     const room = current.room;
     const locked = sending || connection !== 'ready';
     const message = notice ? t(...problems[notice]) : '';
+    // A poll can repaint the same error after its toast has expired.
+    if (message !== lastMessage) {
+      if (roomToast) toast.dismiss(roomToast);
+      roomToast = message ? toast.error(message) : undefined;
+      lastMessage = message;
+    }
     if (room?.status === 'match') {
       clearProgress();
       const key = room.id + ':' + room.seat;
@@ -95,7 +102,7 @@ export function mountPrivateRooms() {
         tableKey = key;
         table = mountCoast({ lang, network: { move: action => send('move', { action }), leave: () => send('leave'), changeLanguage } });
       }
-      table.update(room, { locked, message });
+      table.update(room, { locked });
       return;
     }
     table?.dispose();
@@ -114,21 +121,20 @@ export function mountPrivateRooms() {
         ${button(lang === 'es' ? 'EN' : 'ES',{class:'ac-nav ac-lang',type:'button','data-room':'language',id:'coast-room-language','aria-label':lang === 'es'?'English':'Español',variant:'ghost'})}</nav>
         </div></header><main class="ac-width ac-lobby-main">
         <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
-        <div id="coast-room-status" class="action-feedback" role="status" aria-atomic="true"></div>
         ${room ? lobbyTable(room) : card(`
           <div class="ac-nickname">
             ${uiLabel(t('Nickname (optional)','Apodo (opcional)'),{for:'coast-nickname'})}
-            ${input({id:'coast-nickname',name:'nickname',maxlength:20,autocomplete:'off',autocapitalize:'none',spellcheck:'false',autocorrect:'off','aria-describedby':'coast-room-status'})}
+            ${input({id:'coast-nickname',name:'nickname',maxlength:20,autocomplete:'off',autocapitalize:'none',spellcheck:'false',autocorrect:'off'})}
           </div>
           ${button(t('Create private room','Crear sala privada'),{id:'coast-create',class:'ac-primary',type:'button','data-room':'create',variant:'default'})}
           ${separator()}
           <form id="coast-join" action="${endpoint}" method="post" aria-labelledby="coast-join-heading">
             <h2 id="coast-join-heading">${t('Join with a code','Unirse con código')}</h2>
             ${uiLabel(t('Invitation code','Código de invitación'),{for:'coast-join-code'})}
-            ${input({id:'coast-join-code',name:'invite',required:true,autocapitalize:'none',spellcheck:'false',autocorrect:'off',enterkeyhint:'go','aria-describedby':'coast-room-status'})}
+            ${input({id:'coast-join-code',name:'invite',required:true,autocapitalize:'none',spellcheck:'false',autocorrect:'off',enterkeyhint:'go'})}
             ${button(t('Join room','Unirse a la sala'),{id:'coast-join-submit',class:'ac-alt',type:'submit','data-room':'join',variant:'secondary',disabled:true})}
           </form>`,{class:'ac-lobby-card'})}</main>`;
-      if (!lobby.isConnected) document.body.replaceChildren(lobby);
+      if (!lobby.isConnected) document.body.replaceChildren(lobby, toasterHost());
       const code = lobby.querySelector('#coast-join-code');
       if (code) code.value = draft;
       const share = lobby.querySelector('#coast-invite-code');
@@ -145,6 +151,10 @@ export function mountPrivateRooms() {
       nicknameInput.value = nickname;
       nicknameInput.disabled = sending;
       nicknameInput.setAttribute('aria-invalid', String(notice === 'invalid_nickname'));
+      nicknameInput.ariaDescription = notice === 'invalid_nickname' ? message : null;
+      const code = lobby.querySelector('#coast-join-code');
+      code.ariaInvalid = notice === 'invite_unavailable' ? 'true' : null;
+      code.ariaDescription = notice === 'invite_unavailable' ? message : null;
     }
     for (const control of lobby.querySelectorAll('main button[data-room]')) {
       const action = control.dataset.room;
@@ -152,7 +162,6 @@ export function mountPrivateRooms() {
         (action === 'invite' && room.playerCount >= 4);
       control.setAttribute('aria-busy', String(sendingType === action));
     }
-    setFeedback(lobby.querySelector('#coast-room-status'), message);
   }
 
   function lobbyTable(room) {
@@ -259,7 +268,6 @@ export function mountPrivateRooms() {
     }
     if (event.target.id === 'coast-join-code') {
       draft = event.target.value;
-      event.target.removeAttribute('aria-invalid');
       if (notice === 'invite_unavailable') notice = '';
       paint();
     }
@@ -270,9 +278,7 @@ export function mountPrivateRooms() {
     draft = String(new FormData(event.target).get('invite') ?? '');
     if (!canJoin()) return;
     if (!await send('join', { invite: draft.trim() }) && notice === 'invite_unavailable') {
-      const input = lobby.querySelector('#coast-join-code');
-      input?.setAttribute('aria-invalid', 'true');
-      input?.focus();
+      lobby.querySelector('#coast-join-code')?.focus();
     }
   });
   lobby.addEventListener('click', async event => {

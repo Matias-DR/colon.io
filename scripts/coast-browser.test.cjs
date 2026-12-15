@@ -271,9 +271,12 @@ test('a real local trade gets a response and the visible table plays through to 
   await submit.scrollIntoViewIfNeeded();
   const before = await submit.boundingBox();
   await submit.click();
-  await page.getByRole('alert').filter({hasText:'Ofrece recursos'}).waitFor();
+  const warning = page.locator('[data-sonner-toast]').filter({hasText:'Ofrece recursos'});
+  await warning.waitFor();
+  assert.equal(await warning.evaluate(el => !!el.closest('[aria-live]') && !el.closest('[aria-hidden=true]')), true);
   assert.deepEqual(await submit.boundingBox(), before);
   await page.locator('[name=give-sheep]').fill('1');
+  await warning.waitFor({state:'detached'});
   await page.locator('[name=get-wood]').fill('1');
   await submit.click();
   await page.waitForFunction(()=>document.querySelector('#coast-log').innerText.includes('Propuesta de intercambio'));

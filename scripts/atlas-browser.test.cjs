@@ -88,9 +88,10 @@ test("save failures stay outside the game layout on each board", async (t) => {
     await page.goto(web.origin + "/?board=" + board);
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error("Storage unavailable"); }; });
     await button(page, start).click();
-    const warning = page.getByRole("alert").filter({ hasText: message });
+    const warning = page.locator("[data-sonner-toast]").filter({ hasText: message });
     await warning.waitFor();
-    assert.equal(await warning.evaluate(el => getComputedStyle(el).position), "fixed", board);
+    assert.equal(await warning.getAttribute("data-type"), "error", board);
+    assert.equal(await page.locator("[data-sonner-toaster]").evaluate(el => getComputedStyle(el).position), "fixed", board);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   }
 });

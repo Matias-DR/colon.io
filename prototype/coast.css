@@ -110,7 +110,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #coast-dialog label { display: block; font-size: 0.8125rem; font-weight: 600; margin: 12px 0 7px; }
 #coast-dialog select { width: 100%; margin-top: 3px; }
 #coast-dialog:has(#coast-partner) h2, #coast-dialog label[for="coast-partner"] { margin: 0; }
-#coast-trade-error { position: absolute; inset-block: auto calc(100% + .25rem); max-width: 100%; }
 .ac-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ac-zoom { display: flex; gap: 2px; align-items: center; }
 #amber-coast .ac-zoom button { min-height: 30px; min-width: 32px; line-height: 1; font: 700 1rem "Space Grotesk Variable",system-ui,sans-serif; }

@@ -1,7 +1,6 @@
 #amber-coast.ac-lobby { min-height: 100dvh; }
 #amber-coast .ac-lobby-main { width: min(820px,calc(100% - 32px)); padding-block: clamp(30px,7vw,76px); }
 #amber-coast .ac-lobby-main:has(.ac-lobby-card) { max-width: 460px; }
-.ac-lobby-main:has(.ac-lobby-card) .action-feedback { inset-block: auto max(.75rem, env(safe-area-inset-bottom)); }
 #amber-coast .ac-lobby-main h1 { margin: 8px 0 10px; }
 .ac-lobby-main h1:focus { outline: none; }
 .ac-lobby .ac-bar nav { gap: 3px; }

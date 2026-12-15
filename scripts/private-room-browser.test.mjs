@@ -6,6 +6,7 @@ import staticFiles from './serve-static.cjs';
 
 const webRoot = resolve(process.env.COLON_WEB_ROOT ?? 'dist');
 const api = '/api/v1/private-room';
+const notifications = page => page.locator('[data-sonner-toast]');
 let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
@@ -73,11 +74,17 @@ test('join requires a complete invitation and stays disabled after a rejected co
   await code.fill(invite);
   assert.ok(await join.isEnabled());
   await join.click();
-  await page.getByRole('status').filter({ hasText: 'El código no está disponible o la sala está llena.' }).waitFor();
+  const rejection = notifications(page).filter({ hasText: 'El código no está disponible o la sala está llena.' });
+  await rejection.waitFor();
+  assert.equal(await rejection.getAttribute('data-type'), 'error');
+  assert.equal(await code.getAttribute('aria-invalid'), 'true');
+  assert.match(await code.getAttribute('aria-description'), /El código no está disponible/);
   assert.deepEqual(attempts, [{ type: 'join', invite }]);
   assert.ok(await join.isDisabled());
   await code.fill('b'.repeat(24));
   assert.ok(await join.isEnabled());
+  await rejection.waitFor({ state: 'detached' });
+  assert.equal(await code.getAttribute('aria-description'), null);
   await code.clear();
   assert.ok(await join.isDisabled());
 });
@@ -195,7 +202,7 @@ test('room creation shows busy feedback on its action without moving the lobby',
   await create.click();
   await page.waitForFunction(() => document.querySelector('#coast-create')?.disabled === true);
   assert.equal(await page.locator('#coast-create').getAttribute('aria-busy'), 'true');
-  assert.equal(await page.locator('#coast-room-status').textContent(), '');
+  assert.equal(await notifications(page).count(), 0);
   const during = await page.locator('#coast-create').boundingBox();
   assert.deepEqual(during, before);
   await page.waitForFunction(() => document.querySelector('#coast-create')?.disabled === false);
@@ -262,7 +269,7 @@ test('copying an invitation briefly shows a check only on success without moving
     } });
   });
   const code = await copy.textContent();
-  const status = page.getByRole('status');
+  const status = notifications(page);
   const check = copy.locator('svg.lucide-check');
   const before = await copy.boundingBox();
   await copy.click();
@@ -272,7 +279,7 @@ test('copying an invitation briefly shows a check only on success without moving
   assert.equal(await check.isVisible(), true);
   assert.equal(await check.getAttribute('aria-hidden'), 'true');
   assert.deepEqual(await copy.boundingBox(), before);
-  assert.equal(await status.textContent(), '');
+  assert.equal(await status.count(), 0);
   await check.waitFor({ state: 'hidden', timeout: 3000 });
   assert.equal(await copy.locator('span').evaluate(el => getComputedStyle(el).opacity), '1');
   assert.deepEqual(await copy.boundingBox(), before);
@@ -282,18 +289,20 @@ test('copying an invitation briefly shows a check only on success without moving
   await page.evaluate(() => { window.denyCopy = true; });
   await copy.click();
   assert.equal(await check.isVisible(), false);
-  assert.match(await status.innerText(), /código seleccionado/);
+  const hint = status.filter({ hasText: /código seleccionado/ });
+  await hint.waitFor();
   assert.equal(await page.evaluate(() => getSelection().toString()), code);
   assert.deepEqual(await copy.boundingBox(), before);
-  const hint = status.getByText(/código seleccionado/);
-  await hint.evaluate(el => el.getAnimations().forEach(animation => animation.finish()));
-  assert.equal(await hint.evaluate(el => getComputedStyle(el).opacity), '0');
+  // The lobby keeps polling. An unchanged error must still expire and stay gone.
+  await hint.waitFor({ state: 'detached', timeout: 11000 });
+  await page.waitForResponse(response => response.url().endsWith(api));
+  assert.equal(await status.count(), 0);
   await copy.click();
-  assert.equal(await hint.evaluate(el => getComputedStyle(el).opacity), '1');
+  await hint.waitFor();
   await page.evaluate(() => { window.denyCopy = false; });
   await copy.click();
   assert.equal(await check.isVisible(), true);
-  assert.equal(await status.textContent(), '');
+  await hint.waitFor({ state: 'detached' });
   assert.deepEqual(await copy.boundingBox(), before);
 });
 
@@ -390,7 +399,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.equal(await start.isDisabled(), true);
   assert.equal(await start.getAttribute('aria-busy'), 'true');
   assert.deepEqual(await start.boundingBox(), startBox);
-  assert.equal(await host.locator('#coast-room-status').innerText(), '');
+  assert.equal(await notifications(host).count(), 0);
   await request.continue();
   await host.unrouteAll();
   const board = '#amber-coast[data-room-revision]';
@@ -408,7 +417,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
     ? route.fulfill({ status: 429, json: { error: 'rate_limited' } })
     : route.continue());
   await firstSite.click();
-  await host.locator('#coast-network').filter({ hasText: 'Demasiadas solicitudes' }).waitFor();
+  await notifications(host).filter({ hasText: 'Demasiadas solicitudes' }).waitFor();
   assert.deepEqual(await map.boundingBox(), mapBefore);
   await host.unrouteAll();
 
@@ -430,7 +439,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
     await move(player, '#coast-map [data-kind=edge] >> nth=0');
   }
   await move(host, '#coast-command [data-ui="act"]');
-  assert.equal(await host.locator('#coast-network').textContent(), '');
+  assert.equal(await notifications(host).count(), 0);
   assert.equal(await host.locator(board).getAttribute('data-phase'), 'main');
   await move(host, '#coast-command [data-ui="act"]');
   assert.equal(await guest.locator(board).getAttribute('data-actor'), '1');
@@ -438,7 +447,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   const revision = await guest.locator(board).getAttribute('data-room-revision');
   await guestContext.setOffline(true);
   await guest.locator('#coast-command .ac-controlset[inert]').waitFor();
-  assert.equal(await guest.locator('#coast-network').textContent(), '');
+  assert.equal(await notifications(guest).count(), 0);
   assert.equal(await guest.locator('#coast-command').getAttribute('aria-busy'), 'true');
   assert.equal(await guest.locator('#coast-command .ac-controlset').getAttribute('inert'), '');
   await guestContext.setOffline(false);
@@ -452,8 +461,13 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   await guest.getByRole('dialog').waitFor();
   await host.getByRole('button', { name: 'Salir de la sala', exact: true }).click();
   await host.getByRole('dialog').getByRole('button', { name: 'Salir y cerrar la sala' }).click();
-  await guest.getByRole('status').filter({ hasText: 'This room closed or expired' }).waitFor();
+  await notifications(guest).filter({ hasText: 'This room closed or expired' }).waitFor();
+  assert.equal(await notifications(guest).count(), 1);
   assert.equal(await guest.locator(board).count(), 0);
   assert.equal(await guest.getByRole('dialog').count(), 0);
   await guest.getByRole('button', { name: 'Create private room' }).click({ trial: true });
+  await guest.getByRole('button', { name: 'Español' }).click();
+  await notifications(guest).filter({ hasText: 'La sala se cerró o caducó.' }).waitFor();
+  await notifications(guest).filter({ hasText: 'This room closed or expired' }).waitFor({ state: 'detached' });
+  assert.equal(await notifications(guest).count(), 1);
 });

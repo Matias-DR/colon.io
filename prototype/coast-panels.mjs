@@ -20,7 +20,6 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
     }) : ''}
     ${btn('new',icon('islands',19)+(onlineCount?t('Leave room','Salir de la sala'):t('New island','Nueva isla')),'ac-new')}</nav></div></header>
     <main class="ac-width ac-main"><h1 class="ac-intro">${t('Amber Coast','Costa Ámbar')}</h1>
-      ${onlineCount?'<div id="coast-network" class="action-feedback" role="status" aria-atomic="true"></div>':''}
       <div class="ac-layout"><section class="ac-left" aria-label="${t('Island and hand','Isla y mano')}">
         <div class="ac-chartpane"><div class="ac-charthead">
           <div class="ac-seed-help">

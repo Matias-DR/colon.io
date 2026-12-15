@@ -8,8 +8,8 @@ import { renderIsland } from './coast-chart.mjs';
 import { createCoastPan } from './coast-pan.mjs';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks } from './coast-ui-kit.mjs';
-import { button, label as uiLabel, nativeSelect } from './ui/primitives.jsx';
-import { setFeedback } from './ui/feedback.mjs';
+import { button, label as uiLabel, nativeSelect, toasterHost } from './ui/primitives.jsx';
+import { toast } from 'sonner';
 import { createElement } from 'react';
 import { TradeForm } from './coast-trade.jsx';
 import { createGameDialog } from './ui/game-dialog.jsx';
@@ -45,16 +45,21 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   let lang=initialLanguage ?? (query.get('lang')==='es'?'es':query.get('lang')==='en'?'en':navigator.language.startsWith('es')?'es':'en');
   let board, match, pilot, mode, panel, legal, timer, journal=[], logLimit=6;
   let suspended=false, zoom=1, pan;
-  let viewer=0, revision=-1, networkLocked=false, networkMessage='';
+  let viewer=0, revision=-1, networkLocked=false;
   const table={ viewer, online:Boolean(network) };
   const seen=network?null:seenShapes(), root=document.createElement('div');
   const t=(en,es)=>lang==='es'?es:en;
   const $=id=>document.getElementById(id);
-  let gameDialog;
+  let gameDialog, tradeToast;
   root.id='amber-coast';
   document.documentElement.classList.add('ac-page');
   document.body.className='ac-body';
-  document.body.replaceChildren(root);
+  document.body.replaceChildren(root, toasterHost());
+
+  function clearTradeError() {
+    if (tradeToast) toast.dismiss(tradeToast);
+    tradeToast = undefined;
+  }
 
   function dismissSeed(event) {
     if(event.key==='Escape') hideSeed();
@@ -90,7 +95,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       trigger.focus({preventScroll:true});
       showSeed();
     });
-    gameDialog=createGameDialog($('coast-dialog-host'), { id:'coast-dialog', className:'ac-game-dialog', onClose:()=>{ suspended=false; schedule(); } });
+    gameDialog=createGameDialog($('coast-dialog-host'), {
+      id:'coast-dialog', className:'ac-game-dialog',
+      onClose:()=>{ clearTradeError(); suspended=false; schedule(); },
+    });
     setZoom(1);
   }
   function setZoom(level) {
@@ -158,13 +166,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
   }
   function paintNetwork() {
-    setFeedback($('coast-network'),networkMessage);
     $('coast-command').setAttribute('aria-busy',String(networkLocked));
     $('coast-command').querySelector('.ac-controlset')?.toggleAttribute('inert',networkLocked);
   }
-  function update(room,{locked,message}) {
+  function update(room,{locked}) {
     networkLocked=locked;
-    networkMessage=message;
     if(revision===room.revision) { paintNetwork(); return; }
     const first=!board;
     if(first) board=generateIsland(room.match.seed);
@@ -259,7 +265,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(site && ['Enter',' '].includes(e.key)){e.preventDefault();if(canPlay() && !suspended && site.dataset.kind===panel.kind)pick(site.dataset.id);}
   });
   root.addEventListener('input',e=>{
-    if(e.target.form?.id==='coast-offer') setFeedback($('coast-trade-error'),'');
+    if(e.target.form?.id==='coast-offer') clearTradeError();
   });
   root.addEventListener('submit',e=>{
     const form=e.target; if(!form.matches('#coast-offer,#coast-bank,#coast-card'))return;
@@ -273,8 +279,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
     const finish=ok=>{
       if(ok) gameDialog?.close();
-      else if($('coast-trade-error')) setFeedback($('coast-trade-error'),
-        t('Offer something you own and ask for different resources.','Ofrece recursos que tengas y pide otros distintos.'), { repeat:true });
+      else if(!network && form.id==='coast-offer') {
+        clearTradeError();
+        tradeToast = toast.error(t('Offer something you own and ask for different resources.','Ofrece recursos que tengas y pide otros distintos.'));
+      }
     };
     const result=play(a);
     if(network) void result.then(finish);

@@ -1,5 +1,11 @@
 # Current handoff
 
+## Shared notifications · 2026-12-14
+
+[Sonner toasts](dark-ui.md#action-feedback) replace the custom notifications in private rooms, Coast trades, Atlas, Estuary and Three Ports. The [shadcn Toaster](../prototype/components/ui/sonner.jsx) shares one host across lobby and match changes. Polls do not repeat an unchanged error.
+
+Web, offline and local production builds passed, as did 95 Node, 66 browser, 9 room and 1 simulated production checks. Confirmed Spanish room expiry at 320 px and no replay after reconnect. [Verification notes](../odd/tasks/shadcn-sonner.md). **Next:** hosted verification only if requested.
+
 ## Instant room codes · 2026-12-14
 
 [Private room](private-online-rooms.md) creation now issues the shared code in the same request. The host clicks the code to copy it. A single ES/EN instruction and a shadcn Progress bar show how to copy and how much of the 15-minute window remains. The server returns the remaining time only to the host, never the plaintext on reload. See `server/private-room-{api,store}.mjs`, `prototype/coast-online.{mjs,css}` and `prototype/components/ui/progress.jsx`.
@@ -38,7 +44,7 @@ Web, offline and Vercel builds passed with 94 Node, 60 browser, 5 private-room a
 
 **Copy code** shows a Lucide check for 1.5 seconds only after the clipboard write succeeds, without a separate notification. Verified unchanged button bounds at 320 and 1024 px. See `prototype/coast-online.mjs`, `coast-online.css`, `ui/primitives.jsx` and `scripts/private-room-browser.test.mjs`.
 
-Across the [private rooms](private-online-rooms.md), Coast trade dialog, Atlas, Estuary and Three Ports, errors use [out-of-flow hints](dark-ui.md#action-feedback) via `prototype/ui/feedback.mjs` and `theme.css`; routine receipts stay in history and live regions.
+Routine receipts stay in history and live regions. See [action feedback](dark-ui.md#action-feedback) for current error notifications.
 
 Stable feedback shipped in `1e95c34`; the copy check shipped in `2204eaa`. Passed web, offline and production builds, 92 Node, 60 browser, 4 private-room and 1 simulated production tests.
 

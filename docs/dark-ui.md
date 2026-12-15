@@ -15,10 +15,12 @@ hierarchy comes from contrast, not a different skin for each game.
 
 Do not insert status rows above or between controls. Indicate waiting on the
 existing control. Keep routine move announcements in the game history and
-screen-reader live regions. For actionable failures, use
-[`setFeedback`](../prototype/ui/feedback.mjs) with an `.action-feedback` live
-region outside normal flow. Its visual hint lasts eight seconds without
-intercepting clicks. Polls do not replay it.
+screen-reader live regions. For actionable failures, call `toast.error` from
+`sonner`. The shared [shadcn Toaster](../prototype/components/ui/sonner.jsx)
+shows messages for eight seconds without intercepting clicks. Keep the same
+[`toasterHost()`](../prototype/ui/primitives.jsx) when replacing the body.
+Room polls must not replay an unchanged error. Invalid lobby fields keep their
+own accessible descriptions after the toast disappears.
 
 ## What changed and why
 
@@ -36,7 +38,7 @@ The maritime palette above replaces the **rendered** base, theme and chart;
 
 - [Registry primitives](../prototype/components/ui/) are the shared source
   for buttons, cards, badges, labels, inputs, native selects, tables,
-  disclosures and dialogs.
+  disclosures, dialogs and toasts.
   Use their variants, not a private button stylesheet. In a React view,
   import the primitives directly.
 - The [DOM adapter](../prototype/ui/primitives.jsx) lets existing game

@@ -8,7 +8,7 @@ Enter an optional **Nickname** before creating a room or joining with a code. Th
 
 **Join room** stays disabled until the invitation has 24 characters using letters A–Z, a–z, digits, hyphens or underscores. The server checks availability on submission. If the code has expired, was replaced or the room is full, edit the field before trying again.
 
-The entry card puts **Create private room** above a horizontal separator and the **Join with a code** form below it. Creating the room also generates its code. The host sees **Room code. Click to copy.** above a button displaying the code itself. Clicking it shows a check for 1.5 seconds only after the clipboard write succeeds. If clipboard access fails, the code is selected for manual copying. That hint and room errors appear outside the page layout, without moving controls or the game board.
+The entry card puts **Create private room** above a horizontal separator and the **Join with a code** form below it. Creating the room also generates its code. The host sees **Room code. Click to copy.** above a button displaying the code itself. Clicking it shows a check for 1.5 seconds only after the clipboard write succeeds. If clipboard access fails, the code is selected for manual copying. The copy instructions and room errors use [Sonner toasts](dark-ui.md#action-feedback) without moving controls or the game board.
 
 The bar under the code starts full and empties over 15 minutes. At zero the code disappears. **Regenerate code** starts a fresh countdown. **Start match** stays next to it, with **Close room** on the right.
 

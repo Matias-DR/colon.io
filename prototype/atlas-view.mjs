@@ -2,10 +2,10 @@ import { atlasMap as map, atlasSeats as seats } from "./atlas-map.mjs";
 import { atlasSaveKey, createAtlasGame, restoreAtlasGame } from "./atlas-game.mjs";
 import { mountAtlasChart } from "./atlas-chart.mjs";
 import { translateAtlas } from "./atlas-copy.mjs";
-import { badge, button, buttonLink, card, label, nativeSelect } from "./ui/primitives.jsx";
+import { badge, button, buttonLink, card, label, nativeSelect, toasterHost } from "./ui/primitives.jsx";
 import { createDisclosure } from "./ui/game-disclosure.jsx";
 import { createGameDialog } from "./ui/game-dialog.jsx";
-import { setFeedback } from "./ui/feedback.mjs";
+import { toast } from "sonner";
 import "./atlas.css";
 
 const { sites, routes, rules } = map;
@@ -33,8 +33,7 @@ export function mountAtlas() {
   let draft = [];
   let quotes = new Map();
   let zoom = 0;
-  let storageError = false;
-  let ruleError = false;
+  let saveToast;
   let modalAction;
 
   const root = document.createElement("main");
@@ -82,14 +81,13 @@ export function mountAtlas() {
           <h2 id="atlas-turn-title" tabindex="-1"></h2>
           <div data-dock></div>
           <div class="atlas-announcement sr-only" role="status"></div>
-          <div class="action-feedback" role="alert"></div>
         </div>
         <div class="atlas-log"></div>
       </aside>`, { class: "atlas-panel" })}
     </div>
     `;
   document.body.classList.add("atlas-body");
-  document.body.replaceChildren(root);
+  document.body.replaceChildren(root, toasterHost());
   const el = (selector) => root.querySelector(selector);
   const viewport = el(".atlas-viewport");
   const chart = mountAtlasChart(viewport, (id) => addLeg(id, false));
@@ -201,7 +199,6 @@ export function mountAtlas() {
     const announcement = el(".atlas-announcement");
     const message = history.length ? eventLine(history.at(-1)) : "";
     if (announcement.textContent !== message) announcement.textContent = message;
-    setFeedback(el(".action-feedback"), ruleError ? t("refusedAction") : storageError ? t("unsaved") : "");
     if (focusSelector) (el(focusSelector) ?? title).focus({ preventScroll: true });
   }
 
@@ -214,7 +211,13 @@ export function mountAtlas() {
 
   function persist() {
     saved = game;
-    try { window.localStorage.setItem(atlasSaveKey, game.save()); storageError = false; } catch { storageError = true; }
+    try {
+      window.localStorage.setItem(atlasSaveKey, game.save());
+      if (saveToast) toast.dismiss(saveToast);
+      saveToast = undefined;
+    } catch {
+      saveToast = toast.error(t("unsaved"), { id: saveToast });
+    }
   }
 
   function pickLegFocus() {
@@ -225,7 +228,7 @@ export function mountAtlas() {
   function addLeg(id, fromControl) {
     if (!game?.view().active || !game.plan(draft).choices.some(({ route }) => route.id === id)) return;
     draft.push(id);
-    ruleError = false;
+    toast.dismiss("atlas-action");
     render();
     if (fromControl) pickLegFocus();
   }
@@ -234,7 +237,7 @@ export function mountAtlas() {
     game = reuse ? saved : createAtlasGame();
     draft = [];
     quotes.clear();
-    ruleError = false;
+    toast.dismiss("atlas-action");
     if (!reuse) persist();
     render("#atlas-turn-title");
   }
@@ -244,12 +247,12 @@ export function mountAtlas() {
       const event = game.play(move);
       draft = [];
       quotes.clear();
-      ruleError = false;
+      toast.dismiss("atlas-action");
       persist();
       render("#atlas-turn-title");
       chart.animateTravel(event);
     } catch {
-      ruleError = true;
+      toast.error(t("refusedAction"), { id: "atlas-action" });
       render("#atlas-turn-title");
     }
   }

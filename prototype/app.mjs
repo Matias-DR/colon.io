@@ -9,14 +9,15 @@ import { estuaryVersion, paintEstuary } from "./estuary-terrain.mjs";
 import { classicEstuary, threePorts } from "./board-maps.mjs";
 import { mountThreePorts } from "./three-ports-view.mjs";
 import { createGameDialog } from "./ui/game-dialog.jsx";
-import { setFeedback } from "./ui/feedback.mjs";
-import { button as buttonMarkup } from "./ui/primitives.jsx";
+import { toast } from "sonner";
+import { button as buttonMarkup, toasterHost } from "./ui/primitives.jsx";
 import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLegacyControls } from "./legacy-controls.mjs";
 
 (() => {
   "use strict";
 
   materializeLegacyControls();
+  document.body.append(toasterHost());
 
   const byId = (id) => document.getElementById(id);
   const offers = [0, 1, 2, "refuse"];
@@ -61,7 +62,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
   let historyLanguage;
   let slot = readSlot();
   let replacement = null;
-  let saveFailed = false;
+  let saveToast;
 
   const playerName = (seat) => t("seat", { seat });
   const coinLabel = (count) => t(count === 1 ? "coin" : "coins", { count });
@@ -126,13 +127,14 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
         const raw = encodeLocalMatch({ mode: solo ? "solo" : "shared", seats, game, history });
         storage.setItem(localMatchKey, raw);
         slot.raw = raw;
-        saveFailed = false;
+        if (saveToast) toast.dismiss(saveToast);
+        saveToast = undefined;
         return;
       }
     } catch {
       // Play remains available even when the browser refuses storage.
     }
-    saveFailed = true;
+    saveToast = toast.error(t("saveUnavailable"), { id: saveToast });
   }
 
   function startNewMatch(mode, approvedRaw, board = classicEstuary.id) {
@@ -203,7 +205,8 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     choosingAttack = false;
     history.length = 0;
     slot = readSlot();
-    saveFailed = false;
+    if (saveToast) toast.dismiss(saveToast);
+    saveToast = undefined;
   }
 
   function pass(seat, next) {
@@ -334,7 +337,6 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     }
     const update = byId("update");
     if (update.textContent !== message) update.textContent = message;
-    setFeedback(byId("save-error"), saveFailed ? t("saveUnavailable") : "");
     if (focus) heading.focus();
   }
 

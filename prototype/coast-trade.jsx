@@ -78,12 +78,9 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
             ))}
           </TableBody>
         </Table>
-        <div className="relative grid">
-          <div id="coast-trade-error" className="action-feedback" role="alert" />
-          <Button type="submit" disabled={!hasResources && !legal.some(a => a.type === "offer")}>
-            {t("Send offer", "Enviar oferta")}
-          </Button>
-        </div>
+        <Button type="submit" disabled={!hasResources && !legal.some(a => a.type === "offer")}>
+          {t("Send offer", "Enviar oferta")}
+        </Button>
       </>}
     </form>
   );
