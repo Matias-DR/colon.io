@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast island menu · 2026-12-16
+
+In local [Amber Coast](amber-coast.md), **Island** now shows the editable seed. **Apply seed** (or Enter) and **New island** restart the match without closing the dropdown. Private rooms keep the read-only tooltip. See `prototype/coast-island-menu.jsx`, `components/ui/dropdown-menu.jsx`, `coast-app.mjs`, `coast-panels.mjs` and the Coast browser tests.
+
+Prepared for `main` separately from the language picker. The isolated build on `c9ac7ff` passed 97 Node and 12 focused browser checks, including offline play and private rooms. Chromium, Firefox and WebKit kept the menu open. Independent Chromium checks included seed `0` and repeated clicks. **Next:** check the on-screen keyboard on a physical phone if available.
+
 ## Guest lobby exit · 2026-12-16
 
 [Private rooms](private-online-rooms.md) show guests a secondary **Leave room** button without a reload reminder. Reload keeps the seat; leaving frees it. See `prototype/coast-online.mjs` and `scripts/private-room-browser.test.mjs`.

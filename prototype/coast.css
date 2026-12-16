@@ -373,7 +373,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-bar:has(.ac-private-link) { display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px; }
   .ac-bar:has(.ac-private-link) nav { display: contents; }
   .ac-bar .ac-private-link { grid-column: 1 / 3; margin-left: 4px; }
-  .ac-bar:has(.ac-private-link) [data-ui="new"] { grid-column: 3 / 5; }
+  .ac-bar:has(.ac-private-link) #coast-island-menu { grid-column: 3 / 5; }
+  #coast-island-menu button { width: 100%; }
 }
 @media (max-width:650px) {
   #amber-coast .ac-width { width: calc(100% - 24px); }

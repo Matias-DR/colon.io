@@ -38,15 +38,15 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
     ${showPrivateLink ? buttonLink(icon('crew',19)+t('Private multiplayer','Multijugador privado'), {
       href:'/online?lang='+lang, class:'ac-new ac-private-link', variant:'default',
     }) : ''}
-    ${btn('new',icon('islands',19)+(onlineCount?t('Leave room','Salir de la sala'):t('New island','Nueva isla')),'ac-new')}</nav></header>
+    ${onlineCount ? btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new') : '<div id="coast-island-menu"></div>'}</nav></header>
     <main class="ac-main">
       <div class="ac-mapwrap"><div id="coast-map"></div></div>
       <div class="ac-charthead" data-widget="map">
           ${grip(t,t('Map controls','Controles del mapa'))}
-          <div class="ac-seed-help">
+          ${onlineCount ? `<div class="ac-seed-help">
             ${btn('seed',icon('question',18),'', {size:'icon', 'aria-label':t('Island seed','Semilla de la isla'), 'aria-describedby':'coast-seed'})}
             <span id="coast-seed" role="tooltip" hidden></span>
-          </div>
+          </div>` : ''}
           <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',{'aria-label':t('Zoom out','Alejar mapa')})}${btn('zoom-in','+','',{'aria-label':t('Zoom in','Acercar mapa')})}</span>
           ${btn('reset-layout',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/>

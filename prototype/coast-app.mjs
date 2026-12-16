@@ -13,9 +13,11 @@ import { button, label as uiLabel, nativeSelect, toasterHost } from './ui/primit
 import { toast } from 'sonner';
 import { createElement } from 'react';
 import { TradeForm } from './coast-trade.jsx';
+import { mountIslandMenu } from './coast-island-menu.jsx';
 import { createGameDialog } from './ui/game-dialog.jsx';
 
 const sessionKey = 'riskon.coast.v1.shapes';
+const seedLimit = 70;
 const freshSeed = () => Array.from(crypto.getRandomValues(new Uint16Array(2)), n=>n.toString(36).toUpperCase().padStart(4,'0')).join('-');
 function seenShapes() {
   try { return new Set(JSON.parse(sessionStorage.getItem(sessionKey) || '[]').filter(s=>typeof s==='string')); }
@@ -51,7 +53,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   const seen=network?null:seenShapes(), root=document.createElement('div');
   const t=(en,es)=>lang==='es'?es:en;
   const $=id=>document.getElementById(id);
-  let gameDialog, tradeToast;
+  let gameDialog, tradeToast, islandMenu;
   root.id='amber-coast';
   document.documentElement.classList.add('ac-page');
   document.body.className='ac-body';
@@ -71,17 +73,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(tooltip) tooltip.hidden=true;
     document.removeEventListener('keydown',dismissSeed);
   }
-  function frame() {
-    hideSeed();
-    document.documentElement.lang=lang;
-    document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
-    const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
-    root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
-    widgets.newFrame();
-    pan=createCoastPan(root.querySelector('.ac-mapwrap'),$('coast-map'));
+  function bindRoomSeed() {
     const help = root.querySelector('.ac-seed-help');
     const trigger = help.querySelector('button');
     const tooltip = $('coast-seed');
+    tooltip.textContent=t('SEED / ','SEMILLA / ')+board.seed;
     const showSeed = () => {
       tooltip.hidden = false;
       tooltip.classList.toggle('ac-above', help.getBoundingClientRect().bottom + tooltip.offsetHeight > root.clientHeight);
@@ -99,6 +95,18 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       trigger.focus({preventScroll:true});
       showSeed();
     });
+  }
+  function frame() {
+    islandMenu?.unmount();
+    hideSeed();
+    document.documentElement.lang=lang;
+    document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
+    const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
+    root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
+    if(network) bindRoomSeed();
+    else islandMenu=mountIslandMenu($('coast-island-menu'),{lang,getSeed:()=>board.seed,seedLimit,start});
+    widgets.newFrame();
+    pan=createCoastPan(root.querySelector('.ac-mapwrap'),$('coast-map'));
     gameDialog=createGameDialog($('coast-dialog-host'), {
       id:'coast-dialog', className:'ac-game-dialog',
       onClose:()=>{ clearTradeError(); suspended=false; schedule(); },
@@ -130,7 +138,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   function start(pinned) {
     clearTimeout(timer);
     let candidate;
-    if(pinned!=null) candidate=generateIsland(String(pinned).slice(0,70));
+    if(pinned!=null) candidate=generateIsland(String(pinned).slice(0,seedLimit));
     else for(let i=0;i<128;i++) {
       const b=generateIsland(freshSeed());
       if(!seen.has(b.signature)){ candidate=b;break; }
@@ -141,7 +149,14 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     try { sessionStorage.setItem(sessionKey,JSON.stringify([...seen])); } catch { /* The in-memory set still works. */ }
     match=createMatch(board,{players:4,random:randomStream('match/v1/'+board.seed)});
     pilot=createPilot(); mode=null; suspended=false; journal=[]; logLimit=6;
-    frame();address();render();schedule();
+    if(!islandMenu) frame();
+    else {
+      // Reset the match without replacing the open menu or its focused control.
+      root.querySelector('[data-widget=log]')?.remove();
+      $('coast-live').textContent='';
+      setZoom(1);
+    }
+    address();render();schedule();
   }
   function render() {
     const {state:s}=match;
@@ -156,7 +171,6 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     legal=s.actor===viewer?match.legalActions():[];
     panel=commandPanel(match,legal,mode,lang,table);
     $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind])});
-    $('coast-seed').textContent=t('SEED / ','SEMILLA / ')+board.seed;
     $('coast-command').innerHTML=panel.html;
     const inv=drawInventory(s,lang,table);
     $('coast-turn-title').textContent=inv.turnTitle;

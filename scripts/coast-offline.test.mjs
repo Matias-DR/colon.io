@@ -63,9 +63,14 @@ test('the single HTML file plays with the network offline and no local server', 
     assert.equal(await dimmed(), 17);
     assert.equal(await page.locator('[data-pier-site="29"]').evaluate(n => getComputedStyle(n).opacity), '1');
     const old=await page.locator('#amber-coast').getAttribute('data-shape');
-    await page.getByRole('button',{name:'Nueva isla'}).click();
+    await page.getByRole('button',{name:'Isla',exact:true}).tap();
+    await page.getByRole('menuitem',{name:'Nueva isla'}).tap();
     assert.notEqual(await page.locator('#amber-coast').getAttribute('data-shape'),old);
     assert.equal(await dimmed(), 18);
+    await page.getByRole('textbox',{name:'Semilla'}).fill('COBRE-27');
+    await page.getByRole('menuitem',{name:'Aplicar semilla'}).tap();
+    assert.equal(await page.locator('#amber-coast').getAttribute('data-shape'),old);
+    assert.ok(await page.getByRole('menu').isVisible());
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   } finally { await browser.close();await temp.remove(); }
 });

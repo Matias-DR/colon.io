@@ -47,7 +47,7 @@ test('the online entry presents a labeled POST form without replacing the local 
   await page.setViewportSize({ width: 320, height: 700 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.getByRole('link', { name: 'Partida local' }).click();
-  await page.getByRole('button', { name: 'Nueva isla', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Isla', exact: true }).waitFor();
 });
 
 test('join requires a complete invitation and stays disabled after a rejected code until edited', async t => {
@@ -490,6 +490,10 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   await guest.locator(board).waitFor();
   const seed = await host.locator(board).getAttribute('data-seed');
   assert.equal(await guest.locator(board).getAttribute('data-seed'), seed);
+  await host.getByRole('button', { name: 'Semilla de la isla' }).focus();
+  assert.equal(await host.getByRole('tooltip').innerText(), 'SEMILLA / ' + seed);
+  await host.keyboard.press('Escape');
+  assert.equal(await host.locator('#coast-island-menu, #coast-seed-input').count(), 0);
   assert.equal(await guest.locator('[data-ui="advance"]').count(), 0);
 
   const map = host.locator('#coast-map');

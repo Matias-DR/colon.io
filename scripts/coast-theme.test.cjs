@@ -4,7 +4,7 @@ const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
 const { serveStatic } = require("./serve-static.cjs");
 
-test("Coast opens without a text flash and groups both island actions in the header", { timeout: 15000 }, async t => {
+test("Coast opens without a text flash and groups the private link and island menu in the header", { timeout: 15000 }, async t => {
   const { startPrivateRoomServer } = await import("../server/private-room-server.mjs");
   const web = await startPrivateRoomServer({
     webRoot: resolve(process.env.COLON_WEB_ROOT || "dist"), matchFactory: assert.fail,
@@ -26,12 +26,12 @@ test("Coast opens without a text flash and groups both island actions in the hea
   assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).fontSize), "18px");
   const link = page.locator("header nav").getByRole("link", { name: "Multijugador privado", exact: true });
   assert.equal(await link.getAttribute("href"), "/online?lang=es");
-  const newIsland = page.getByRole("button", { name: "Nueva isla", exact: true });
+  const island = page.getByRole("button", { name: "Isla", exact: true });
   const style = el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).fontSize, el.offsetHeight];
   for (const width of [1280, 660, 390, 320]) {
     await page.setViewportSize({ width, height: 740 });
-    assert.deepEqual(await link.evaluate(style), await newIsland.evaluate(style));
-    assert.equal((await link.boundingBox()).y, (await newIsland.boundingBox()).y);
+    assert.deepEqual(await link.evaluate(style), await island.evaluate(style));
+    assert.equal((await link.boundingBox()).y, (await island.boundingBox()).y);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await page.locator(".ac-resource").evaluateAll(items =>
       items.every(item => item.scrollWidth <= item.clientWidth)), true);

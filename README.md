@@ -12,7 +12,7 @@ npm run build
 npm run preview
 ```
 
-Open the loopback URL printed by the preview. Choose a junction and an adjoining road on the chart with a click, **Enter** or **Space**. **New island** deals a different coast; `?seed=COBRE-27&lang=es` replays a particular board in Spanish.
+Open the loopback URL printed by the preview. Choose a junction and an adjoining road on the chart with a click, **Enter** or **Space**. Open **Island** to see the current seed, apply a specific seed, or choose **New island** for a different coast. The URL `?seed=COBRE-27&lang=es` replays a particular board in Spanish.
 
 **No server:** run `npm run build:offline` and open `dist/amber-coast.html` in a browser. The normal `dist/index.html` still requires HTTP.
 

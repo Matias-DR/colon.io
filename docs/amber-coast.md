@@ -8,7 +8,9 @@ One person and three local rivals settle an island. Reach **10 points on your tu
 
 **Respond to a trade:** An offer points to the player who sent it. Compare the resources and quantities under **You receive** and **You give**, then choose **Accept offer** or **Decline**. You can only accept if you have the requested resources. The offer follows the player panel, switching sides to stay on screen or moving above or below when neither side fits.
 
-**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. Hover over, focus or tap **?** to see the island seed. Press **Escape** or tap elsewhere to dismiss it. The voyage log appears after the first move. A new island resets pan and zoom and clears the log.
+**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.
+
+**Island:** In a local game, open **Island** in the header to see the current seed. Enter a seed (up to 70 characters) and choose **Apply seed** or press **Enter** to replay that board. Choose **New island** for a random coast. Both actions start a fresh match, reset pan and zoom, clear the log and leave the menu open with the active seed. Press **Escape** or tap outside to close it. In private rooms, **?** still shows the shared seed without letting anyone change it.
 
 **Find a port:** Follow the two wooden piers to the coast. A settlement or city at either end gives you the displayed trade rate. Only the pier leading to your building lights up, even during another player's turn. Empty sites and rivals' buildings keep their piers dim. Click, tap or tab to a port to highlight both sites without placing a piece.
 

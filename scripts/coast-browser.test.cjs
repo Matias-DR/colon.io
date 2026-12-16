@@ -23,6 +23,13 @@ async function open(t, width=1280) {
   return page;
 }
 
+async function newIsland(page) {
+  await page.getByRole('button', { name:/^(Isla|Island)$/ }).click();
+  await page.getByRole('menuitem', { name:/^(Nueva isla|New island)$/ }).click();
+  assert.ok(await page.getByRole('menu').isVisible());
+  await page.keyboard.press('Escape');
+}
+
 test('the chart fills the viewport behind the floating panels, including after a turn', async t => {
   const page = await open(t);
   assert.equal(await advanceTable(page, 'main'), 'main');
@@ -63,10 +70,11 @@ test('each grip moves just its own widget, stays on screen and resets with Home'
     await page.mouse.up();
     const bottom = await panel.boundingBox();
     assert.deepEqual([bottom.x + bottom.width, bottom.y + bottom.height], [1280,840]);
-    if (await panel.getAttribute('data-widget') === 'map') {
-      await panel.locator('[data-ui=seed]').hover();
-      const seed = await page.locator('#coast-seed').boundingBox();
+    if (await panel.getAttribute('data-widget') === 'menu') {
+      await panel.getByRole('button', {name:'Isla',exact:true}).click();
+      const seed = await page.getByRole('menu').boundingBox();
       assert.ok(seed.x + seed.width <= 1280 && seed.y + seed.height <= 840);
+      await page.keyboard.press('Escape');
     }
     await grip.press('ArrowLeft');
     assert.ok((await panel.boundingBox()).x < bottom.x);
@@ -101,7 +109,7 @@ test('a moved hand survives reloads, turns, language changes and new islands and
   const box = await hand.boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 480);
   await page.setViewportSize({width:1280, height:840});
-  await page.locator('[data-ui=new]').click();
+  await newIsland(page);
   assert.deepEqual(await hand.boundingBox(), moved);
   await hand.locator('.ac-grip').press('Home');
   await page.reload();
@@ -216,40 +224,79 @@ test('players choose unranked legal sites on a chart without extra labels or a t
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-road');
 });
 
-test('the question button reveals the current seed on hover, focus and touch without shifting the chart', async t => {
+test('one island menu shows the seed on keyboard and touch without shifting the chart', async t => {
   const page = await open(t, 320);
-  const help = page.getByRole('button', {name:'Semilla de la isla'});
-  const tooltip = page.locator('[role=tooltip]');
+  const trigger = page.getByRole('button', {name:'Isla',exact:true});
+  const menu = page.getByRole('menu');
   const map = page.locator('#coast-map');
   const before = await map.boundingBox();
-  assert.equal(await tooltip.count(), 1);
-  assert.equal(await tooltip.isVisible(), false);
-  assert.equal(await help.getAttribute('aria-describedby'), await tooltip.getAttribute('id'));
-  await help.hover();
-  assert.equal(await tooltip.innerText(), 'SEMILLA / COBRE-27');
+  assert.equal(await page.locator('[role=tooltip], [data-ui=new]').count(), 0);
+  await trigger.press('Enter');
+  assert.equal(await menu.getByRole('textbox', {name:'Semilla'}).inputValue(), 'COBRE-27');
+  assert.ok(await menu.getByRole('menuitem', {name:'Nueva isla'}).isVisible());
+  const box = await menu.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 320);
   assert.deepEqual(await map.boundingBox(), before);
   await page.keyboard.press('Escape');
-  assert.equal(await tooltip.isVisible(), false);
-  await page.mouse.move(0, 0);
-  await help.hover();
-  await tooltip.waitFor();
-  await page.mouse.move(0, 0);
-  await tooltip.waitFor({state:'hidden'});
-  await help.focus();
-  await tooltip.waitFor();
-  await page.keyboard.press('Escape');
-  assert.equal(await tooltip.isVisible(), false);
-  await page.locator('[data-ui=new]').click();
+  await menu.waitFor({state:'hidden'});
+  assert.ok(await trigger.evaluate(el => el === document.activeElement));
   await page.locator('[data-ui=language]').click();
-  await page.getByRole('button', {name:'Island seed'}).focus();
-  assert.equal(await tooltip.innerText(), 'SEED / '+await page.locator('#amber-coast').getAttribute('data-seed'));
+  await page.getByRole('button', {name:'Island',exact:true}).click();
+  assert.equal(await menu.getByRole('textbox', {name:'Seed'}).inputValue(), 'COBRE-27');
+  assert.ok(await menu.getByRole('menuitem', {name:'Apply seed'}).isVisible());
   const touch = await browser.newPage({hasTouch:true, viewport:{width:320,height:740}});
   t.after(() => touch.close());
   await touch.goto(web.origin+'/?lang=es&seed=COBRE-27');
-  await touch.getByRole('button', {name:'Semilla de la isla'}).tap();
-  await touch.getByRole('tooltip').waitFor();
-  await touch.locator('h1').tap();
-  assert.equal(await touch.locator('[role=tooltip]').isVisible(), false);
+  await touch.getByRole('button', {name:'Isla',exact:true}).tap();
+  await touch.getByRole('menuitem', {name:'Nueva isla'}).tap();
+  assert.notEqual(await touch.getByRole('textbox', {name:'Semilla'}).inputValue(), 'COBRE-27');
+  await touch.touchscreen.tap(10, 580);
+  await touch.getByRole('menu').waitFor({state:'hidden'});
+});
+
+test('applying a seed or dealing another island updates the same open menu and restarts the match', async t => {
+  const page = await open(t);
+  const game = page.locator('#amber-coast');
+  const original = await game.getAttribute('data-shape');
+  await page.locator('#coast-map [data-kind=vertex]').first().click();
+  await page.getByRole('button', {name:'Isla',exact:true}).click();
+  const menu = page.getByRole('menu');
+  const input = menu.getByRole('textbox', {name:'Semilla'});
+  const apply = menu.getByRole('menuitem', {name:'Aplicar semilla'});
+  const random = menu.getByRole('menuitem', {name:'Nueva isla'});
+  const openMenu = await menu.elementHandle();
+  const checkSeed = async seed => {
+    assert.ok(await openMenu.isVisible());
+    assert.equal(await input.inputValue(), seed);
+    assert.equal(await game.getAttribute('data-seed'), seed);
+    assert.equal(new URL(page.url()).searchParams.get('seed'), seed);
+    assert.equal(await game.getAttribute('data-phase'), 'setup-settlement');
+    assert.equal(await page.locator('#coast-log').count(), 0);
+  };
+  await input.fill('   ');
+  assert.ok(await apply.isDisabled());
+  assert.equal(await game.getAttribute('data-phase'), 'setup-road');
+  for (const seed of ['1597028937', '0']) {
+    await input.fill(seed);
+    await apply.click();
+    await checkSeed(seed);
+  }
+  for (let i = 0; i < 2; i++) {
+    const shape = await game.getAttribute('data-shape');
+    await random.click();
+    await checkSeed(await game.getAttribute('data-seed'));
+    assert.notEqual(await game.getAttribute('data-shape'), shape);
+  }
+  await input.click();
+  await input.selectText();
+  await page.keyboard.type('COBRE-27');
+  await input.press('Enter');
+  await checkSeed('COBRE-27');
+  assert.equal(await game.getAttribute('data-shape'), original);
+  await input.fill('unsubmitted');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name:'Isla',exact:true}).click();
+  assert.equal(await input.inputValue(), 'COBRE-27');
 });
 
 test('the log appears only after a move and panels omit numbered subtitles, round badge and speed toggle', async t => {
@@ -268,7 +315,7 @@ test('the log appears only after a move and panels omit numbered subtitles, roun
     assert.equal(await page.locator('#coast-log li').count(), 1);
     await page.locator('[data-ui=language]').click();
   }
-  await page.locator('[data-ui=new]').click();
+  await newIsland(page);
   assert.equal(await journal.count(), 0);
 });
 
@@ -286,7 +333,7 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   assert.ok(Math.abs(after.x - before.x) > 10 || Math.abs(after.y - before.y) > 10, 'chart should move while dragging');
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), phase, 'drag must not trigger the site click');
   assert.ok(Math.abs(after.width - before.width) < .1 && Math.abs(after.height - before.height) < .1, 'panning must preserve chart geometry');
-  await page.getByRole('button', {name:'Nueva isla',exact:true}).click();
+  await newIsland(page);
   await page.waitForFunction(() => document.querySelector('#coast-map').style.transform === 'translate(0px, 0px)');
   await page.locator('#coast-map [data-kind="vertex"][data-id]').first().click();
   await page.waitForFunction(() => document.querySelector('#amber-coast').dataset.phase === 'setup-road');
@@ -306,7 +353,7 @@ test('new island changes playable geography, while a seed reproduces it and mobi
   const game = page.locator('#amber-coast');
   const first = await game.getAttribute('data-shape');
   assert.ok(first);
-  await page.getByRole('button', {name:'Nueva isla',exact:true}).click();
+  await newIsland(page);
   await page.waitForFunction(s => document.querySelector('#amber-coast').dataset.shape !== s, first);
   const next = await game.getAttribute('data-seed');
   assert.ok(next && next !== 'COBRE-27');
