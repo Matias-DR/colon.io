@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, separator, toasterHost } from './ui/primitives.jsx';
 
 const endpoint = '/api/v1/private-room';
+const nicknameKey = 'riskon.coast.v1.nickname';
 const inviteLifetimeSeconds = 15 * 60;
 const problems = {
   invalid_nickname: ['Choose a nickname with up to 20 visible characters.', 'Elige un apodo de hasta 20 caracteres visibles.'],
@@ -22,6 +23,22 @@ const problems = {
   failed: ['The request could not be completed.', 'No se pudo completar la solicitud.'],
   copy_manually: ['Use your browser’s copy command on the selected code.', 'Usa el comando de copiar del navegador sobre el código seleccionado.'],
 };
+
+function savedNickname() {
+  try {
+    const value = localStorage.getItem(nicknameKey)?.trim() ?? '';
+    return value.length <= 20 ? value : '';
+  } catch {
+    return '';
+  }
+}
+
+function rememberNickname(value) {
+  try {
+    if (value) localStorage.setItem(nicknameKey, value);
+    else localStorage.removeItem(nicknameKey);
+  } catch { /* Storage may be blocked or full. Room entry still works. */ }
+}
 
 async function exchange(signal, body, csrf) {
   const options = { signal, cache: 'no-store', mode: 'same-origin', credentials: 'same-origin', redirect: 'error' };
@@ -49,7 +66,7 @@ export function mountPrivateRooms() {
   lobby.className = 'ac-lobby';
   document.documentElement.classList.add('ac-page');
   document.body.className = 'ac-body';
-  let current = { room: null }, invite, draft = '', nickname = '', notice = '', connection = 'connecting';
+  let current = { room: null }, invite, draft = '', nickname = savedNickname(), notice = '', connection = 'connecting';
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
   let progressRoot, progressTimer;
   let lastMessage = '', roomToast;
@@ -188,7 +205,10 @@ export function mountPrivateRooms() {
   }
 
   function accept({ invite: code, ...next }) {
-    if (current.room && !next.room) notice = 'closed';
+    if (current.room && !next.room) {
+      notice = 'closed';
+      nickname = savedNickname();
+    }
     // Use the server's remaining lifetime, not its wall clock. A late poll cannot extend a code.
     const room = next.room;
     if (!room?.host || !room.inviteRemainingMs) {
@@ -230,7 +250,8 @@ export function mountPrivateRooms() {
     if (sending || connection !== 'ready') return false;
     const { room, csrf } = current;
     const body = { type, ...fields, ...(room ? { roomId: room.id, revision: room.revision } : {}) };
-    if ((type === 'create' || type === 'join') && nickname) body.nickname = nickname;
+    const entering = type === 'create' || type === 'join';
+    if (entering && nickname) body.nickname = nickname;
     sending = true;
     sendingType = type;
     notice = '';
@@ -243,6 +264,7 @@ export function mountPrivateRooms() {
     let resync = false;
     try {
       accept(await exchange(request.signal, body, csrf));
+      if (entering) rememberNickname(body.nickname?.trim());
       if (type === 'leave') notice = '';
       return true;
     } catch (error) {

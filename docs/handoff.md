@@ -1,5 +1,11 @@
 # Current handoff
 
+## Saved room nickname · 2026-12-15
+
+[Private multiplayer](private-online-rooms.md) remembers only your own nickname in this browser profile after a successful create or join. Enter with a blank field to forget it. The server still keeps nicknames only for the life of the seat. See `prototype/coast-online.mjs` and `scripts/private-room-browser.test.mjs`.
+
+Passed 97 Node, 70 browser, 11 private-room and 1 simulated production tests. The production check needed the Vercel build rather than the standard web build. Chromium also verified blocked storage and rejected invitations. **Next:** hosted verification only if requested.
+
 ## Coast pier visibility · 2026-12-15
 
 Only the pier ending at the viewer's own settlement or city stays bright. The other piers remain visible at 48% opacity. Inspection still highlights both endpoints. See `prototype/coast-app.mjs`, `coast-chart.mjs`, `coast-chart.css` and [Amber Coast](amber-coast.md).
@@ -59,10 +65,6 @@ Verified both languages, local and private turn changes, and long nicknames at 3
 [Private rooms](private-online-rooms.md) gate Join on code format and disable rejected codes until edited. [Amber Coast](amber-coast.md) drops turn hints but keeps offer terms and scores. **Trade with** includes players, bank and ports. **Have** shows the player's stock. See `prototype/coast-online.mjs`, `coast-panels.mjs`, `coast-trade.jsx` and `coast.css`.
 
 Web, offline and Vercel builds passed with 95 Node, 65 browser, 8 private-room and 1 simulated production tests. The browser checks cover the shared code in four profiles, literal nickname text after reload, and trade amounts at 320 px. **Next:** check a hosted room only if requested.
-
-## Temporary room nicknames · 2026-12-14
-
-[Private multiplayer](private-online-rooms.md) accepts an optional nickname when creating or joining a room. Named and unnamed guests use the same code. Nicknames follow seats through reloads and disappear on departure or expiry. See `prototype/coast-online.mjs`, `coast-ui-kit.mjs`, `server/private-room-api.mjs` and `private-room-store.mjs`. The Redis fixture verifies that an invalid nickname takes no seat and a later join can still use that code.
 
 ## Shared room codes · 2026-12-13
 

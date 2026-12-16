@@ -165,6 +165,25 @@ test('the trade partner list routes bank and port exchanges to the matching lega
   assert.equal(moves.length, 3);
 });
 
+test('private rooms remember the last accepted nickname and forget a blank one', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  const { page } = await open(t);
+  await page.goto(web.origin + '/online?lang=es');
+  const nickname = page.getByLabel('Apodo');
+  assert.equal(await nickname.inputValue(), '');
+  for (const [entered, expected] of [['  Mar  ', 'Mar'], ['Sol', 'Sol'], ['', '']]) {
+    await nickname.fill(entered);
+    await page.getByRole('button', { name: 'Crear sala privada' }).click();
+    await page.getByRole('button', { name: 'Cerrar sala' }).click();
+    assert.equal(await nickname.inputValue(), expected);
+    await page.reload();
+    assert.equal(await nickname.inputValue(), expected);
+  }
+});
+
 test('both players see their nicknames as text in the lobby and after a match reload', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
@@ -179,14 +198,17 @@ test('both players see their nicknames as text in the lobby and after a match re
   assert.equal(await host.getByLabel('Nickname').inputValue(), names[0]);
   await host.getByRole('button', { name: 'Create private room' }).click();
   await guest.goto(web.origin + '/online?lang=es');
+  assert.equal(await guest.getByLabel('Apodo').inputValue(), '');
   await guest.getByLabel('Apodo').fill(names[1]);
   await guest.getByLabel('Código de invitación').fill(await host.locator('#coast-copy').textContent());
   await guest.getByRole('button', { name: 'Unirse a la sala' }).click();
-  for (const page of [guest, host]) {
+  for (const [page, own, other] of [[guest, names[1], names[0]], [host, names[0], names[1]]]) {
     for (const name of names) await page.getByText(name, { exact: true }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.equal(await page.evaluate(() => localStorage.getItem('riskon.coast.v1.nickname')), own);
+    assert.ok(await page.evaluate(other => !JSON.stringify(localStorage).includes(other), other));
     assert.ok(await page.evaluate(names => names.every(name =>
-      ![location.href, JSON.stringify(localStorage), JSON.stringify(sessionStorage)].some(s => s.includes(name))), names));
+      ![location.href, JSON.stringify(sessionStorage)].some(s => s.includes(name))), names));
   }
   await host.getByRole('button', { name: 'Start match' }).click();
   await guest.locator('#coast-seats').waitFor();

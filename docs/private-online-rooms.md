@@ -4,7 +4,7 @@ The server runs the existing two-to-four-seat Amber Coast rules. Players open th
 
 On a room-enabled server, **Private multiplayer** is beside **New island** in the header. A pending request dims and disables the action in place. The compass indicates a lobby connection attempt, and the turn desk shows activity during a move or reconnect. Errors remain readable without a stream of progress messages.
 
-Enter an optional **Nickname** before creating a room or joining with a code. The same field works for both actions. Other players see the nickname in the lobby and during play. Leave it blank to use the default seat labels. Reloading restores the nickname with your seat; leaving the room clears it. No account or browser profile is created.
+Enter an optional **Nickname** before creating a room or joining with a code. Other players see it in the lobby and during play. After you successfully create or join a room, this browser profile remembers your nickname and fills it in next time. You can edit it or leave it blank when entering a room to forget the saved name and use the default seat label. If browser storage is unavailable, the field starts empty.
 
 **Join room** stays disabled until the invitation has 24 characters using letters A–Z, a–z, digits, hyphens or underscores. The server checks availability on submission. If the code has expired, was replaced or the room is full, edit the field before trying again.
 
@@ -27,7 +27,8 @@ A player may infer some information from public play. The server does not promis
 
 ## Room lifecycle
 
-- The host opens a lobby and shares its code privately with up to three guests. Nicknames are display text, not credentials. They live only in the expiring room session, including in the encrypted Redis snapshot on Vercel. Each guest joins with an independent session. Anyone with the code can take a free seat, including a vacancy left by a departing guest. A full lobby refuses new arrivals.
+- The host opens a lobby and shares its code privately with up to three guests. Each guest joins with an independent session. Anyone with the code can take a free seat, including a vacancy left by a departing guest. A full lobby refuses new arrivals.
+- Nicknames are display text, not credentials. On the server they live only in the expiring room session, including in the encrypted Redis snapshot on Vercel. The browser saves only your own nickname in `localStorage` under `riskon.coast.v1.nickname`, independently of the room and its code.
 - A code lasts 15 minutes from issuance, not from the last join. **Regenerate code** replaces it immediately without affecting seated players. The code travels in a POST body, never a URL. Reloading restores a seat but not the plaintext code; the host can generate a replacement.
 - The host starts when 2–4 people have joined. Start revokes any outstanding code and locks membership. Closing the tab keeps the seat: reload in the same browser to resume. The host can close the room; a guest can leave a lobby or explicitly end an in-progress game by leaving. There is no bot substitution or cross-device recovery.
 - Rooms and credentials expire after 30 minutes without a successful mutation or at eight hours from creation, and are lost on server restart. Polling does not renew them. The app does not retain IP addresses, write access logs, or emit tracking events. This milestone caps the single process at 64 rooms, 4 KiB per API request body, and 24 journal entries per match, with separate bounds on reads, writes, and admissions.
