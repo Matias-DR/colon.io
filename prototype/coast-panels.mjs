@@ -28,6 +28,7 @@ function widgetHeading(t, name, target, title = `<h2>${name}</h2>`) {
 export function shell(lang, onlineCount = 0, showPrivateLink = false) {
   const t=dict(lang);
   const actions=t('Actions','Acciones');
+  const resetLayout=t('Reset layout','Restablecer distribución');
   return `<header class="ac-bar" data-widget="menu">
     ${grip(t,t('Table controls','Controles de mesa'))}
     <div class="ac-identity"><a class="ac-brand" href="?lang=${lang}">${icon('rose',36)}<strong>RISKON</strong></a>
@@ -46,7 +47,11 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
             ${btn('seed',icon('question',18),'', {size:'icon', 'aria-label':t('Island seed','Semilla de la isla'), 'aria-describedby':'coast-seed'})}
             <span id="coast-seed" role="tooltip" hidden></span>
           </div>
-          <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',{'aria-label':t('Zoom out','Alejar mapa')})}${btn('zoom-in','+','',{'aria-label':t('Zoom in','Acercar mapa')})}</span></div>
+          <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',{'aria-label':t('Zoom out','Alejar mapa')})}${btn('zoom-in','+','',{'aria-label':t('Zoom in','Acercar mapa')})}</span>
+          ${btn('reset-layout',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/>
+          </svg>`, '', {size:'icon', title:resetLayout, 'aria-label':resetLayout})}
+      </div>
       <section class="ac-hand-region" data-widget="hand" aria-label="${t('Resources','Recursos')}">
         ${card(widgetHeading(t,t('Your resources','Tus recursos'),'coast-hand')+'<div id="coast-hand"></div>', { class:'ac-hand' })}
       </section>
@@ -149,7 +154,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
 export function rulesContent(lang) {
   const t=dict(lang);
   return [
-    [t('Arrange the board','Organizar el tablero'),t('Drag a dotted grip or focus it and use the arrow keys. Press Home to return that panel to its starting position. Double-click any grip to reset all panels. Use the chevron to fold a panel.','Arrastra el control de puntos o selecciónalo y usa las flechas. Pulsa Inicio para devolver ese panel a su posición inicial. Haz doble clic en cualquier control de puntos para restablecer todos los paneles. Usa la flecha del panel para plegarlo.')],
+    [t('Arrange the board','Organizar el tablero'),t('Drag a dotted grip or focus it and use the arrow keys. Home resets one position. Double-click a grip to reset all positions. Use the chevron to fold a panel. This browser remembers your layout. Choose Reset layout next to the zoom controls to forget it and restore the defaults.','Arrastra el control de puntos o selecciónalo y usa las flechas. Pulsa Inicio para restablecer una posición o haz doble clic en un control de puntos para restablecerlas todas. Usa la flecha del panel para plegarlo. Este navegador recuerda tu distribución. Usa Restablecer distribución junto al zoom para borrar la guardada y volver a la predeterminada.')],
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Produce','Producir'),t('Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over seven discard half, and the robber blocks a tile and steals a card.','Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de siete descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.')],
     [t('Trade and build','Negociar y construir'),t('Offer a rival a trade they may refuse, or exchange with the bank at 4:1. Ports improve that to 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','Ofrece un trato que el rival puede rechazar o cambia con el banco a 4:1. Un puerto ofrece 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')],

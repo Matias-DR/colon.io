@@ -71,13 +71,13 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(tooltip) tooltip.hidden=true;
     document.removeEventListener('keydown',dismissSeed);
   }
-  function frame(newMatch = false) {
+  function frame() {
     hideSeed();
     document.documentElement.lang=lang;
     document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
     const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
     root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
-    widgets.newFrame(newMatch);
+    widgets.newFrame();
     pan=createCoastPan(root.querySelector('.ac-mapwrap'),$('coast-map'));
     const help = root.querySelector('.ac-seed-help');
     const trigger = help.querySelector('button');
@@ -141,7 +141,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     try { sessionStorage.setItem(sessionKey,JSON.stringify([...seen])); } catch { /* The in-memory set still works. */ }
     match=createMatch(board,{players:4,random:randomStream('match/v1/'+board.seed)});
     pilot=createPilot(); mode=null; suspended=false; journal=[]; logLimit=6;
-    frame(true);address();render();schedule();
+    frame();address();render();schedule();
   }
   function render() {
     const {state:s}=match;
@@ -255,6 +255,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       return;
     }
     if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
+    if(ui==='reset-layout'){widgets.resetLayout();return;}
     if(ui==='zoom-in'||ui==='zoom-out'){setZoom(zoom+(ui==='zoom-in'?.5:-.5));return;}
     if(ui==='language'){lang=lang==='es'?'en':'es';frame();address();render();schedule();return;}
     if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang));return;}

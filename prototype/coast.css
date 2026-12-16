@@ -228,7 +228,9 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   }
   #coast-seats { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .ac-charthead { --start-x: var(--inset); --start-y: calc(var(--second-row) + 96px); }
-  [data-widget=log] { --width: min(210px, 49vw); --start-y: calc(var(--second-row) + 96px); }
+  #amber-coast .ac-charthead [data-ui] { width: 32px; padding-inline: 0; }
+  /* Reserve the 168px toolbar, two 6px insets and an 8px gap. */
+  [data-widget=log] { --width: min(210px, calc(100vw - 188px)); --start-y: calc(var(--second-row) + 96px); }
   .ac-command-region { --start-y: calc(var(--bottom) - 96px); }
   #coast-log li { flex-wrap: wrap; gap: 3px; }
   #coast-log li b { max-width: 70%; }

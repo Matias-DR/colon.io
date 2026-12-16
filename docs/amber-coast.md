@@ -4,13 +4,15 @@ One person and three local rivals settle an island. Reach **10 points on your tu
 
 **Open the game:** use the root of the local preview. The heading above the player cards says **Your turn** or names the active player, for example **Alba’s turn**. A thicker amber border marks that player’s card. On your first turn, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. After all four seats place twice, roll the dice. The action panel appears when there are controls, dice, pending offers or a final score to show. Open **Rules** for instructions. The language control switches between English and Spanish.
 
-**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. Hover over, focus or tap **?** to see the island seed. Press **Escape** or tap elsewhere to dismiss it. The voyage log appears after the first move. A new island resets the view and clears the log.
+**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. Hover over, focus or tap **?** to see the island seed. Press **Escape** or tap elsewhere to dismiss it. The voyage log appears after the first move. A new island resets pan and zoom and clears the log.
 
 **Find a port:** Follow the two wooden piers to the coast. A settlement or city at either end gives you the displayed trade rate. Click, tap or tab to a port to highlight both sites without placing a piece.
 
 **Arrange the panels:** The chart fills the screen. Drag a dotted grip with a mouse or touch, or focus it and use the arrow keys (**Shift** for finer movement). Panels stay inside the window and keep their positions through turns and language changes. Fold a panel with its chevron to uncover a site. The log starts folded on small screens.
 
-Press **Home** on a grip to reset that panel, or double-click any grip to reset all positions. A new island starts with the default layout. Each player arranges their own screen.
+This browser saves panel positions and which panels you fold, even across reloads and new islands. Without a saved layout, the panels use the defaults for the current screen. If browser storage is unavailable, changes last only while the game is open.
+
+**Reset layout:** Use the circular arrow next to **+** to delete the saved layout and immediately restore the defaults without changing the match or zoom. To reset just the positions, press **Home** on one grip or double-click any grip for all panels.
 
 | Decision | Rule |
 | --- | --- |

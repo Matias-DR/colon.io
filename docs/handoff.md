@@ -6,6 +6,12 @@
 
 Checked 500 layouts and desktop/mobile interactions in Chromium, Firefox and WebKit. Web, offline and simulated production builds passed, with 97 Node, 70 browser, 9 private-room and 1 simulated production tests. **Next:** check the small port badges on a physical phone if available.
 
+## Saved Coast layout · 2026-12-15
+
+[Amber Coast](amber-coast.md) saves panel positions and folds in this browser's `riskon.coast.v1.layout` key. **Reset layout** next to **+** removes only that key and restores the responsive defaults without changing the match or zoom. See `prototype/coast-widgets.mjs`, `coast-panels.mjs`, `coast-app.mjs`, `coast.css` and `scripts/coast-browser.test.cjs`.
+
+Web, offline and local production builds passed, with 96 Node, 70 browser, 9 private-room and 1 simulated production checks. An isolated Chromium profile retained changes over a restart and defaults over a second restart after reset. Blocked and malformed storage also passed. **Next:** check on a physical phone if available.
+
 ## Coast board miniatures · 2026-12-15
 
 `prototype/coast-chart.mjs` and `coast-chart.css` reuse eight interface icons for terrain, specialty ports and buildings. The [Blender board sheet](../art/coast-board.blend) adds only the anchor and robber in `prototype/coast-board.webp`. Seat-colored bases distinguish buildings. Ports sit closer to their own edges to avoid overlaps in narrow bays such as `COBRE-27`.
@@ -14,7 +20,7 @@ Verified the chart and offline regression tests, 500 island layouts, and desktop
 
 ## Full-screen Coast board · 2026-12-15
 
-[Amber Coast](amber-coast.md) now fills the viewport in local, private and offline matches. Drag the dotted grips or use the keyboard to reposition six floating panels. Positions survive turns and language changes, not a new island. See `prototype/coast-widgets.mjs`, `coast-app.mjs`, `coast-panels.mjs` and `coast.css`.
+[Amber Coast](amber-coast.md) fills the viewport in local, private and offline matches. Drag the dotted grips or use the keyboard to reposition six floating panels. See the saved layout notes above for persistence and reset controls.
 
 Web, offline and simulated production builds passed, with 95 Node, 69 browser, 9 room and 1 simulated production checks. Chromium verified touch dragging and all 57 opening sites on `COBRE-27` at seven viewport sizes. **Next:** check on a physical phone if available.
 

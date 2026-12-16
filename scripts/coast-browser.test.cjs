@@ -76,7 +76,7 @@ test('each grip moves just its own widget, stays on screen and resets with Home'
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'main');
 });
 
-test('a moved hand survives turns and language changes and fits a smaller window', async t => {
+test('a moved hand survives reloads, turns, language changes and new islands and fits a smaller window', async t => {
   const page = await open(t);
   const hand = page.locator('.ac-hand-region');
   const start = await hand.boundingBox();
@@ -87,6 +87,8 @@ test('a moved hand survives turns and language changes and fits a smaller window
   await page.mouse.up();
   const moved = await hand.boundingBox();
   assert.ok(moved.x > start.x);
+  await page.reload();
+  assert.deepEqual(await hand.boundingBox(), moved);
   await hand.locator('.ac-fold').click();
   assert.equal(await page.locator('#coast-hand').isVisible(), false);
   await hand.locator('.ac-fold').click();
@@ -99,7 +101,46 @@ test('a moved hand survives turns and language changes and fits a smaller window
   assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 480);
   await page.setViewportSize({width:1280, height:840});
   await page.locator('[data-ui=new]').click();
-  assert.equal((await hand.boundingBox()).x, start.x);
+  assert.deepEqual(await hand.boundingBox(), moved);
+  await hand.locator('.ac-grip').press('Home');
+  await page.reload();
+  assert.deepEqual(await hand.boundingBox(), start);
+});
+
+test('the map toolbar restores defaults and forgets only the saved layout', async t => {
+  const page = await open(t, 320);
+  const toolbar = page.locator('.ac-charthead');
+  const reset = toolbar.getByRole('button', { name:'Restablecer distribución', exact:true });
+  const log = page.locator('[data-widget=log]');
+  const found = () => page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
+  await page.evaluate(() => localStorage.setItem('other-setting', 'keep'));
+  await found();
+  const initial = await toolbar.boundingBox();
+  const logDefault = await log.boundingBox();
+  assert.ok(initial.x + initial.width <= logDefault.x);
+  assert.equal(await log.locator('.ac-fold').getAttribute('aria-expanded'), 'false');
+  await log.locator('.ac-fold').click();
+  await toolbar.locator('.ac-grip').press('ArrowDown');
+  const moved = await toolbar.boundingBox();
+  assert.ok(moved.y > initial.y);
+  await page.reload();
+  assert.deepEqual(await toolbar.boundingBox(), moved);
+  await found();
+  assert.equal(await page.locator('#coast-log').isVisible(), true);
+  await toolbar.locator('[data-ui=zoom-in]').click();
+  const zoomed = await page.locator('#coast-map').boundingBox();
+  await reset.click();
+  assert.deepEqual(await toolbar.boundingBox(), initial);
+  assert.deepEqual(await log.boundingBox(), logDefault);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-road');
+  assert.deepEqual(await page.locator('#coast-map').boundingBox(), zoomed);
+  assert.deepEqual(await page.evaluate(() => ({...localStorage})), {'other-setting':'keep'});
+  await page.reload();
+  assert.deepEqual(await toolbar.boundingBox(), initial);
+  await found();
+  assert.deepEqual(await log.boundingBox(), logDefault);
+  await page.locator('[data-ui=language]').click();
+  await toolbar.getByRole('button', {name:'Reset layout', exact:true}).click();
 });
 
 test('the default game opens on a live Spanish island and accepts a founding by keyboard', async t => {
