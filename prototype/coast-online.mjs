@@ -199,9 +199,8 @@ export function mountPrivateRooms() {
           ${button(t('Regenerate code','Regenerar código'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
           ${button(t('Start match','Iniciar partida'),{id:'coast-start',class:'ac-primary',type:'button','data-room':'start',variant:'default'})}
           ${button(t('Close room','Cerrar sala'),{id:'coast-leave',class:'ac-alt',type:'button','data-room':'leave',variant:'secondary'})}
-        </div>` : `
-        <p>${t('You can reload this page to return to your seat.','Puedes recargar esta página para volver a tu puesto.')}</p>
-        ${button(t('Leave room','Salir de la sala'),{id:'coast-leave',class:'ac-text',type:'button','data-room':'leave',variant:'ghost'})}`}`,{class:'ac-lobby-table'})}</section>`;
+        </div>` :
+        button(t('Leave room','Salir de la sala'),{id:'coast-leave',class:'ac-alt',type:'button','data-room':'leave',variant:'secondary'})}`,{class:'ac-lobby-table'})}</section>`;
   }
 
   function accept({ invite: code, ...next }) {

@@ -1,5 +1,11 @@
 # Current handoff
 
+## Guest lobby exit · 2026-12-16
+
+[Private rooms](private-online-rooms.md) show guests a secondary **Leave room** button without a reload reminder. Reload keeps the seat; leaving frees it. See `prototype/coast-online.mjs` and `scripts/private-room-browser.test.mjs`.
+
+The new checks passed at 320 px. Isolated on `1f607b5` with the original language switch: web build, 97 Node and 14 room checks passed; 69/71 browser checks passed and both timeouts passed on retry. Concurrent menu changes had 9 browser and 2 room failures, including a blocked in-match exit. **Next:** recheck integration after the menu changes settle. Batch discards and clearer robber placement are proposals only.
+
 ## Coast action cards and dice · 2026-12-16
 
 [Amber Coast](amber-coast.md) uses resource-style cards for building and development. Click either die to throw the pair. The result follows the roller (`state.turn`, not the responding actor) beside the seats, sharing the trade callout. Rivals and reduced-motion viewers see no throw. See `prototype/coast-{panels,widgets,ui-kit,app}.mjs`, `coast.css` and the Coast and private-room browser tests.

@@ -355,6 +355,40 @@ test('copying an invitation briefly shows a check only on success without moving
   assert.deepEqual(await copy.boundingBox(), before);
 });
 
+test('guest lobby actions', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page: host } = await open(t);
+  const { page: guest } = await open(t, { viewport: { width: 320, height: 760 } });
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  await host.goto(web.origin + '/online?lang=es');
+  await host.getByRole('button', { name: 'Crear sala privada' }).click();
+  await guest.goto(web.origin + '/online?lang=es');
+  await guest.getByLabel('Código de invitación').fill(await host.locator('#coast-copy').textContent());
+  await guest.getByRole('button', { name: 'Unirse a la sala' }).click();
+  const leave = guest.getByRole('button', { name: 'Salir de la sala' });
+  await leave.waitFor();
+
+  await t.test('leaving is a secondary button, not underlined text', async () => {
+    assert.equal(await leave.getAttribute('data-variant'), 'secondary');
+    assert.equal(await leave.evaluate(el => getComputedStyle(el).textDecorationLine), 'none');
+  });
+
+  await t.test('reloading restores the seat without a permanent reminder', async () => {
+    await guest.reload();
+    await leave.waitFor();
+    assert.doesNotMatch(await guest.locator('main').innerText(), /Puedes recargar esta página/);
+    await guest.getByRole('button', { name: 'English' }).click();
+    await guest.getByRole('button', { name: 'Leave room' }).waitFor();
+    assert.doesNotMatch(await guest.locator('main').innerText(), /You can reload this page/);
+  });
+
+  await host.getByRole('heading', { name: /2 \/ 4/ }).waitFor();
+  await guest.getByRole('button', { name: /Salir de la sala|Leave room/ }).click();
+  await host.getByRole('heading', { name: /1 \/ 4/ }).waitFor();
+});
+
 test('the host shares one room code with three independent browser profiles', { timeout: 60000 }, async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
