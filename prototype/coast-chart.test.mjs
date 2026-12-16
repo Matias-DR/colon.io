@@ -42,8 +42,10 @@ test('each pier connects the port badge to both ends of its own edge beneath the
     const { a, b } = board.edges[board.ports[i].edge];
     const [, x, y] = harbor.match(/class="port" transform="translate\(([-.\d]+) ([-.\d]+)\)"/);
     const start = board.vertices[a], end = board.vertices[b];
-    const route = `M${start.x},${start.y}L${x},${y}L${end.x},${end.y}`;
-    assert.ok(harbor.includes(`class="pier-deck" d="${route}"`));
+    for (const site of [start, end]) {
+      const route = `M${site.x},${site.y}L${x},${y}`;
+      assert.ok(harbor.includes(`class="pier-deck" d="${route}"`));
+    }
     assert.ok(Number(y) < (start.y + end.y) / 2 - 22, 'leave space for the planks on open water');
   }
 });

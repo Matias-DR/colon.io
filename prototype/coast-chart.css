@@ -39,8 +39,10 @@
 .coast-chart .piece { fill: var(--seat); stroke: var(--background); stroke-width: 1.6; pointer-events: none; }
 .coast-chart .vertex-dot { fill: #f0dfb5; stroke: #645640; stroke-width: 1.25; }
 .coast-chart .port-piers { fill: none; pointer-events: none; }
+.coast-chart .pier:not(.is-owned) { opacity: .48; }
+.coast-chart .pier:not(.is-owned) .pier-deck { stroke: #c9bca2; }
 .coast-chart .pier-base { stroke: #744727; stroke-width: 5.5; filter: drop-shadow(0 1px 1px #081d23a6); }
-.coast-chart .pier-deck { stroke: #efbb75; stroke-width: 4.5; stroke-dasharray: 3.2 1; }
+.coast-chart .pier-deck { stroke: #ffca77; stroke-width: 4.5; stroke-dasharray: 3.2 1; }
 .coast-chart .port-access { visibility: hidden; fill: #ffdb7066; stroke: #fff4bb; stroke-width: 2.5; }
 .coast-chart .harbor:focus-within .port-access { visibility: visible; filter: drop-shadow(0 0 2px #ffd05a); }
 .coast-chart .port { cursor: pointer; outline: none; }

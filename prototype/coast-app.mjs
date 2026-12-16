@@ -151,7 +151,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     root.dataset.phase=s.phase;root.dataset.actor=s.actor;root.dataset.shape=board.signature;root.dataset.seed=board.seed;
     legal=s.actor===viewer?match.legalActions():[];
     panel=commandPanel(match,legal,mode,lang,table);
-    $('coast-map').innerHTML=renderIsland(board,s,{lang,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind])});
+    $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind])});
     $('coast-seed').textContent=t('SEED / ','SEMILLA / ')+board.seed;
     $('coast-command').innerHTML=panel.html;
     const inv=drawInventory(s,lang,table);

@@ -55,11 +55,17 @@ test('the single HTML file plays with the network offline and no local server', 
     assert.deepEqual(await centers(litSites), await centers(sites.and(page.locator('[data-id="16"], [data-id="17"]'))));
     await page.keyboard.press('Tab');
     assert.deepEqual(await centers(litSites), await centers(sites.and(page.locator('[data-id="29"], [data-id="45"]'))));
+    const piers = page.locator('#coast-map [data-pier-site]');
+    const dimmed = () => piers.evaluateAll(nodes => nodes.filter(n => Number(getComputedStyle(n).opacity) < 1).length);
+    assert.equal(await dimmed(), 18, 'inspecting a port does not unlock it');
     await sites.and(page.locator('[data-id="29"]')).click({timeout:4000});
     assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'),'setup-road');
+    assert.equal(await dimmed(), 17);
+    assert.equal(await page.locator('[data-pier-site="29"]').evaluate(n => getComputedStyle(n).opacity), '1');
     const old=await page.locator('#amber-coast').getAttribute('data-shape');
     await page.getByRole('button',{name:'Nueva isla'}).click();
     assert.notEqual(await page.locator('#amber-coast').getAttribute('data-shape'),old);
+    assert.equal(await dimmed(), 18);
     assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   } finally { await browser.close();await temp.remove(); }
 });

@@ -6,8 +6,8 @@ const RESOURCE = {
   ore: { en: 'Quarry', es: 'Cantera' }, desert: { en: 'Dunes', es: 'Dunas' }
 };
 const WORDS = {
-  en: { title: 'Amber Coast island board', robber: 'Robber', port: 'Port', generic: 'Any resource', settlement: 'Settlement', city: 'City', road: 'Road', site: 'site' },
-  es: { title: 'Tablero de la isla Costa Ámbar', robber: 'Ladrón', port: 'Puerto', generic: 'Cualquier recurso', settlement: 'Poblado', city: 'Ciudad', road: 'Camino', site: 'sitio' }
+  en: { title: 'Amber Coast island board', robber: 'Robber', port: 'Port', generic: 'Any resource', settlement: 'Settlement', city: 'City', road: 'Road', site: 'site', yourAccess: 'your access' },
+  es: { title: 'Tablero de la isla Costa Ámbar', robber: 'Ladrón', port: 'Puerto', generic: 'Cualquier recurso', settlement: 'Poblado', city: 'Ciudad', road: 'Camino', site: 'sitio', yourAccess: 'tu acceso' }
 };
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 const numericId = (value) => Number.isSafeInteger(value) && value >= 0;
@@ -32,7 +32,7 @@ function chartIcon(id, x, y, size) {
 }
 
 /** Render the supplied board topology; geometry and legality remain owned by the graph/controller. */
-export function renderIsland(board, state, { lang = 'en', kind = null, targets = [] } = {}) {
+export function renderIsland(board, state, { lang = 'en', viewer = null, kind = null, targets = [] } = {}) {
   const w = WORDS[lang === 'es' ? 'es' : 'en'];
   const vertices = Array.isArray(board?.vertices) ? board.vertices.filter(v => numericId(v.id) && Number.isFinite(v.x) && Number.isFinite(v.y)) : [];
   const vertexById = new Map(vertices.map(v => [v.id, v]));
@@ -117,16 +117,24 @@ export function renderIsland(board, state, { lang = 'en', kind = null, targets =
     const crowded = harbors.some(other => other !== harbor &&
       Math.hypot(center.x - other.center.x, center.y - other.center.y) < 38);
     const badge = crowded ? harbor.offshore(21) : center;
-    const route = `M${coord(a)}L${coord(badge)}L${coord(b)}`;
+    const piers = [a, b].map(site => {
+      const building = state?.buildings?.[site.id];
+      const owned = numericId(viewer) && building?.owner === viewer;
+      const route = `M${coord(site)}L${coord(badge)}`;
+      return {
+        label: `${w.site} ${site.id}${owned ? ` (${w.yourAccess})` : ''}`,
+        svg: `<g class="pier${owned ? ' is-owned' : ''}" data-pier-site="${site.id}">
+          <path class="pier-base" d="${route}"/><path class="pier-deck" d="${route}"/>
+        </g>
+        <circle class="port-access" cx="${fmt(site.x)}" cy="${fmt(site.y)}" r="${building ? 18 : 8}"/>`
+      };
+    });
     const resource = port.resource && RESOURCE[port.resource] ? port.resource : null;
     const rate = resource ? '2:1' : '3:1';
     const title = esc(`${w.port} ${rate} ${resource ? RESOURCE[resource][lang === 'es' ? 'es' : 'en'] : w.generic}`);
     return `<g class="harbor">
-      <g class="port-piers" aria-hidden="true">
-        <path class="pier-base" d="${route}"/><path class="pier-deck" d="${route}"/>
-        ${[a,b].map(v => `<circle class="port-access" cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="${state?.buildings?.[v.id] ? 18 : 8}"/>`).join('')}
-      </g>
-      <g class="port" transform="translate(${fmt(badge.x)} ${fmt(badge.y)})" tabindex="0" role="img" aria-label="${title}, ${w.site} ${a.id}, ${w.site} ${b.id}">
+      <g class="port-piers" aria-hidden="true">${piers.map(p => p.svg).join('')}</g>
+      <g class="port" transform="translate(${fmt(badge.x)} ${fmt(badge.y)})" tabindex="0" role="img" aria-label="${title}, ${piers.map(p => p.label).join(', ')}">
         <title>${title}</title>
         <circle r="14"/>${chartIcon(resource || 'anchor', 0, -2, 21)}
         <rect class="port-tag" x="-11" y="8" width="22" height="11" rx="5"/><text class="port-rate" y="17">${rate}</text>

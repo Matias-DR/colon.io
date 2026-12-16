@@ -89,6 +89,33 @@ test('join requires a complete invitation and stays disabled after a rejected co
   assert.ok(await join.isDisabled());
 });
 
+test('only the viewer’s own coastal buildings light up their piers, regardless of turn', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  const game = createOnlineMatch({ players: 2, seed: 'COBRE-27' });
+  // Opposite ends of two different ports on this island.
+  const sites = [16, 45];
+  for (const seat of [0, 1]) {
+    const { page } = await open(t);
+    const match = game.view(seat);
+    match.state.buildings[sites[0]] = { owner: 0, kind: 'settlement' };
+    match.state.buildings[sites[1]] = { owner: 1, kind: 'city' };
+    const room = { id: 'test', revision: 1, status: 'match', seat, playerCount: 2, nicknames: ['Mar', 'Sol'], match };
+    await page.route(url => url.pathname === api, route => route.fulfill({ json: { room, csrf: 'test' } }));
+    await page.goto(web.origin + '/online?lang=en');
+    await page.locator('.coast-chart .port').first().waitFor();
+    assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'), '0');
+    const piers = await page.locator('[data-pier-site]').evaluateAll(nodes => nodes.map(n => ({
+      site: Number(n.dataset.pierSite), opacity: Number(getComputedStyle(n).opacity),
+    })));
+    assert.equal(piers.length, 18);
+    assert.deepEqual(piers.filter(p => p.opacity === 1).map(p => p.site), [sites[seat]]);
+    assert.ok(piers.every(p => p.opacity > 0), 'dimmed piers still show potential access');
+  }
+});
+
 test('the trade partner list routes bank and port exchanges to the matching legal move', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');

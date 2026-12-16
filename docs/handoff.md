@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast pier visibility · 2026-12-15
+
+Only the pier ending at the viewer's own settlement or city stays bright. The other piers remain visible at 48% opacity. Inspection still highlights both endpoints. See `prototype/coast-app.mjs`, `coast-chart.mjs`, `coast-chart.css` and [Amber Coast](amber-coast.md).
+
+Verified 320 chart comparisons, both seats in a private room and desktop/mobile layouts in Chromium, Firefox and WebKit. Passed 97 Node, 70 browser, 11 private-room and 1 simulated production tests. Two concurrent nickname tests needed a fresh room build. **Next:** check contrast on a physical phone if available.
+
 ## Coast port access · 2026-12-15
 
 [Amber Coast](amber-coast.md) shows two wooden piers from each port to its coastal sites. Click, tap or focus the badge to highlight both. Piers shorten in narrow bays; trade rules and building targets are unchanged. See `prototype/coast-chart.mjs`, `coast-chart.css`, `coast-chart.test.mjs` and `scripts/coast-offline.test.mjs`.
