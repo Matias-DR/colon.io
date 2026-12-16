@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast language dropdown · 2026-12-16
+
+[Amber Coast](amber-coast.md) and private rooms now share a native dropdown. It shows the active language (EN/ES on small screens) and lists **English** and **Español**. Register future options in `prototype/coast-language.mjs` once their translations are available. See `coast-{panels,app,online}.mjs`, `coast.css` and both browser test files.
+
+Isolated on `c9ac7ff`: web build, 97 Node and 13 focused browser checks passed, including offline and private rooms. With parallel edits, 76 browser (three timeouts passed on retry), 14 room and 1 simulated production checks passed. Verified 216 layouts in Chromium, Firefox and WebKit after fixing the 320 px Spanish room header overlap. **Next:** check the native picker on a physical phone when available.
+
 ## Coast island menu · 2026-12-16
 
 In local [Amber Coast](amber-coast.md), **Island** now shows the editable seed. **Apply seed** (or Enter) and **New island** restart the match without closing the dropdown. Private rooms keep the read-only tooltip. See `prototype/coast-island-menu.jsx`, `components/ui/dropdown-menu.jsx`, `coast-app.mjs`, `coast-panels.mjs` and the Coast browser tests.

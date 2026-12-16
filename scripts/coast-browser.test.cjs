@@ -30,6 +30,28 @@ async function newIsland(page) {
   await page.keyboard.press('Escape');
 }
 
+test('the language dropdown shows the current language and changes it only on selection', async t => {
+  const page = await open(t, 320);
+  const picker = page.getByRole('combobox', { name: 'Idioma' });
+  assert.deepEqual(await picker.locator('option').allTextContents(), ['English', 'Español']);
+  assert.equal(await picker.inputValue(), 'es');
+  await picker.click();
+  assert.ok(await picker.evaluate(select => select.matches(':open')));
+  await page.keyboard.press('Escape');
+  assert.equal(await picker.inputValue(), 'es');
+  await picker.press('Space');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  const translated = page.getByRole('combobox', { name: 'Language' });
+  assert.equal(await translated.inputValue(), 'en');
+  assert.ok(await translated.evaluate(select => select === document.activeElement));
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  assert.equal(new URL(page.url()).searchParams.get('lang'), 'en');
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-seed'), 'COBRE-27');
+  await page.reload();
+  assert.equal(await translated.inputValue(), 'en');
+});
+
 test('the chart fills the viewport behind the floating panels, including after a turn', async t => {
   const page = await open(t);
   assert.equal(await advanceTable(page, 'main'), 'main');
@@ -103,7 +125,7 @@ test('a moved hand survives reloads, turns, language changes and new islands and
   await hand.locator('.ac-fold').click();
   assert.deepEqual(await hand.boundingBox(), moved);
   await page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
-  await page.locator('[data-ui=language]').click();
+  await page.locator('[data-ui=language]').selectOption('en');
   assert.equal((await hand.boundingBox()).x, moved.x);
   await page.setViewportSize({width:320, height:480});
   const box = await hand.boundingBox();
@@ -148,7 +170,7 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   assert.deepEqual(await toolbar.boundingBox(), initial);
   await found();
   assert.deepEqual(await log.boundingBox(), logDefault);
-  await page.locator('[data-ui=language]').click();
+  await page.locator('[data-ui=language]').selectOption('en');
   await toolbar.getByRole('button', {name:'Reset layout', exact:true}).click();
 });
 
@@ -240,7 +262,7 @@ test('one island menu shows the seed on keyboard and touch without shifting the 
   await page.keyboard.press('Escape');
   await menu.waitFor({state:'hidden'});
   assert.ok(await trigger.evaluate(el => el === document.activeElement));
-  await page.locator('[data-ui=language]').click();
+  await page.locator('[data-ui=language]').selectOption('en');
   await page.getByRole('button', {name:'Island',exact:true}).click();
   assert.equal(await menu.getByRole('textbox', {name:'Seed'}).inputValue(), 'COBRE-27');
   assert.ok(await menu.getByRole('menuitem', {name:'Apply seed'}).isVisible());
@@ -306,14 +328,14 @@ test('the log appears only after a move and panels omit numbered subtitles, roun
   const journal = page.locator('.ac-journal, #coast-log, .ac-log-empty');
   assert.equal(await journal.count(), 0);
   await page.locator('#coast-map [data-kind=vertex]').first().click();
-  for (const headings of [['Tus recursos','Tu turno','Bitácora'], ['Your resources','Your turn','Voyage log']]) {
+  for (const [lang, headings] of [['es', ['Tus recursos','Tu turno','Bitácora']], ['en', ['Your resources','Your turn','Voyage log']]]) {
+    await page.locator('[data-ui=language]').selectOption(lang);
     assert.equal(await deskHeader.count(), 0);
     assert.equal(await page.locator('.ac-command-region').isVisible(), false);
     assert.ok(await page.locator('#coast-map [data-kind=edge]').count() > 0);
     assert.deepEqual(await page.locator('.ac-hand h2, .ac-players h2, .ac-journal h2').allTextContents(), headings);
     assert.equal(await page.locator('.ac-hand .ac-kicker, .ac-players .ac-kicker, .ac-journal .ac-kicker, [data-ui=speed]').count(), 0);
     assert.equal(await page.locator('#coast-log li').count(), 1);
-    await page.locator('[data-ui=language]').click();
   }
   await newIsland(page);
   assert.equal(await journal.count(), 0);

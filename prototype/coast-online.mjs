@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Progress } from './components/ui/progress.jsx';
 import { mountCoast } from './coast-app.mjs';
+import { coastLanguage, languagePicker } from './coast-language.mjs';
 import { escapeText, icon, seatMarks } from './coast-ui-kit.mjs';
 import { toast } from 'sonner';
 import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, separator, toasterHost } from './ui/primitives.jsx';
@@ -59,7 +60,7 @@ async function exchange(signal, body, csrf) {
 
 export function mountPrivateRooms() {
   const preference = new URLSearchParams(location.search).get('lang');
-  let lang = preference === 'es' || preference === 'en' ? preference : navigator.language.startsWith('es') ? 'es' : 'en';
+  let lang = coastLanguage(preference);
   const t = (en, es) => lang === 'es' ? es : en;
   const lobby = document.createElement('div');
   lobby.id = 'amber-coast';
@@ -135,7 +136,7 @@ export function mountPrivateRooms() {
       lobby.innerHTML = `<header class="ac-top"><div class="ac-width ac-bar">
         <a class="ac-brand" href="/?lang=${lang}">${icon('rose',31)}<strong>RISKON</strong></a>
         <nav aria-label="${t('Game modes', 'Modos de juego')}">${buttonLink(t('Local play','Partida local'),{href:'/?lang='+lang,class:'ac-nav',variant:'outline'})}
-        ${button(lang === 'es' ? 'EN' : 'ES',{class:'ac-nav ac-lang',type:'button','data-room':'language',id:'coast-room-language','aria-label':lang === 'es'?'English':'Español',variant:'ghost'})}</nav>
+        ${languagePicker(lang, { 'data-room': 'language', id: 'coast-room-language' })}</nav>
         </div></header><main class="ac-width ac-lobby-main">
         <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
         ${room ? lobbyTable(room) : card(`
@@ -302,10 +303,12 @@ export function mountPrivateRooms() {
       lobby.querySelector('#coast-join-code')?.focus();
     }
   });
+  lobby.addEventListener('change', event => {
+    if (event.target.dataset.room === 'language') changeLanguage(event.target.value);
+  });
   lobby.addEventListener('click', async event => {
     const control = event.target.closest('[data-room]');
     const type = control?.dataset.room;
-    if (type === 'language') changeLanguage(lang === 'es' ? 'en' : 'es');
     if (['create','invite','start','leave'].includes(type)) void send(type);
     if (type === 'copy' && invite?.code) {
       const label = control.querySelector('span');

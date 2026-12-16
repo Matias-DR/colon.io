@@ -25,7 +25,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #amber-coast .ac-brand { gap: 10px; font: 700 1.25rem/1 "Space Grotesk Variable", system-ui, sans-serif; letter-spacing: .04em; color: var(--foreground); text-decoration: none; }
 .ac-bar nav { margin-left: auto; gap: 8px; }
 #amber-coast .ac-nav,#amber-coast .ac-new { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; }
-#amber-coast .ac-lang { font-size: 0.75rem; }
+#amber-coast .ac-lang { height: 36px; cursor: pointer; }
+.ac-language > span { display: none; }
 .ac-bar .ac-new { min-height: 36px; text-decoration: none; }
 .ac-kicker { font: 700 0.625rem/1.4 "Space Grotesk Variable", system-ui, sans-serif; letter-spacing: .13em; }
 #amber-coast h1 { margin: 2px 0 4px; font-size: clamp(2.4375rem,4.5vw,3.875rem); font-weight: 600; line-height: 1.04; letter-spacing: -.057em; }
@@ -289,6 +290,13 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #amber-coast:not(.ac-lobby) { --inset: 6px; --second-row: 60px; }
   .ac-bar[data-widget] { min-height: 46px; padding: 3px 4px 3px 0; gap: 0; }
   .ac-bar[data-widget] nav { gap: 2px; }
+  /* Keep the full option names in the native picker, even on a narrow table. */
+  .ac-language { position: relative; }
+  .ac-language > span { display: block; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); font-size: .69rem; }
+  .ac-language [data-slot="native-select-wrapper"] { width: 40px; }
+  .ac-language [data-slot="native-select-icon"] { right: 2px; }
+  #amber-coast .ac-lang { opacity: 0; padding: 0; font-size: 1rem; }
+  .ac-language:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
   #amber-coast .ac-bar[data-widget] :is(.ac-nav,.ac-new) { padding-inline: 6px; font-size: .69rem; gap: 3px; }
   .ac-identity { margin-right: 5px; padding-left: 0; }
   .ac-identity .ac-icon, .ac-bar[data-widget] nav .ac-icon { display: none; }
@@ -384,7 +392,12 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 @media (max-width: 420px) {
   #coast-dialog:has(#coast-partner) { padding: 14px; }
 }
-@media (max-width:380px) { #amber-coast .ac-nav .ac-icon { display: none; }.ac-bar { gap: 3px; } #amber-coast .ac-bar nav [data-slot="button"] { padding-inline: 6px; } }
+@media (max-width:380px) {
+  #amber-coast .ac-nav .ac-icon { display: none; }
+  .ac-bar { gap: 3px; }
+  .ac-bar[data-widget] .ac-identity { margin-right: 0; }
+  #amber-coast .ac-bar nav [data-slot="button"] { padding-inline: 6px; }
+}
 .ac-die-side { display: none; }
 @media (prefers-reduced-motion:no-preference) {
   .ac-roll .ac-die { transition: translate .15s ease-out; }

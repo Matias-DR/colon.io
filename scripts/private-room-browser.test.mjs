@@ -194,7 +194,7 @@ test('both players see their nicknames as text in the lobby and after a match re
   const names = ['Mar <b>&</b>', 'W'.repeat(20)];
   await host.goto(web.origin + '/online?lang=es');
   await host.getByLabel('Apodo').fill(names[0]);
-  await host.getByRole('button', { name: 'English' }).click();
+  await host.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
   assert.equal(await host.getByLabel('Nickname').inputValue(), names[0]);
   await host.getByRole('button', { name: 'Create private room' }).click();
   await guest.goto(web.origin + '/online?lang=es');
@@ -279,7 +279,7 @@ test('the room code has one localized instruction and counts down from issuance 
   assert.equal(await bar.getAttribute('data-slot'), 'progress');
   await page.clock.setFixedTime(now + 7.5 * 60_000);
   await page.waitForFunction(() => document.querySelector('[role=progressbar]')?.ariaValueNow === '50');
-  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
   assert.equal(await page.getByText('Room code. Click to copy.', { exact: true }).count(), 1);
   assert.doesNotMatch(await page.locator('main').innerText(), /Share the same code|Share this code|Copy code/);
   assert.equal(await copy.textContent(), original);
@@ -379,7 +379,7 @@ test('guest lobby actions', async t => {
     await guest.reload();
     await leave.waitFor();
     assert.doesNotMatch(await guest.locator('main').innerText(), /Puedes recargar esta página/);
-    await guest.getByRole('button', { name: 'English' }).click();
+    await guest.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
     await guest.getByRole('button', { name: 'Leave room' }).waitFor();
     assert.doesNotMatch(await guest.locator('main').innerText(), /You can reload this page/);
   });
@@ -490,6 +490,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   await guest.locator(board).waitFor();
   const seed = await host.locator(board).getAttribute('data-seed');
   assert.equal(await guest.locator(board).getAttribute('data-seed'), seed);
+  await host.getByRole('combobox', { name: 'Idioma' }).click({ trial: true });
   await host.getByRole('button', { name: 'Semilla de la isla' }).focus();
   assert.equal(await host.getByRole('tooltip').innerText(), 'SEMILLA / ' + seed);
   await host.keyboard.press('Escape');
@@ -568,7 +569,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.equal(await guest.locator(board).count(), 0);
   assert.equal(await guest.getByRole('dialog').count(), 0);
   await guest.getByRole('button', { name: 'Create private room' }).click({ trial: true });
-  await guest.getByRole('button', { name: 'Español' }).click();
+  await guest.getByRole('combobox', { name: 'Language' }).selectOption('es');
   await notifications(guest).filter({ hasText: 'La sala se cerró o caducó.' }).waitFor();
   await notifications(guest).filter({ hasText: 'This room closed or expired' }).waitFor({ state: 'detached' });
   assert.equal(await notifications(guest).count(), 1);

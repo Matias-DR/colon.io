@@ -1,4 +1,5 @@
 import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
+import { languagePicker } from './coast-language.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
 import { button, buttonLink, card } from './ui/primitives.jsx';
 
@@ -34,7 +35,7 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
     <div class="ac-identity"><a class="ac-brand" href="?lang=${lang}">${icon('rose',36)}<strong>RISKON</strong></a>
       <h1>${t('Amber Coast','Costa Ámbar')}</h1></div>
     <nav aria-label="${t('Table controls','Controles de mesa')}">${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav') }
-    ${btn('language',lang==='es'?'EN':'ES','ac-nav ac-lang',{'aria-label':lang==='es'?'English':'Español'})}
+    ${languagePicker(lang, { 'data-ui': 'language' })}
     ${showPrivateLink ? buttonLink(icon('crew',19)+t('Private multiplayer','Multijugador privado'), {
       href:'/online?lang='+lang, class:'ac-new ac-private-link', variant:'default',
     }) : ''}

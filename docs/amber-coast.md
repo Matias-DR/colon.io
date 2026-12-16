@@ -2,7 +2,9 @@
 
 One person and three local rivals settle an island. Reach **10 points on your turn**. No account, remote service, save, or second device is needed.
 
-**Open the game:** use the root of the local preview. The heading above the player cards says **Your turn** or names the active player, for example **Alba’s turn**. A thicker amber border marks that player’s card. On your first turn, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. Local rivals play automatically. Open **Rules** for instructions. The language control switches between English and Spanish.
+**Open the game:** use the root of the local preview. The heading above the player cards says **Your turn** or names the active player, for example **Alba’s turn**. A thicker amber border marks that player’s card. On your first turn, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. Local rivals play automatically. Open **Rules** for instructions.
+
+**Language:** open the dropdown in the game or private lobby and choose **English** or **Español**. On small screens, **EN** or **ES** shows the current language. Changing it keeps your place in the game.
 
 **Roll and build:** after setup, click either large die in **Actions**, or focus the pair and press **Enter** or **Space**. Your dice tumble and land beside your seat. Other players’ rolls appear beside their seats without animation. Reduced motion skips your throw animation too. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.
 

@@ -7,6 +7,7 @@ import { createPilot } from './coast-bot.mjs';
 import { renderIsland } from './coast-chart.mjs';
 import { createCoastPan } from './coast-pan.mjs';
 import { createCoastWidgets } from './coast-widgets.mjs';
+import { coastLanguage } from './coast-language.mjs';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks, tossDice } from './coast-ui-kit.mjs';
 import { button, label as uiLabel, nativeSelect, toasterHost } from './ui/primitives.jsx';
@@ -45,7 +46,7 @@ function describe(entry,lang,table) {
 
 export function mountCoast({ network, lang: initialLanguage } = {}) {
   const query = new URLSearchParams(location.search);
-  let lang=initialLanguage ?? (query.get('lang')==='es'?'es':query.get('lang')==='en'?'en':navigator.language.startsWith('es')?'es':'en');
+  let lang=initialLanguage ?? coastLanguage(query.get('lang'));
   let board, match, pilot, mode, panel, legal, timer, journal=[], logLimit=6;
   let suspended=false, zoom=1, pan;
   let viewer=0, revision=-1, networkLocked=false;
@@ -278,7 +279,6 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
     if(ui==='reset-layout'){widgets.resetLayout();return;}
     if(ui==='zoom-in'||ui==='zoom-out'){setZoom(zoom+(ui==='zoom-in'?.5:-.5));return;}
-    if(ui==='language'){lang=lang==='es'?'en':'es';frame();address();render();schedule();return;}
     if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang));return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;
@@ -287,6 +287,12 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     else if(ui==='build'){const type=target.dataset.build;if(type==='buy')play(legal.find(a=>a.type==='buy'));else{ mode=type;render();}}
     else if(ui==='trade')trade();
     else if(ui==='dev')card(target.dataset.card);
+  });
+  root.addEventListener('change', event => {
+    if (event.target.dataset.ui !== 'language' || event.target.value === lang) return;
+    lang = event.target.value;
+    frame(); address(); render(); schedule();
+    root.querySelector('[data-ui="language"]').focus({preventScroll:true});
   });
   root.addEventListener('keydown',e=>{
     const site=e.target.closest?.('#coast-map [data-kind][data-id]');
