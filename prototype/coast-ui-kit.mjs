@@ -46,21 +46,31 @@ function pips(value) {
 }
 
 export function die(value) {
-  return `<span class="ac-die" aria-hidden="true" style="background-position:${position('dice')}">${pips(value)}</span>`;
+  return `<span class="ac-die" data-face="${value}" aria-hidden="true" style="background-position:${position('dice')}">${pips(value)}</span>`;
 }
 
-export function tossDice(result, origins, values) {
+// As in the tide die, undoing a face's rotation brings its pips to the front.
+const faceTurns = [[0,0], [0,90], [90,0], [-90,0], [0,-90], [0,180]];
+const cube = faceTurns.map(([x,y], i) =>
+  `<span class="ac-die-side" style="--turn:rotateX(${x}deg) rotateY(${y}deg)">${pips(i+1)}</span>`
+).join('');
+
+function faceUp(value, spin = 0) {
+  const [x,y] = faceTurns[value-1];
+  return `rotateX(${-x-720*spin}deg) rotateY(${-y+360*spin}deg)`;
+}
+
+export function tossDice(result, origins) {
   const dice = [...result.querySelectorAll('.ac-die')];
   const landings = dice.map(el => el.getBoundingClientRect());
   dice.forEach((el, i) => {
-    const from = origins[i], to = landings[i];
+    const {rect:from, size, face} = origins[i], to = landings[i];
     el.style.setProperty('--dx', (from.left + from.width/2 - to.left - to.width/2) + 'px');
     el.style.setProperty('--dy', (from.top + from.height/2 - to.top - to.height/2) + 'px');
-    // Only four faces rotate through view. The front is always the actual roll.
-    const front = values[i], top = front % 3 + 1;
-    for (const face of [top, 7-front, 7-top]) {
-      el.insertAdjacentHTML('beforeend', `<span class="ac-die-side">${pips(face)}</span>`);
-    }
+    el.style.setProperty('--launch-scale', size / to.width);
+    el.style.setProperty('--release', faceUp(face, i ? -1 : 1));
+    el.style.setProperty('--landing', faceUp(el.dataset.face));
+    el.insertAdjacentHTML('beforeend', cube);
     el.classList.add('is-tossed');
     el.addEventListener('animationend', () => {
       el.classList.remove('is-tossed');

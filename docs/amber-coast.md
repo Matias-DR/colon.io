@@ -6,7 +6,7 @@ One person and three local rivals settle an island. Reach **10 points on your tu
 
 **Language:** open the dropdown in the game or private lobby and choose **English** or **Español**. On small screens, **EN** or **ES** shows the current language. Changing it keeps your place in the game.
 
-**Roll and build:** after setup, click either large die in **Actions**, or focus the pair and press **Enter** or **Space**. Your dice tumble and land beside your seat. Other players’ rolls appear beside their seats without animation. Reduced motion skips your throw animation too. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.
+**Roll and build:** after setup, click either die directly on the chart (bottom right, or above your resources on phones), or focus the pair and press **Enter** or **Space**. Both dice tumble across the chart and bounce to a stop beside your seat. With reduced motion, they make a small hop at your seat instead. Other players’ rolls appear beside their seats without animation. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.
 
 **Respond to a trade:** An offer points to the player who sent it. Compare the resources and quantities under **You receive** and **You give**, then choose **Accept offer** or **Decline**. You can only accept if you have the requested resources. The offer follows the player panel, switching sides to stay on screen or moving above or below when neither side fits.
 

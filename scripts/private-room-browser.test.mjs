@@ -221,7 +221,7 @@ test('both players see their nicknames as text in the lobby and after a match re
   assert.equal(await guest.locator('#coast-seats [aria-current=true] strong').textContent(), names[0]);
   assert.equal(await host.locator('.ac-players h2').textContent(), 'Your turn');
   assert.equal(await guest.locator('.ac-players h2').textContent(), 'Turno de ' + names[0]);
-  assert.equal(await guest.locator('.ac-command-region').isVisible(), false);
+  assert.equal(await guest.locator('#coast-command').isVisible(), false);
   await host.locator('#coast-map [data-kind=vertex]').first().click();
   assert.equal(await guest.locator('#coast-log li b').first().textContent(), names[0]);
   await host.locator('#coast-map [data-kind=edge]').first().click();
@@ -520,7 +520,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
       const current = peer.locator('#coast-seats [aria-current=true]');
       assert.equal(await current.count(), 1);
       assert.ok(await current.evaluate((seat, index) => seat === seat.parentElement.children[index], player === host ? 0 : 1));
-      assert.equal(await peer.locator('.ac-command-region').isVisible(), false);
+      assert.equal(await peer.locator('#coast-command').isVisible(), false);
     }
     assert.equal(await player.locator('.is-hinted, [data-ui=suggest]').count(), 0);
     await move(player, '#coast-map [data-kind=vertex] >> nth=0');
@@ -543,7 +543,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.equal(await guest.locator('#coast-seats li').first().getAttribute('aria-details'), 'coast-callout');
   assert.deepEqual(await guest.locator('#coast-result .ac-die').evaluateAll(dice =>
     dice.map(die => die.querySelectorAll('circle').length)), [1,1]);
-  assert.equal(await guest.locator('.ac-command-region').isVisible(), false);
+  assert.equal(await guest.locator('#coast-command').isVisible(), false);
   await move(host, '#coast-command [data-ui="act"]');
   assert.equal(await guest.locator(board).getAttribute('data-actor'), '1');
 

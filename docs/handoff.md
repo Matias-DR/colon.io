@@ -1,5 +1,11 @@
 # Current handoff
 
+## Loose Coast dice · 2026-12-16
+
+Removed the **Actions** widget in [Amber Coast](amber-coast.md). The dice sit directly on the chart in the same spot. Click either die or use Enter/Space to throw the pair. Other turn controls keep the same mount without a folding panel. See `prototype/coast-panels.mjs`, `coast.css` and the Coast and private-room browser tests.
+
+Two concurrent animation tests initially ran against an older build. After rebuilding, all 78 browser and 14 room checks passed; 97 Node and 1 simulated production check also passed. In Chromium, WebKit and Firefox the dice stayed within 1 px of the original position at seven sizes. **Next:** check tap feel on a physical phone if available.
+
 ## Coast language dropdown · 2026-12-16
 
 [Amber Coast](amber-coast.md) and private rooms now share a native dropdown. It shows the active language (EN/ES on small screens) and lists **English** and **Español**. Register future options in `prototype/coast-language.mjs` once their translations are available. See `coast-{panels,app,online}.mjs`, `coast.css` and both browser test files.
@@ -20,9 +26,11 @@ The new checks passed at 320 px. Isolated on `1f607b5` with the original languag
 
 ## Coast action cards and dice · 2026-12-16
 
-[Amber Coast](amber-coast.md) uses resource-style cards for building and development. Click either die to throw the pair. The result follows the roller (`state.turn`, not the responding actor) beside the seats, sharing the trade callout. Rivals and reduced-motion viewers see no throw. See `prototype/coast-{panels,widgets,ui-kit,app}.mjs`, `coast.css` and the Coast and private-room browser tests.
+[Amber Coast](amber-coast.md) uses resource-style cards for building and development. Click either die on the chart (no **Actions** heading) to throw two six-sided dice from their displayed positions. Reduced motion uses a short hop beside the seat instead of crossing the chart. Rivals’ rolls stay still. Results follow the roller (`state.turn`, not the responding actor) and share the trade callout. See `prototype/coast-{panels,widgets,ui-kit,app}.mjs`, `coast.css` and the Coast and private-room browser tests.
 
-Passed web, offline and simulated production builds, 97 Node, 74 browser, 11 room and 1 simulated production tests. Checked seven sizes in Chromium, Firefox and WebKit. Trade acceptance matched the baseline. **Next:** check touch on a physical phone if available.
+Passed web, offline and simulated production builds, 97 Node, 74 browser, 11 room and 1 simulated production tests before concurrent menu edits. Checked seven sizes in Chromium, Firefox and WebKit. Trade acceptance matched the baseline. With the menu edits, the four focused checks and private dice assertions passed, but a heading blocked **Leave room** at 320 px, also reproduced without the cards/dice patch. **Next:** recheck mobile room exit with the menu work.
+
+Recheck with the loose dice and menu edits: web build, 97 Node, 78 browser and 14 room checks passed. Chromium, Firefox and WebKit confirmed two animations per roll and the same faces and total with click, Enter and Space. **Next:** check throw visibility on a physical phone.
 
 ## Coast incoming trades · 2026-12-15
 

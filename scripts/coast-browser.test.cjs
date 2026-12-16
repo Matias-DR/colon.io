@@ -62,7 +62,8 @@ test('the chart fills the viewport behind the floating panels, including after a
     }
     assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]), [width,height]);
     const panels = await page.locator('[data-widget]').all();
-    assert.equal(panels.length, 6);
+    assert.equal(panels.length, 5);
+    assert.equal(await page.locator('[data-widget="actions"], .ac-command').count(), 0);
     for (const panel of panels) {
       const box = await panel.boundingBox();
       assert.ok(box && box.width && box.height && box.x >= 0 && box.y >= 0 &&
@@ -78,7 +79,7 @@ test('each grip moves just its own widget, stays on screen and resets with Home'
   const map = page.locator('#coast-map');
   const board = await map.boundingBox();
   const panels = await page.locator('[data-widget]').all();
-  assert.equal(panels.length, 6);
+  assert.equal(panels.length, 5);
   for (const panel of panels) {
     const grip = panel.locator('.ac-grip');
     const start = await panel.boundingBox();
@@ -227,7 +228,7 @@ test('individual player cards mark only the current seat with a primary border',
 
 test('players choose unranked legal sites on a chart without extra labels or a turn banner', async t => {
   const page = await open(t);
-  const desk = page.locator('.ac-command-region');
+  const desk = page.locator('#coast-command');
   const map = page.locator('#coast-map');
   const removed = page.locator('#coast-count, .ac-players h2 + svg, .ac-players .ac-icon, .ac-turnline, .ac-chartfoot, #coast-map-guide, .ac-charthead b, [data-ui=suggest], .is-hinted');
   assert.equal(await removed.count(), 0);
@@ -323,7 +324,7 @@ test('applying a seed or dealing another island updates the same open menu and r
 
 test('the log appears only after a move and panels omit numbered subtitles, round badge and speed toggle', async t => {
   const page = await open(t);
-  const deskHeader = page.locator('.ac-side-head, #coast-round, .ac-command .ac-kicker');
+  const deskHeader = page.locator('.ac-side-head, #coast-round, #coast-command .ac-kicker');
   assert.equal(await deskHeader.count(), 0);
   const journal = page.locator('.ac-journal, #coast-log, .ac-log-empty');
   assert.equal(await journal.count(), 0);
@@ -331,7 +332,7 @@ test('the log appears only after a move and panels omit numbered subtitles, roun
   for (const [lang, headings] of [['es', ['Tus recursos','Tu turno','Bitácora']], ['en', ['Your resources','Your turn','Voyage log']]]) {
     await page.locator('[data-ui=language]').selectOption(lang);
     assert.equal(await deskHeader.count(), 0);
-    assert.equal(await page.locator('.ac-command-region').isVisible(), false);
+    assert.equal(await page.locator('#coast-command').isVisible(), false);
     assert.ok(await page.locator('#coast-map [data-kind=edge]').count() > 0);
     assert.deepEqual(await page.locator('.ac-hand h2, .ac-players h2, .ac-journal h2').allTextContents(), headings);
     assert.equal(await page.locator('.ac-hand .ac-kicker, .ac-players .ac-kicker, .ac-journal .ac-kicker, [data-ui=speed]').count(), 0);
@@ -449,6 +450,33 @@ test('building and development choices use the resource card layout and keep the
   }
 });
 
+test('the roll shows only loose dice in the turn area, above the hand on phones', async t => {
+  const page = await open(t, 1440);
+  assert.equal(await advanceTable(page, 'roll'), 'roll');
+  assert.equal(await page.getByText('Acciones', { exact:true }).count(), 0);
+  const roll = page.getByRole('button', { name:'Lanzar dados' });
+  assert.ok((await roll.getByText('Lanzar dados').boundingBox()).width <= 1);
+  assert.equal(await roll.evaluate(button => button.closest('[data-widget], [data-slot="card"]') === null), true);
+  const frame = () => roll.evaluate(button => {
+    const style = getComputedStyle(button);
+    return [style.backgroundColor, style.backgroundImage, style.borderTopWidth, style.boxShadow];
+  });
+  const bare = ['rgba(0, 0, 0, 0)', 'none', '0px', 'none'];
+  assert.deepEqual(await frame(), bare);
+  const desktop = await roll.boundingBox();
+  assert.ok(desktop.x > 1440 * .75 && desktop.y > 840 * .75 && desktop.width < 180);
+  await roll.hover();
+  assert.deepEqual(await frame(), bare);
+  await page.setViewportSize({ width:320, height:640 });
+  const mobile = await roll.boundingBox();
+  const hand = await page.locator('.ac-hand-region').boundingBox();
+  assert.ok(Math.abs(mobile.x + mobile.width / 2 - 160) < 1);
+  assert.ok(mobile.y + mobile.height <= hand.y);
+  await roll.locator('.ac-die').first().click();
+  assert.equal(await roll.count(), 0);
+  assert.match(await page.locator('#coast-live').innerText(), /Tirada: 3 \+ 4 = 7/);
+});
+
 test('the two large dice tumble once on your roll and land on the recorded faces', async t => {
   const page = await open(t);
   await page.emulateMedia({ reducedMotion:'no-preference' });
@@ -456,30 +484,67 @@ test('the two large dice tumble once on your roll and land on the recorded faces
   const roll = page.getByRole('button', { name:'Lanzar dados' });
   const dice = roll.locator('.ac-die');
   assert.equal(await dice.count(), 2);
-  for (const die of await dice.all()) assert.ok((await die.boundingBox()).width >= 48);
+  const origins = await dice.evaluateAll(dice => dice.map(die => {
+    const box = die.getBoundingClientRect();
+    return { x:box.x + box.width/2, y:box.y + box.height/2, width:box.width };
+  }));
+  for (const box of origins) assert.ok(box.width >= 48);
   await dice.last().click();
   assert.equal(await roll.count(), 0);
   const result = page.locator('#coast-result .ac-die');
-  assert.deepEqual(await result.evaluateAll(dice => dice.map(die => {
-    const animations = die.getAnimations();
-    const moving = animations.some(a => a.effect.getKeyframes().some(frame => frame.transform?.includes('rotate')));
-    animations.forEach(a => a.finish());
-    return moving;
-  })), [true, true]);
+  const throws = await result.evaluateAll(dice => dice.map(die => {
+    const [flight] = die.getAnimations();
+    flight.pause();
+    flight.currentTime = 0;
+    const start = die.getBoundingClientRect();
+    const x = start.x + start.width/2, y = start.y + start.height/2;
+    flight.currentTime = flight.effect.getTiming().duration * .32;
+    const airborne = die.getBoundingClientRect();
+    const faces = [...die.querySelectorAll('.ac-die-side')].map(face => face.querySelectorAll('circle').length);
+    flight.finish();
+    const distance = Math.hypot(airborne.x + airborne.width/2 - x, airborne.y + airborne.height/2 - y);
+    return { x, y, distance, faces };
+  }));
+  for (const [i, flight] of throws.entries()) {
+    assert.ok(Math.abs(flight.x - origins[i].x) < 5 && Math.abs(flight.y - origins[i].y) < 5);
+    assert.ok(flight.distance > 100);
+    assert.deepEqual(flight.faces.sort(), [1,2,3,4,5,6]);
+  }
   assert.match(await page.locator('#coast-live').innerText(), /Tirada: 3 \+ 4 = 7/);
   assert.deepEqual(await result.evaluateAll(dice => dice.map(d => d.querySelectorAll(':scope > svg circle').length)), [3,4]);
-  assert.equal(await page.locator('.ac-command-region').isVisible(), false);
+  assert.equal(await page.locator('#coast-command').isVisible(), false);
   assert.equal(await advanceTable(page, 'main'), 'main');
   assert.equal(await result.evaluateAll(dice => dice.flatMap(d => d.getAnimations()).length), 0);
   assert.equal(await page.locator('.ac-dice').count(), 0);
-  assert.doesNotMatch(await page.locator('.ac-command-region').innerText(), /Última tirada/);
+  assert.doesNotMatch(await page.locator('#coast-command').innerText(), /Última tirada/);
 });
 
-test('reduced motion skips the throw and rival dice stay still beside their own seat', async t => {
+test('with reduced motion a click gives both dice a short toss at the seat instead of crossing the board', async t => {
+  const page = await open(t, 320);
+  assert.equal(await advanceTable(page, 'roll'), 'roll');
+  await page.locator('.ac-roll .ac-die').first().click();
+  const result = page.locator('#coast-result');
+  const hops = await result.locator('.ac-die').evaluateAll(dice => dice.map(die => {
+    const [hop] = die.getAnimations();
+    if (!hop) return null;
+    hop.pause();
+    hop.currentTime = hop.effect.getTiming().duration * .35;
+    const raised = die.getBoundingClientRect();
+    hop.finish();
+    const landed = die.getBoundingClientRect();
+    return Math.hypot(raised.x - landed.x, raised.y - landed.y);
+  }));
+  assert.equal(hops.length, 2);
+  for (const distance of hops) assert.ok(distance > 0 && distance < 20);
+  assert.match(await result.getAttribute('aria-label'), /3 \+ 4 = 7/);
+});
+
+test('the roll stays put on redraw and rival dice stay still beside their own seat', async t => {
   const page = await open(t);
   assert.equal(await advanceTable(page, 'main'), 'main');
   const result = page.locator('#coast-result');
   assert.equal(await result.count(), 1);
+  await result.locator('.is-tossed').first().waitFor({ state:'detached' });
   assert.equal(await result.evaluate(el => el.getAnimations({ subtree:true }).length), 0);
   for (const width of [320, 600]) {
     await page.setViewportSize({width,height:640});
@@ -501,7 +566,7 @@ test('reduced motion skips the throw and rival dice stay still beside their own 
   const seat = await page.locator('#coast-seats li').filter({ hasText:'Alba' }).boundingBox();
   const box = await result.boundingBox();
   assert.ok(box.x > seat.x + seat.width && Math.abs(box.y + box.height/2 - seat.y - seat.height/2) < 2);
-  assert.equal(await page.locator('.ac-command-region').isVisible(), false);
+  assert.equal(await page.locator('#coast-command').isVisible(), false);
 });
 
 test('an incoming trade follows its sender, switches sides and stays actionable on a phone', async t => {

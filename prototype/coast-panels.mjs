@@ -28,7 +28,6 @@ function widgetHeading(t, name, target, title = `<h2>${name}</h2>`) {
 
 export function shell(lang, onlineCount = 0, showPrivateLink = false) {
   const t=dict(lang);
-  const actions=t('Actions','Acciones');
   const resetLayout=t('Reset layout','Restablecer distribución');
   return `<header class="ac-bar" data-widget="menu">
     ${grip(t,t('Table controls','Controles de mesa'))}
@@ -57,9 +56,7 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
         ${card(widgetHeading(t,t('Your resources','Tus recursos'),'coast-hand')+'<div id="coast-hand"></div>', { class:'ac-hand' })}
       </section>
       <aside class="ac-side">
-        <section class="ac-command-region" data-widget="actions" aria-label="${t('Turn desk','Puesto de mando')}">
-          ${card(widgetHeading(t,actions,'coast-command',`<span>${actions}</span>`)+'<div id="coast-command"></div>', { class:'ac-command' })}
-        </section>
+        <div id="coast-command"></div>
         <section class="ac-players-region ac-players" data-widget="players" aria-label="${t('Standings','Clasificación')}">
           ${widgetHeading(t,t('Players','Jugadores'),'coast-seats','<h2 id="coast-turn-title"></h2>')}<ol id="coast-seats"></ol>
         </section>
@@ -156,7 +153,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   } else if(kind && choices.length) {
     if(phase==='main') controls=btn('cancel',t('Back','Volver'),'ac-text');
   } else if(phase==='roll') {
-    controls=make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span>${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
+    controls=make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span class="ac-vh">${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
   } else if(phase==='discard') {
     controls=legal.map(a=>make(a,icon(a.resource)+label(a.resource,lang),'ac-alt')).join('');
   } else if(phase==='steal') {
