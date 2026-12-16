@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast action cards and dice · 2026-12-16
+
+[Amber Coast](amber-coast.md) uses resource-style cards for building and development. Click either die to throw the pair. The result follows the roller (`state.turn`, not the responding actor) beside the seats, sharing the trade callout. Rivals and reduced-motion viewers see no throw. See `prototype/coast-{panels,widgets,ui-kit,app}.mjs`, `coast.css` and the Coast and private-room browser tests.
+
+Passed web, offline and simulated production builds, 97 Node, 74 browser, 11 room and 1 simulated production tests. Checked seven sizes in Chromium, Firefox and WebKit. Trade acceptance matched the baseline. **Next:** check touch on a physical phone if available.
+
 ## Coast incoming trades · 2026-12-15
 
 Local rivals advance automatically without a manual button. [Incoming trades](amber-coast.md) now point to the sender's seat, with resource icons, amounts and response buttons. The card switches sides as the table moves and fits above or below on phones. See `prototype/coast-{panels,widgets,app}.mjs`, `coast.css` and `scripts/coast-browser.test.cjs`.

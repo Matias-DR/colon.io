@@ -487,9 +487,24 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
     await move(player, '#coast-map [data-kind=vertex] >> nth=0');
     await move(player, '#coast-map [data-kind=edge] >> nth=0');
   }
+  for (const peer of [host, guest]) {
+    await peer.emulateMedia({ reducedMotion:'no-preference' });
+    await peer.evaluate(() => {
+      window.throws = 0;
+      document.addEventListener('animationstart', event => {
+        if (event.target.matches('.ac-die')) window.throws++;
+      });
+    });
+  }
   await move(host, '#coast-command [data-ui="act"]');
   assert.equal(await notifications(host).count(), 0);
   assert.equal(await host.locator(board).getAttribute('data-phase'), 'main');
+  await host.waitForFunction(() => window.throws === 2);
+  assert.equal(await guest.evaluate(() => window.throws), 0);
+  assert.equal(await guest.locator('#coast-seats li').first().getAttribute('aria-details'), 'coast-callout');
+  assert.deepEqual(await guest.locator('#coast-result .ac-die').evaluateAll(dice =>
+    dice.map(die => die.querySelectorAll('circle').length)), [1,1]);
+  assert.equal(await guest.locator('.ac-command-region').isVisible(), false);
   await move(host, '#coast-command [data-ui="act"]');
   assert.equal(await guest.locator(board).getAttribute('data-actor'), '1');
 

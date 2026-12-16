@@ -48,3 +48,23 @@ function pips(value) {
 export function die(value) {
   return `<span class="ac-die" aria-hidden="true" style="background-position:${position('dice')}">${pips(value)}</span>`;
 }
+
+export function tossDice(result, origins, values) {
+  const dice = [...result.querySelectorAll('.ac-die')];
+  const landings = dice.map(el => el.getBoundingClientRect());
+  dice.forEach((el, i) => {
+    const from = origins[i], to = landings[i];
+    el.style.setProperty('--dx', (from.left + from.width/2 - to.left - to.width/2) + 'px');
+    el.style.setProperty('--dy', (from.top + from.height/2 - to.top - to.height/2) + 'px');
+    // Only four faces rotate through view. The front is always the actual roll.
+    const front = values[i], top = front % 3 + 1;
+    for (const face of [top, 7-front, 7-top]) {
+      el.insertAdjacentHTML('beforeend', `<span class="ac-die-side">${pips(face)}</span>`);
+    }
+    el.classList.add('is-tossed');
+    el.addEventListener('animationend', () => {
+      el.classList.remove('is-tossed');
+      el.querySelectorAll('.ac-die-side').forEach(face => face.remove());
+    }, { once:true });
+  });
+}

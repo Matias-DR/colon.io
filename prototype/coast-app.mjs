@@ -8,7 +8,7 @@ import { renderIsland } from './coast-chart.mjs';
 import { createCoastPan } from './coast-pan.mjs';
 import { createCoastWidgets } from './coast-widgets.mjs';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
-import { escapeText as esc, icon, label, seat, seatMarks } from './coast-ui-kit.mjs';
+import { escapeText as esc, icon, label, seat, seatMarks, tossDice } from './coast-ui-kit.mjs';
 import { button, label as uiLabel, nativeSelect, toasterHost } from './ui/primitives.jsx';
 import { toast } from 'sonner';
 import { createElement } from 'react';
@@ -145,6 +145,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function render() {
     const {state:s}=match;
+    // Animate only the transition from this viewer's roll control to a confirmed result.
+    const launch=s.dice && s.turn===viewer && root.querySelector('.ac-roll');
+    const origins=launch && launch.offsetWidth && matchMedia('(prefers-reduced-motion: no-preference)').matches
+      ? [...launch.querySelectorAll('.ac-die')].map(die=>die.getBoundingClientRect()) : null;
     const focus=document.activeElement;
     const focusKey=focus?.closest?.('#coast-command, #coast-map') ?
       (focus.dataset.ui?['ui',focus.dataset.ui]:focus.dataset.kind?['kind',focus.dataset.kind,focus.dataset.id]:null):null;
@@ -157,7 +161,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const inv=drawInventory(s,lang,table);
     $('coast-turn-title').textContent=inv.turnTitle;
     $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
-    widgets.showOffer(panel.incoming);
+    widgets.showCallout(panel.callout);
+    if(origins) tossDice($('coast-result'),origins,s.dice);
     if(journal.length) {
       if(!$('coast-log')) {
         root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));
@@ -176,7 +181,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   function paintNetwork() {
     $('coast-command').setAttribute('aria-busy',String(networkLocked));
     $('coast-command').querySelector('.ac-controlset')?.toggleAttribute('inert',networkLocked);
-    $('coast-incoming').toggleAttribute('inert',networkLocked);
+    $('coast-incoming')?.toggleAttribute('inert',networkLocked);
   }
   function update(room,{locked}) {
     networkLocked=locked;

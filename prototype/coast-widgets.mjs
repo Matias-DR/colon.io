@@ -4,7 +4,8 @@ export function createCoastWidgets(root) {
   const positions = new Map();
   const folded = new Map();
   let drag;
-  const offerObserver = new ResizeObserver(placeOffer);
+  const calloutObserver = new ResizeObserver(placeCallout);
+  let lastCallout;
 
   try {
     const saved = JSON.parse(localStorage.getItem(layoutKey));
@@ -37,13 +38,13 @@ export function createCoastWidgets(root) {
       widget.style.removeProperty('--x');
       widget.style.removeProperty('--y');
     }
-    if (widget.dataset.widget === 'players') placeOffer();
+    if (widget.dataset.widget === 'players') placeCallout();
   }
 
   // The callout lives outside the scrolling list, so neither a fold nor a
   // short viewport can clip the response buttons.
-  function placeOffer() {
-    const box = root.querySelector('#coast-incoming');
+  function placeCallout() {
+    const box = root.querySelector('#coast-callout');
     if (!box?.firstElementChild) return;
     const panel = root.querySelector('.ac-players').getBoundingClientRect();
     const row = root.querySelector('#coast-seats [aria-details]').getBoundingClientRect();
@@ -51,7 +52,8 @@ export function createCoastWidgets(root) {
     const width = root.clientWidth, height = root.clientHeight;
     const margin = 8, gap = 12;
     const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-    const room = box.offsetWidth + gap + margin;
+    // A side arrow would point through another seat in a horizontal row.
+    const room = anchor.width > panel.width / 2 ? box.offsetWidth + gap + margin : Infinity;
     const right = width - panel.right, below = height - panel.bottom;
     const side = right >= room ? 'right' : panel.left >= room ? 'left' : below >= panel.top ? 'below' : 'above';
     const lateral = side === 'left' || side === 'right';
@@ -70,20 +72,22 @@ export function createCoastWidgets(root) {
     box.style.setProperty('--tip', tip + 'px');
   }
 
-  function showOffer(html) {
-    offerObserver.disconnect();
-    const box = root.querySelector('#coast-incoming');
-    box.innerHTML = html;
+  function showCallout(html) {
+    calloutObserver.disconnect();
+    const box = root.querySelector('#coast-callout');
+    // A quick follow-up move (e.g. a discard on seven) need not interrupt a throw.
+    if (lastCallout !== html) box.innerHTML = html;
+    lastCallout = html;
     if (!html) return;
     const sender = root.querySelector('#coast-seats .s' + box.firstElementChild.dataset.from);
     sender.setAttribute('aria-details', box.id);
     sender.scrollIntoView({ block:'nearest' });
-    for (const el of [root, sender, sender.closest('.ac-players'), box]) offerObserver.observe(el);
-    placeOffer();
+    for (const el of [root, sender, sender.closest('.ac-players'), box]) calloutObserver.observe(el);
+    placeCallout();
   }
 
   root.addEventListener('scroll', event => {
-    if (event.target.id === 'coast-seats') placeOffer();
+    if (event.target.id === 'coast-seats') placeCallout();
   }, true);
 
   function place(widget, x, y) {
@@ -176,14 +180,15 @@ export function createCoastWidgets(root) {
 
   return {
     restore,
-    showOffer,
-    dispose() { offerObserver.disconnect(); },
+    showCallout,
+    dispose() { calloutObserver.disconnect(); },
     resetLayout() {
       folded.clear();
       resetPositions();
     },
     newFrame() {
       release();
+      lastCallout = undefined;
       restore();
     },
   };

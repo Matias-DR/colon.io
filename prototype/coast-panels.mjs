@@ -62,7 +62,7 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
         <section class="ac-players-region ac-players" data-widget="players" aria-label="${t('Standings','Clasificación')}">
           ${widgetHeading(t,t('Players','Jugadores'),'coast-seats','<h2 id="coast-turn-title"></h2>')}<ol id="coast-seats"></ol>
         </section>
-        <div id="coast-incoming" aria-live="polite"></div>
+        <div id="coast-callout" aria-live="polite"></div>
       </aside>
     </main>
     <div id="coast-dialog-host"></div>
@@ -100,14 +100,23 @@ export function drawInventory(s,lang,table = {}) {
 
 export const commandKind = {settlement:'vertex',city:'vertex',road:'edge',robber:'tile'};
 function cost(type,lang) {
-  return Object.entries(BUILD_COSTS[type]).map(([r,n])=>`<span class="ac-cost ac-${r}" title="${n} ${label(r,lang)}" aria-label="${n} ${label(r,lang)}">${icon(r,12)}${n}</span>`).join('');
+  return Object.entries(BUILD_COSTS[type]).map(([r,n])=>`<span class="ac-cost ac-${r}" title="${n} ${label(r,lang)}" aria-label="${n} ${label(r,lang)}">${icon(r,18)}${n}</span>`).join('');
 }
 export function modeFor(s,mode,viewer=0) {
   if(s.actor!==viewer) return null;
   return ({'setup-settlement':'settlement','setup-road':'road','free-road':'road',robber:'robber'})[s.phase] || (s.phase==='main'?mode:null);
 }
 
-function incomingTrade(offer, name, lang, actions) {
+function rollResult(dice, name, lang) {
+  if(!dice) return '';
+  const [first,second]=dice;
+  const description=name+' · '+dict(lang)('Roll','Tirada');
+  return `<span id="coast-result" role="img" aria-label="${description}: ${first} + ${second} = ${first+second}">
+    ${die(first)}${die(second)}<b>${first+second}</b>
+  </span>`;
+}
+
+function incomingTrade(offer, name, lang, actions, result) {
   const t=dict(lang);
   const bundle=(heading, cards)=>`<div class="ac-bundle">
     <span>${heading}</span>
@@ -115,8 +124,8 @@ function incomingTrade(offer, name, lang, actions) {
       ${icon(r,26)}<b>${cards[r]}</b> ${label(r,lang)}
     </div>`).join('')}
   </div>`;
-  return `<div class="ac-incoming-card s${offer.from}" data-from="${offer.from}">
-    <strong class="ac-trader"><i aria-hidden="true">${seatMarks[offer.from]}</i><bdi>${name}</bdi></strong>
+  return `<div id="coast-incoming" class="ac-seat-note s${offer.from}" data-from="${offer.from}">
+    <strong class="ac-trader"><i aria-hidden="true">${seatMarks[offer.from]}</i><bdi>${name}</bdi>${result}</strong>
     <div class="ac-terms">
       ${bundle(t('You receive','Recibes'),offer.give)}
       ${icon('trade',22)}
@@ -132,7 +141,9 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   const phase=s.actor===viewer || s.phase==='finished' ? s.phase : null;
   const playerName=id=>esc(seat(id,lang,table));
   const available=type=>legal.some(a=>a.type===type);
-  let title='',details='',controls='',incoming='';
+  let title='',details='',controls='',callout='';
+  const result=rollResult(s.dice,playerName(s.turn),lang);
+  if(result) callout=`<div class="ac-seat-note s${s.turn}" data-from="${s.turn}">${result}</div>`;
   const make=(a,text,css='ac-primary')=>btn('act',text,css,{'data-index':legal.indexOf(a)});
   const mapMode=modeFor(s,mode,viewer),kind=commandKind[mapMode];
   const choices=kind?legal.filter(a=>a.type===mapMode):[];
@@ -144,7 +155,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   } else if(kind && choices.length) {
     if(phase==='main') controls=btn('cancel',t('Back','Volver'),'ac-text');
   } else if(phase==='roll') {
-    controls=make(legal.find(a=>a.type==='roll'), icon('dice')+t('Roll dice','Lanzar dados'));
+    controls=make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span>${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
   } else if(phase==='discard') {
     controls=legal.map(a=>make(a,icon(a.resource)+label(a.resource,lang),'ac-alt')).join('');
   } else if(phase==='steal') {
@@ -153,23 +164,23 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     const o=s.offer;
     const accept=legal.find(a=>a.type==='accept');
     const canAccept=accept && RESOURCES.every(r=>p.resources[r]>=(o.get[r]||0));
-    incoming=incomingTrade(o,playerName(o.from),lang,
+    callout=incomingTrade(o,playerName(o.from),lang,
       (canAccept?make(accept,t('Accept offer','Aceptar oferta')):'')+
-      make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt'));
+      make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt'),result);
   } else if(phase==='main') {
-    controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,18)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
+    controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
       <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt')}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
   }
   if(s.actor===viewer && (phase==='roll'||phase==='main') && !mapMode) {
-    controls+=Object.keys(p.development).filter(k=>p.development[k]>0).map(k=>btn('dev',icon('cards',15)+label(k,lang)+' ×'+p.development[k],'ac-card',{'data-card':k,disabled:!available(k)})).join('');
+    const cards=Object.keys(p.development).filter(k=>p.development[k]>0);
+    if(cards.length) controls+=`<div class="ac-specials">${cards.map(k=>btn('dev',icon('cards',37)+`<span>${label(k,lang)}</span><b>×${p.development[k]}</b>`,'ac-card',{'data-card':k,disabled:!available(k)})).join('')}</div>`;
   }
   const html=[
     title && `<h2>${title}</h2>`,
     details && `<p class="ac-turn-details">${details}</p>`,
-    s.dice?`<div class="ac-dice" aria-label="${t('Last roll','Última tirada')} ${s.dice.join(' + ')}">${die(s.dice[0])}${die(s.dice[1])}<span>${t('Last roll','Última tirada')} <b>${s.dice[0]+s.dice[1]}</b></span></div>`:'',
     controls && `<div class="ac-controlset">${controls}</div>`,
   ].join('');
-  return {choices,kind,html,incoming};
+  return {choices,kind,html,callout};
 }
 
 export function rulesContent(lang) {

@@ -349,6 +349,92 @@ async function advanceTable(page, stopAtPhase, opening = { 'setup-settlement':[3
   return page.locator('#amber-coast').getAttribute('data-phase');
 }
 
+test('building and development choices use the resource card layout and keep their costs and counts', async t => {
+  const page = await open(t, 1440);
+  assert.equal(await advanceTable(page, 'main'), 'main');
+  const builds = page.locator('[data-build]');
+  assert.deepEqual(await builds.evaluateAll(cards => cards.map(card =>
+    [...card.querySelectorAll('.ac-cost')].map(cost => cost.title))), [
+    ['1 Madera','1 Ladrillo'], ['1 Madera','1 Ladrillo','1 Lana','1 Trigo'],
+    ['2 Trigo','3 Mineral'], ['1 Lana','1 Trigo','1 Mineral'],
+  ]);
+  assert.equal(await page.locator('[data-build=buy]').isDisabled(), true);
+  await page.getByRole('button', { name:/Terminar turno/ }).click();
+  assert.equal(await advanceTable(page, 'main'), 'main');
+  await page.locator('[data-build=buy]').click();
+  assert.match(await page.locator('[data-ui=dev]').innerText(), /Monopolio\s*×1/);
+  const cards = page.locator('[data-build], [data-ui=dev]');
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height:720 });
+    assert.equal(await cards.evaluateAll(items => {
+      const reference = getComputedStyle(document.querySelector('[data-resource]'));
+      return items.length === 5 && items.every(item => {
+        const style = getComputedStyle(item);
+        const art = item.querySelector('.ac-icon').getBoundingClientRect();
+        return style.borderTopWidth === reference.borderTopWidth && style.borderRadius === reference.borderRadius &&
+          style.backgroundImage.includes('gradient') && art.width >= 28 &&
+          Math.abs(art.left + art.width/2 - item.getBoundingClientRect().left - item.offsetWidth/2) < 1 &&
+          item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight;
+      });
+    }), true);
+  }
+});
+
+test('the two large dice tumble once on your roll and land on the recorded faces', async t => {
+  const page = await open(t);
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  assert.equal(await advanceTable(page, 'roll'), 'roll');
+  const roll = page.getByRole('button', { name:'Lanzar dados' });
+  const dice = roll.locator('.ac-die');
+  assert.equal(await dice.count(), 2);
+  for (const die of await dice.all()) assert.ok((await die.boundingBox()).width >= 48);
+  await dice.last().click();
+  assert.equal(await roll.count(), 0);
+  const result = page.locator('#coast-result .ac-die');
+  assert.deepEqual(await result.evaluateAll(dice => dice.map(die => {
+    const animations = die.getAnimations();
+    const moving = animations.some(a => a.effect.getKeyframes().some(frame => frame.transform?.includes('rotate')));
+    animations.forEach(a => a.finish());
+    return moving;
+  })), [true, true]);
+  assert.match(await page.locator('#coast-live').innerText(), /Tirada: 3 \+ 4 = 7/);
+  assert.deepEqual(await result.evaluateAll(dice => dice.map(d => d.querySelectorAll(':scope > svg circle').length)), [3,4]);
+  assert.equal(await page.locator('.ac-command-region').isVisible(), false);
+  assert.equal(await advanceTable(page, 'main'), 'main');
+  assert.equal(await result.evaluateAll(dice => dice.flatMap(d => d.getAnimations()).length), 0);
+  assert.equal(await page.locator('.ac-dice').count(), 0);
+  assert.doesNotMatch(await page.locator('.ac-command-region').innerText(), /Última tirada/);
+});
+
+test('reduced motion skips the throw and rival dice stay still beside their own seat', async t => {
+  const page = await open(t);
+  assert.equal(await advanceTable(page, 'main'), 'main');
+  const result = page.locator('#coast-result');
+  assert.equal(await result.count(), 1);
+  assert.equal(await result.evaluate(el => el.getAnimations({ subtree:true }).length), 0);
+  for (const width of [320, 600]) {
+    await page.setViewportSize({width,height:640});
+    const row = await page.locator('#coast-seats li').first().boundingBox();
+    const mobile = await result.boundingBox();
+    const toolbar = await page.locator('.ac-charthead').boundingBox();
+    assert.ok(mobile.y >= row.y + row.height && mobile.y + mobile.height <= toolbar.y);
+    assert.ok(mobile.x < row.x + row.width/2 && mobile.x + mobile.width > row.x + row.width/2);
+  }
+  await page.setViewportSize({width:1280,height:840});
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.getByRole('button', { name:/Terminar turno/ }).click();
+  assert.equal(await result.count(), 0);
+  assert.equal(await page.locator('#coast-command button').count(), 0);
+  await page.clock.fastForward(600);
+  assert.match(await page.locator('#coast-live').innerText(), /Alba · Tirada: 2 \+ 2 = 4/);
+  assert.deepEqual(await result.locator('.ac-die').evaluateAll(dice => dice.map(d => d.querySelectorAll('circle').length)), [2,2]);
+  assert.equal(await result.evaluate(el => el.getAnimations({ subtree:true }).length), 0);
+  const seat = await page.locator('#coast-seats li').filter({ hasText:'Alba' }).boundingBox();
+  const box = await result.boundingBox();
+  assert.ok(box.x > seat.x + seat.width && Math.abs(box.y + box.height/2 - seat.y - seat.height/2) < 2);
+  assert.equal(await page.locator('.ac-command-region').isVisible(), false);
+});
+
 test('an incoming trade follows its sender, switches sides and stays actionable on a phone', async t => {
   const page = await open(t);
   assert.equal(await advanceTable(page, 'offer', {}), 'offer');
@@ -358,6 +444,7 @@ test('an incoming trade follows its sender, switches sides and stays actionable 
   assert.doesNotMatch(await page.locator('#coast-command').innerText(), /Oferta de|Recibes|Rechazar/);
   assert.equal(await offer.locator('.ac-lot .ac-icon').count(), 2);
   assert.equal(await offer.locator('bdi').innerText(), 'Bruno');
+  assert.equal(await offer.locator('#coast-result .ac-die').count(), 2);
   const terms = await offer.locator('.ac-bundle').allInnerTexts();
   assert.deepEqual(terms.map(text => text.replace(/\s+/g, ' ').trim()), ['Recibes 1 Lana', 'Entregas 1 Ladrillo']);
   async function checkSide(right) {
@@ -381,6 +468,8 @@ test('an incoming trade follows its sender, switches sides and stays actionable 
   assert.ok(mobile.y >= table.y + table.height || mobile.y + mobile.height <= table.y);
   await offer.getByRole('button', {name:'Aceptar oferta'}).click();
   assert.equal(await offer.isVisible(), false);
+  assert.equal(await page.locator('#coast-result').isVisible(), true);
+  assert.equal(await sender.getAttribute('aria-details'), 'coast-callout');
   assert.equal(await page.locator('#coast-hand .ac-sheep b').innerText(), '1');
   assert.equal(await page.locator('#coast-hand .ac-brick b').innerText(), '0');
   assert.match(await page.locator('#coast-log').innerText(), /Intercambio aceptado/);
