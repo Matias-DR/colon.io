@@ -157,6 +157,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const inv=drawInventory(s,lang,table);
     $('coast-turn-title').textContent=inv.turnTitle;
     $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
+    widgets.showOffer(panel.incoming);
     if(journal.length) {
       if(!$('coast-log')) {
         root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));
@@ -175,6 +176,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   function paintNetwork() {
     $('coast-command').setAttribute('aria-busy',String(networkLocked));
     $('coast-command').querySelector('.ac-controlset')?.toggleAttribute('inert',networkLocked);
+    $('coast-incoming').toggleAttribute('inert',networkLocked);
   }
   function update(room,{locked}) {
     networkLocked=locked;
@@ -259,7 +261,6 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(ui==='zoom-in'||ui==='zoom-out'){setZoom(zoom+(ui==='zoom-in'?.5:-.5));return;}
     if(ui==='language'){lang=lang==='es'?'en':'es';frame();address();render();schedule();return;}
     if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang));return;}
-    if(ui==='advance'){advance();return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;
     if(ui==='act')play(legal[Number(target.dataset.index)]);
@@ -300,6 +301,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     update,
     dispose() {
       hideSeed();
+      widgets.dispose();
       // Unmount the modal before replacing the board so the lobby is interactive.
       gameDialog?.close();
     },

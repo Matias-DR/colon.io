@@ -148,6 +148,61 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-marker { display: grid; place-items: center; width: 32px; height: 32px; font-size: 1rem; border-radius: var(--radius); background: var(--seat); color: #10191b; }
 .ac-seat strong { font-size: 0.875rem; }.ac-seat div small { color: var(--muted-foreground); font-size: 0.6875rem; display: block; line-height: 1.25; }
 .ac-seat-score { white-space: nowrap; font: 600 1.25rem "Space Grotesk Variable",system-ui,sans-serif; color: var(--foreground); }.ac-seat-score small { color: var(--muted-foreground); font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
+
+/* Keep the sender and the response above the other movable panels. */
+#amber-coast .ac-players:has([aria-details]) { z-index: 3; }
+#coast-seats [aria-details] .ac-seat {
+  border-color: var(--seat);
+  background: color-mix(in srgb, var(--seat) 9%, var(--card));
+}
+#coast-incoming:empty { display: none; }
+#coast-incoming {
+  position: absolute;
+  z-index: 4;
+  width: min(284px, calc(100% - 16px));
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px #07151c66;
+}
+.ac-incoming-card {
+  --edge: color-mix(in srgb, var(--seat) 76%, var(--border));
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--edge);
+  border-radius: inherit;
+  padding: 8px 10px 10px;
+  max-height: var(--available);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ac-incoming-card::before {
+  content: "";
+  position: absolute;
+  width: 14px; height: 14px;
+  background: var(--card);
+  border: solid var(--edge);
+  border-width: 1px 0 0 1px;
+  transform: translate(-50%, -50%) rotate(var(--angle));
+}
+[data-side=right] .ac-incoming-card::before { top: var(--tip); left: 0; --angle: -45deg; }
+[data-side=left] .ac-incoming-card::before { top: var(--tip); left: 100%; --angle: 135deg; }
+[data-side=below] .ac-incoming-card::before { top: 0; left: var(--tip); --angle: 45deg; }
+[data-side=above] .ac-incoming-card::before { top: 100%; left: var(--tip); --angle: 225deg; }
+.ac-trader { display: flex; align-items: center; gap: 6px; color: var(--seat); font-size: .875rem; overflow-wrap: anywhere; }
+.ac-trader i { font-style: normal; font-size: .75rem; }
+.ac-trader::before, .ac-trader::after { content: ""; height: 1px; flex: 1; background: var(--border); }
+.ac-terms { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; margin: 4px 0 9px; }
+.ac-terms > .ac-icon { align-self: center; margin-top: 20px; }
+.ac-bundle { display: grid; align-content: start; text-align: center; gap: 4px; color: var(--muted-foreground); font-size: .75rem; }
+.ac-lot {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 5px 2px;
+  border-radius: calc(var(--radius) - 2px);
+  background: linear-gradient(130deg, var(--tint), var(--card));
+  border: 1px solid color-mix(in srgb, var(--resource) 38%, var(--border));
+  color: var(--foreground);
+}
+.ac-lot b { color: var(--resource); font-size: 1rem; }
+
 #coast-log { max-height: min(30dvh, 270px); padding: 0 10px 6px; list-style: none; }
 #coast-log li { display: flex; align-items: baseline; gap: 6px; padding: 6px 1px; border-top: 1px solid var(--border); font-size: .7rem; }
 #coast-log li b { max-width: 32%; }
@@ -210,6 +265,13 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-widget-heading { min-height: 36px; }
   #amber-coast :is(.ac-grip,.ac-fold) { width: 28px; }
   #coast-turn-title { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+}
+/* In a two-column table the arrow would point through a different player. */
+@media (min-width: 601px) and (max-width: 1180px), (min-width: 521px) and (max-height: 540px) {
+  #coast-seats:has([aria-details]) { grid-template-columns: minmax(0, 1fr); }
+  #coast-seats:has([aria-details]) .ac-seat { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+  #coast-seats:has([aria-details]) .ac-seat div { grid-area: auto; }
+  #coast-seats:has([aria-details]) strong { text-align: left; }
 }
 @media (max-width: 760px), (max-height: 540px) {
   .ac-command-region { --width: 274px; }

@@ -17,6 +17,7 @@ async function open(t, width=1280) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
+  await page.clock.install();
   await page.goto(web.origin + '/?lang=es&seed=COBRE-27');
   await page.locator('#amber-coast').waitFor();
   return page;
@@ -208,8 +209,11 @@ test('players choose unranked legal sites on a chart without extra labels or a t
   assert.equal(await removed.count(), 0);
   await map.locator('[data-kind=edge][data-id="34"]').press('Enter');
   assert.equal(await desk.locator('h2').count(), 0);
-  assert.ok(await desk.getByRole('button', { name: 'Avanzar rival' }).isVisible());
+  assert.equal(await page.locator('[data-ui="advance"]').count(), 0);
+  assert.equal(await desk.isVisible(), false);
   assert.equal(await map.locator('[data-kind]').count(), 0);
+  await page.clock.fastForward(500);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-road');
 });
 
 test('the question button reveals the current seed on hover, focus and touch without shifting the chart', async t => {
@@ -320,29 +324,67 @@ test('new island changes playable geography, while a seed reproduces it and mobi
 });
 
 // Use public controls and explicit chart choices for the COBRE-27 fixture.
-async function advanceTable(page, stopAtPhase) {
-  return page.evaluate(stopAtPhase => {
-    const root=document.querySelector('#amber-coast');
-    for (let i=0;i<45;i++) {
+async function advanceTable(page, stopAtPhase, opening = { 'setup-settlement':[31,54], 'setup-road':[34,67], robber:[18] }) {
+  for (let i=0;i<45;i++) {
+    const result = await page.evaluate(({stopAtPhase, opening}) => {
+      const root=document.querySelector('#amber-coast');
       const phase=root.dataset.phase, mine=root.dataset.actor==='0';
       if(phase==='finished'||(mine&&phase===stopAtPhase)) return phase;
-      const control=selector=>root.querySelector('#coast-command '+selector+':not(:disabled)');
+      if(!mine) return 'rival';
+      const control=selector=>root.querySelector(':is(#coast-command, #coast-incoming) '+selector+':not(:disabled)');
       const targets = root.querySelectorAll('#coast-map [data-kind]');
-      if (mine && targets.length) {
-        const opening = { 'setup-settlement':[31,54], 'setup-road':[34,67], robber:[18] };
+      if (targets.length) {
         const target = [...targets].find(site => opening[phase]?.includes(Number(site.dataset.id))) ?? targets[0];
         target.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-        continue;
+        return;
       }
-      const button=!mine?control('[data-ui="advance"]'):
-        (phase==='main' && (control('[data-build="city"]')||control('[data-build="settlement"]')||control('[data-build="buy"]'))) ||
+      const button=(phase==='main' && (control('[data-build="city"]')||control('[data-build="settlement"]')||control('[data-build="buy"]'))) ||
         control('[data-ui="act"]');
       if(!button)throw new Error('Missing player control in '+phase+' / '+root.dataset.actor);
       button.click();
-    }
-    return root.dataset.phase;
-  },stopAtPhase);
+    }, {stopAtPhase, opening});
+    if(result==='rival') await page.clock.fastForward(600);
+    else if(result) return result;
+  }
+  return page.locator('#amber-coast').getAttribute('data-phase');
 }
+
+test('an incoming trade follows its sender, switches sides and stays actionable on a phone', async t => {
+  const page = await open(t);
+  assert.equal(await advanceTable(page, 'offer', {}), 'offer');
+  const offer = page.locator('#coast-incoming');
+  const players = page.locator('.ac-players');
+  const sender = players.locator('li').filter({ hasText: 'Bruno' });
+  assert.doesNotMatch(await page.locator('#coast-command').innerText(), /Oferta de|Recibes|Rechazar/);
+  assert.equal(await offer.locator('.ac-lot .ac-icon').count(), 2);
+  assert.equal(await offer.locator('bdi').innerText(), 'Bruno');
+  const terms = await offer.locator('.ac-bundle').allInnerTexts();
+  assert.deepEqual(terms.map(text => text.replace(/\s+/g, ' ').trim()), ['Recibes 1 Lana', 'Entregas 1 Ladrillo']);
+  async function checkSide(right) {
+    const table = await players.boundingBox(), row = await sender.boundingBox(), box = await offer.boundingBox();
+    assert.ok(right ? box.x > table.x + table.width : box.x + box.width < table.x);
+    assert.ok(Math.abs(box.y + box.height/2 - row.y - row.height/2) < 2);
+  }
+  await checkSide(true);
+  const grip = await players.locator('.ac-grip').boundingBox();
+  await page.mouse.move(grip.x+8, grip.y+8);
+  await page.mouse.down();
+  await page.mouse.move(1250, 240);
+  await page.mouse.up();
+  await checkSide(false);
+  await page.setViewportSize({width:320,height:640});
+  await page.waitForFunction(() => {
+    const box = document.querySelector('#coast-incoming').getBoundingClientRect();
+    return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+  });
+  const mobile = await offer.boundingBox(), table = await players.boundingBox();
+  assert.ok(mobile.y >= table.y + table.height || mobile.y + mobile.height <= table.y);
+  await offer.getByRole('button', {name:'Aceptar oferta'}).click();
+  assert.equal(await offer.isVisible(), false);
+  assert.equal(await page.locator('#coast-hand .ac-sheep b').innerText(), '1');
+  assert.equal(await page.locator('#coast-hand .ac-brick b').innerText(), '0');
+  assert.match(await page.locator('#coast-log').innerText(), /Intercambio aceptado/);
+});
 
 test('turn controls and the trade dialog show game data without instructions', async t => {
   const page = await open(t, 320);

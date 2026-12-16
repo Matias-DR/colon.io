@@ -62,6 +62,7 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
         <section class="ac-players-region ac-players" data-widget="players" aria-label="${t('Standings','Clasificación')}">
           ${widgetHeading(t,t('Players','Jugadores'),'coast-seats','<h2 id="coast-turn-title"></h2>')}<ol id="coast-seats"></ol>
         </section>
+        <div id="coast-incoming" aria-live="polite"></div>
       </aside>
     </main>
     <div id="coast-dialog-host"></div>
@@ -105,12 +106,33 @@ export function modeFor(s,mode,viewer=0) {
   if(s.actor!==viewer) return null;
   return ({'setup-settlement':'settlement','setup-road':'road','free-road':'road',robber:'robber'})[s.phase] || (s.phase==='main'?mode:null);
 }
+
+function incomingTrade(offer, name, lang, actions) {
+  const t=dict(lang);
+  const bundle=(heading, cards)=>`<div class="ac-bundle">
+    <span>${heading}</span>
+    ${RESOURCES.filter(r=>cards[r]).map(r=>`<div class="ac-lot ac-${r}">
+      ${icon(r,26)}<b>${cards[r]}</b> ${label(r,lang)}
+    </div>`).join('')}
+  </div>`;
+  return `<div class="ac-incoming-card s${offer.from}" data-from="${offer.from}">
+    <strong class="ac-trader"><i aria-hidden="true">${seatMarks[offer.from]}</i><bdi>${name}</bdi></strong>
+    <div class="ac-terms">
+      ${bundle(t('You receive','Recibes'),offer.give)}
+      ${icon('trade',22)}
+      ${bundle(t('You give','Entregas'),offer.get)}
+    </div>
+    <div class="ac-actions">${actions}</div>
+  </div>`;
+}
+
 export function commandPanel(match,legal,mode,lang,table = {}) {
   const { viewer=0, online=false } = table;
-  const t=dict(lang), {state:s}=match, p=s.players[viewer], phase=s.phase;
+  const t=dict(lang), {state:s}=match, p=s.players[viewer];
+  const phase=s.actor===viewer || s.phase==='finished' ? s.phase : null;
   const playerName=id=>esc(seat(id,lang,table));
   const available=type=>legal.some(a=>a.type===type);
-  let title='',details='',controls='';
+  let title='',details='',controls='',incoming='';
   const make=(a,text,css='ac-primary')=>btn('act',text,css,{'data-index':legal.indexOf(a)});
   const mapMode=modeFor(s,mode,viewer),kind=commandKind[mapMode];
   const choices=kind?legal.filter(a=>a.type===mapMode):[];
@@ -119,8 +141,6 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     const score=s.winnerPoints ?? s.players[s.winner].points;
     details=t('Victory at','Victoria con')+' '+score+' '+points(score,t)+'.';
     controls=btn('new',icon('islands')+(online?t('Leave room','Salir de la sala'):t('Play another island','Jugar otra isla')),'ac-primary');
-  } else if(s.actor!==viewer) {
-    if(!online)controls=btn('advance',icon('bolt',17)+t('Advance rival','Avanzar rival'),'ac-alt');
   } else if(kind && choices.length) {
     if(phase==='main') controls=btn('cancel',t('Back','Volver'),'ac-text');
   } else if(phase==='roll') {
@@ -130,11 +150,12 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   } else if(phase==='steal') {
     controls=legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('');
   } else if(phase==='offer') {
-    const o=s.offer, bundle=b=>RESOURCES.filter(r=>b[r]).map(r=>b[r]+' '+label(r,lang)).join(', ');
-    details=t('Trade offer from ','Oferta de ')+playerName(o.from)+'. '+t('You receive ','Recibes ')+bundle(o.give)+t('; you give ','; entregas ')+bundle(o.get)+'.';
+    const o=s.offer;
     const accept=legal.find(a=>a.type==='accept');
-    if(accept && RESOURCES.every(r=>p.resources[r]>=(o.get[r]||0)))controls+=make(accept,t('Accept offer','Aceptar oferta'));
-    controls+=make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt');
+    const canAccept=accept && RESOURCES.every(r=>p.resources[r]>=(o.get[r]||0));
+    incoming=incomingTrade(o,playerName(o.from),lang,
+      (canAccept?make(accept,t('Accept offer','Aceptar oferta')):'')+
+      make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt'));
   } else if(phase==='main') {
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,18)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
       <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt')}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
@@ -148,7 +169,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     s.dice?`<div class="ac-dice" aria-label="${t('Last roll','Última tirada')} ${s.dice.join(' + ')}">${die(s.dice[0])}${die(s.dice[1])}<span>${t('Last roll','Última tirada')} <b>${s.dice[0]+s.dice[1]}</b></span></div>`:'',
     controls && `<div class="ac-controlset">${controls}</div>`,
   ].join('');
-  return {choices,kind,html};
+  return {choices,kind,html,incoming};
 }
 
 export function rulesContent(lang) {

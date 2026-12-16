@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast incoming trades · 2026-12-15
+
+Local rivals advance automatically without a manual button. [Incoming trades](amber-coast.md) now point to the sender's seat, with resource icons, amounts and response buttons. The card switches sides as the table moves and fits above or below on phones. See `prototype/coast-{panels,widgets,app}.mjs`, `coast.css` and `scripts/coast-browser.test.cjs`.
+
+Passed web, offline and simulated production builds, 97 Node, 71 browser, 11 private-room and 1 simulated production tests. Checked placement and rejection in Chromium, Firefox and WebKit, plus a multi-resource private-room fixture in Chromium. **Next:** check touch use on a physical phone if available.
+
 ## Saved room nickname · 2026-12-15
 
 [Private multiplayer](private-online-rooms.md) remembers only your own nickname in this browser profile after a successful create or join. Enter with a blank field to forget it. The server still keeps nicknames only for the life of the seat. See `prototype/coast-online.mjs` and `scripts/private-room-browser.test.mjs`.
