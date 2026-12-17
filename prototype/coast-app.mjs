@@ -6,6 +6,9 @@ import { createMatch } from './coast-rules.mjs';
 import { createPilot } from './coast-bot.mjs';
 import { renderIsland } from './coast-chart.mjs';
 import { createCoastPan } from './coast-pan.mjs';
+import { createHarvestFlights } from './coast-harvest.mjs';
+import { createTurnClock } from './coast-turn-clock.jsx';
+import { expireTurn } from './coast-turn.mjs';
 import { createCoastWidgets } from './coast-widgets.mjs';
 import { coastLanguage } from './coast-language.mjs';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
@@ -60,6 +63,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   document.body.className='ac-body';
   document.body.replaceChildren(root, toasterHost());
   const widgets = createCoastWidgets(root);
+  const flights = createHarvestFlights(root);
+  const clock = createTurnClock(t, network ? null : finishExpiredTurn);
 
   function clearTradeError() {
     if (tradeToast) toast.dismiss(tradeToast);
@@ -99,11 +104,13 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function frame() {
     islandMenu?.unmount();
+    clock.unmount();
     hideSeed();
     document.documentElement.lang=lang;
     document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
     const showPrivateLink=!network && Boolean(document.querySelector('meta[name="riskon-room-service"]'));
     root.innerHTML=shell(lang,network?match.state.players.length:0,showPrivateLink);
+    clock.mount($('coast-turn-clock'));
     if(network) bindRoomSeed();
     else islandMenu=mountIslandMenu($('coast-island-menu'),{lang,getSeed:()=>board.seed,seedLimit,start});
     widgets.newFrame();
@@ -138,6 +145,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function start(pinned) {
     clearTimeout(timer);
+    clock.reset();
+    flights.clear();
     let candidate;
     if(pinned!=null) candidate=generateIsland(String(pinned).slice(0,seedLimit));
     else for(let i=0;i<128;i++) {
@@ -159,8 +168,9 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
     address();render();schedule();
   }
-  function render() {
+  function render(remaining) {
     const {state:s}=match;
+    clock.sync(s,remaining);
     // Animate only the transition from this viewer's roll control to a confirmed result.
     const launch=s.dice && s.turn===viewer && root.querySelector('.ac-roll');
     const origins=launch && launch.offsetWidth
@@ -202,10 +212,14 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function update(room,{locked}) {
     networkLocked=locked;
-    if(revision===room.revision) { paintNetwork(); return; }
+    if(revision===room.revision) {
+      clock.sync(match.state,room.turnRemainingMs);
+      paintNetwork();
+      return;
+    }
     const first=!board;
     if(first) board=generateIsland(room.match.seed);
-    const lastEntry=journal.at(-1)?.number;
+    const lastEntry=journal.at(-1)?.number ?? 0;
     revision=room.revision;
     table.viewer=viewer=room.seat;
     table.nicknames=room.nicknames;
@@ -215,20 +229,35 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(first) frame();
     else if(gameDialog.open && gameDialog.element.querySelector('form')) gameDialog.close();
     root.dataset.roomRevision=revision;
-    render();
+    render(room.turnRemainingMs);
+    if(!first) {
+      const fresh=journal.filter(entry=>entry.number>lastEntry).flatMap(entry=>entry.harvest || []);
+      flights.show(fresh,lang);
+    }
     const latest=journal.at(-1);
     if(latest && latest.number!==lastEntry) $('coast-live').textContent=seat(latest.actor,lang,table)+' · '+describe(latest,lang,table);
   }
-  const canPlay=()=>match?.state.actor===viewer && !networkLocked;
+  const canPlay=()=>match?.state.actor===viewer && !networkLocked && !clock.expired();
+  function finishExpiredTurn() {
+    if(!clock.expired()) return;
+    if(gameDialog.open && gameDialog.element.querySelector('form')) gameDialog.close();
+    expireTurn(() => ({state:match.state, legal:match.legalActions()}), applyLocal);
+  }
   function play(a) {
     if(network) return a && canPlay()?network.move(a):Promise.resolve(false);
+    if(clock.expired()) { finishExpiredTurn(); return false; }
+    return applyLocal(a);
+  }
+  function applyLocal(a) {
     if(!a) return false;
     const s=match.state,actor=s.actor,hand={...s.players[0].resources},ownBefore=a.type==='bank'?s.players[actor].resources[a.give]:0;
     if(!match.act(a)) return false;
     const entry={actor,a,number:journal.length+1,dice:match.state.dice?.slice()||[],rate:a.type==='bank'?ownBefore-s.players[actor].resources[a.give]:0,
       income:Object.fromEntries(RESOURCES.map(r=>[r,match.state.players[0].resources[r]-hand[r]]))};
     journal.push(entry);mode=null;
-    render();$('coast-live').textContent=seat(actor,lang)+' · '+describe(entry,lang);
+    render();
+    flights.show(match.harvest.filter(item=>item.owner===viewer),lang);
+    $('coast-live').textContent=seat(actor,lang)+' · '+describe(entry,lang);
     schedule();return true;
   }
   function advance() {
@@ -329,6 +358,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     dispose() {
       hideSeed();
       widgets.dispose();
+      flights.dispose();
+      clock.unmount();
       // Unmount the modal before replacing the board so the lobby is interactive.
       gameDialog?.close();
     },

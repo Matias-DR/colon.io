@@ -120,7 +120,11 @@ function validCheckpoint(checkpoint) {
         || state.offer.from === state.offer.to || !validateBundle(state.offer.give) || !validateBundle(state.offer.get))) return false;
     if (!checkpoint.journal.every(entry => isRecord(entry) && Number.isSafeInteger(entry.number)
       && Number.isInteger(entry.actor) && entry.actor >= 0 && entry.actor < checkpoint.players
-      && isRecord(entry.a) && typeof entry.a.type === 'string')) return false;
+      && isRecord(entry.a) && typeof entry.a.type === 'string'
+      && (entry.harvest === undefined || Array.isArray(entry.harvest) && entry.harvest.length <= board.tiles.length * checkpoint.players
+        && entry.harvest.every(item => isRecord(item) && owner(item.owner)
+          && Number.isInteger(item.tile) && board.tiles[item.tile]?.resource === item.resource
+          && RESOURCE_SET.has(item.resource) && Number.isInteger(item.amount) && item.amount > 0 && item.amount <= 12)))) return false;
     const lastNumber = checkpoint.journal.at(-1)?.number ?? 0;
     return checkpoint.nextEvent > lastNumber;
   } catch {
@@ -163,7 +167,12 @@ function createMatchAdapter({ players, seed, random, state, journal: savedJourna
     const offer = validSeat ? visibleOffer(current, seat) : null;
     if (offer) projected.offer = offer;
     const legal = validSeat && seat === current.actor ? clone(engine.legalActions()) : [];
-    return { seed, state: projected, legal, journal: clone(journal) };
+    const visibleJournal = journal.map(({ harvest, ...entry }) => {
+      const ownHarvest = validSeat ? harvest?.filter(item => item.owner === seat)
+        .map(({ tile, resource, amount }) => ({ tile, resource, amount })) : null;
+      return ownHarvest?.length ? { ...entry, harvest: ownHarvest } : entry;
+    });
+    return { seed, state: projected, legal, journal: clone(visibleJournal) };
   }
 
   function act(seat, action) {
@@ -173,6 +182,8 @@ function createMatchAdapter({ players, seed, random, state, journal: savedJourna
     if (!engine.act(clone(action))) return false;
     const entry = { number: nextEvent++, actor, a: safeEvent(action) };
     if (action.type === 'roll') entry.dice = clone(engine.state.dice);
+    const harvest = engine.harvest;
+    if (harvest.length) entry.harvest = harvest;
     journal.push(entry);
     if (journal.length > JOURNAL_LIMIT) journal.splice(0, journal.length - JOURNAL_LIMIT);
     return true;

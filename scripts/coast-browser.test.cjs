@@ -702,6 +702,81 @@ test('a real local trade gets a response and the visible table plays through to 
   assert.equal(phase,'finished');
   assert.equal(await page.locator('#coast-seats [aria-current=true]').count(), 0);
   assert.equal(await page.locator('.ac-players h2').innerText(), 'En la mesa');
+  assert.equal(await page.getByRole('progressbar').count(), 0);
   assert.match(await page.locator('#coast-command').innerText(),/Victoria con (1[0-9]|[2-9][0-9]) puntos/);
   assert.ok(await page.getByRole('button',{name:'Jugar otra isla',exact:true}).isVisible());
+});
+
+test('turn clock shares 90 seconds across setup actions and passes an expired turn', async t => {
+  const page=await open(t,320);
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1500));
+  await page.reload();
+  const bar=page.getByRole('progressbar',{name:'Tiempo restante del turno'});
+  await bar.waitFor();
+  assert.equal(await bar.getAttribute('aria-valuenow'),'100');
+  assert.equal(await page.locator('#coast-turn-clock').innerText(),'1:30');
+  await page.clock.fastForward(45_000);
+  await page.locator('#coast-turn-clock [aria-valuenow="50"]').waitFor();
+  assert.equal(await page.locator('#coast-turn-clock').innerText(),'0:45');
+  assert.ok(await bar.evaluate(el=>{
+    const track=el.getBoundingClientRect(), fill=el.querySelector('[data-slot="progress-indicator"]').getBoundingClientRect();
+    return track.width>30 && track.height>0 && Math.abs(fill.right-track.left-track.width/2)<1;
+  }));
+  assert.equal(await advanceTable(page,'setup-road'),'setup-road');
+  await page.locator('[data-ui=language]').selectOption('en');
+  assert.equal(await page.getByRole('progressbar',{name:'Turn time remaining'}).getAttribute('aria-valuenow'),'50');
+  await page.clock.fastForward(44_999);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'0');
+  await page.clock.fastForward(1);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'1');
+  await page.locator('#coast-turn-clock [aria-valuenow="100"]').waitFor();
+  assert.equal(await advanceTable(page,'roll'),'roll');
+  await page.clock.fastForward(90_000);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'1');
+  assert.match(await page.locator('#coast-log').textContent(),/Ended the turn.*Rolled/);
+});
+
+test('harvest resource flight starts at the paid tile and lands on the matching hand card', async t => {
+  const page=await open(t,1440);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await advanceTable(page,'setup-road'),'setup-road');
+  assert.equal(await advanceTable(page,'setup-settlement'),'setup-settlement');
+  const result=await page.evaluate(()=>{
+    const target=document.querySelector('#coast-map [data-kind=vertex]');
+    target.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    return [...document.querySelectorAll('[data-harvest-tile]')].map(token=>{
+      const tile=document.querySelector('[data-tile-id="'+token.dataset.harvestTile+'"]').getBoundingClientRect();
+      const card=document.querySelector('#coast-hand [data-resource="'+token.dataset.harvestResource+'"]').getBoundingClientRect();
+      const animation=token.getAnimations()[0];
+      const left=parseFloat(token.style.left), top=parseFloat(token.style.top);
+      if(animation) animation.currentTime=animation.effect.getTiming().duration-0.01;
+      const landing=token.getBoundingClientRect();
+      return {left,top,tileX:tile.left+tile.width/2,tileY:tile.top+tile.height/2,
+        cardWidth:card.width,frames:animation?.effect.getKeyframes().length,
+        landingX:landing.left+landing.width/2,landingY:landing.top+landing.height/2,
+        cardX:card.left+card.width/2,cardY:card.top+card.height/2};
+    });
+  });
+  assert.ok(result.length>0);
+  for(const flight of result) {
+    assert.ok(Math.abs(flight.left-flight.tileX)<1 && Math.abs(flight.top-flight.tileY)<1);
+    assert.ok(flight.cardWidth>0 && flight.frames>=2);
+    assert.ok(Math.abs(flight.landingX-flight.cardX)<1 && Math.abs(flight.landingY-flight.cardY)<1);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>!document.querySelector('[data-harvest-tile]'));
+});
+
+test('harvest with reduced motion updates resources without flight elements', async t => {
+  const page=await open(t,320);
+  assert.equal(await advanceTable(page,'setup-road'),'setup-road');
+  assert.equal(await advanceTable(page,'setup-settlement'),'setup-settlement');
+  const result=await page.evaluate(()=>{
+    const hand=()=>[...document.querySelectorAll('#coast-hand [data-resource] b')].reduce((n,b)=>n+Number(b.textContent),0);
+    const before=hand();
+    document.querySelector('#coast-map [data-kind=vertex]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    return [before,hand(),document.querySelectorAll('[data-harvest-tile]').length];
+  });
+  assert.ok(result[1]>result[0]);
+  assert.equal(result[2],0);
 });

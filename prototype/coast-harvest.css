@@ -1,0 +1,32 @@
+.ac-harvest-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ac-harvest-token {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #d4a95c;
+  border-radius: 50%;
+  background: #202733;
+  box-shadow: 0 2px 8px #10141c99;
+  will-change: transform, opacity;
+}
+.ac-harvest-token b {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  border-radius: 1em;
+  padding: 1px 4px;
+  background: #202733;
+  color: #fff;
+  font: 700 11px/1.2 system-ui, sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-harvest-layer { display: none; }
+}

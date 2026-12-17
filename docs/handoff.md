@@ -4,7 +4,13 @@
 
 [Amber Coast](amber-coast.md) now uses a bordered action row for **Trade**, **End turn** and placement **Back**. Pick a rival and tap cards in **You give** and **You ask for**; use **−** to reduce quantities. Bank and port choices use the same rows and legal rates. See `prototype/coast-trade.jsx`, `coast-{panels,app}.mjs`, `coast.css` and both Coast and private-room browser tests.
 
-Isolated on `main` at `393c358`, without the pending harvest and clock changes: 97 Node, 80 browser (including offline), 14 room and 1 simulated production check passed. With harvest and clock, 204 checks passed and the dialog fit seven sizes in Chromium, Firefox and WebKit. **Next:** check touch targets on a physical phone. No hosted testing.
+Passed 104 Node, 83 browser (including offline), 16 room and 1 simulated production check (initially run against the wrong build; passed in Vercel mode). Checked seven sizes in Chromium, Firefox and WebKit. Offer response and placement cancellation matched the baseline. **Next:** check touch targets on a physical phone. No hosted testing.
+
+## Coast harvest and turn clock · 2026-12-17
+
+[Amber Coast](amber-coast.md) now flies paid setup and production icons from their tiles to the viewer’s cards. [Private rooms](private-online-rooms.md) filter receipts by seat. A 90-second turn uses the invitation progress bar. Setup pairs share a budget; mandatory moves finish at zero, offers are declined and the turn passes. Private expiry takes effect on the next authorized request. See `prototype/coast-{harvest,turn}.mjs`, `coast-turn-clock.jsx`, `server/private-room-store.mjs` and [verification](../odd/tasks/coast-turn-feedback.md).
+
+Passed 104 Node, 81 browser (including offline), 16 private-room and one simulated production check. Chromium, WebKit and Firefox verified timer geometry and mid-flight icons. No hosted or physical-device tests. Audio was audited only. **Next:** try the timing on a phone; prototype dice, collection and construction sounds only if requested.
 
 ## Loose Coast dice · 2026-12-16
 

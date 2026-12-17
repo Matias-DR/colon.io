@@ -303,6 +303,17 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     transferResources(playerStates[playerId].resources, state.bank, cost);
   }
 
+  // Receipts are transient: only actual bank payments can create a flight.
+  let harvest = [];
+  function grant(owner, tile, amount) {
+    const resource = tile.resource;
+    playerStates[owner].resources[resource] += amount;
+    state.bank[resource] -= amount;
+    const receipt = harvest.find(item => item.owner === owner && item.tile === tile.id);
+    if (receipt) receipt.amount += amount;
+    else harvest.push({ owner, tile: tile.id, resource, amount });
+  }
+
   function produce(diceTotal) {
     const claimsByResource = Object.fromEntries(RESOURCES.map(resource => [resource, []]));
     for (const tile of board.tiles) {
@@ -311,7 +322,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
         const building = state.buildings[vertexId];
         if (!building) continue;
         const amount = building.kind === 'city' ? 2 : 1;
-        claimsByResource[tile.resource].push({ owner: building.owner, amount });
+        claimsByResource[tile.resource].push({ owner: building.owner, tile, amount });
       }
     }
 
@@ -320,8 +331,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
       const requested = claims.reduce((sum, claim) => sum + claim.amount, 0);
       if (requested > state.bank[resource]) continue;
       for (const claim of claims) {
-        playerStates[claim.owner].resources[resource] += claim.amount;
-        state.bank[resource] -= claim.amount;
+        grant(claim.owner, claim.tile, claim.amount);
       }
     }
   }
@@ -403,6 +413,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     if (action === null || typeof action !== 'object' || Array.isArray(action)
       || typeof action.type !== 'string' || state.phase === 'finished') return false;
 
+    harvest = [];
     const playerId = state.actor;
     const player = playerStates[playerId];
     switch (action.type) {
@@ -418,8 +429,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
             for (const tile of board.tiles) {
               if (!tile.vertices.includes(action.vertex) || !validResource(tile.resource)
                 || state.bank[tile.resource] < 1) continue;
-              player.resources[tile.resource] += 1;
-              state.bank[tile.resource] -= 1;
+              grant(playerId, tile, 1);
             }
           }
           return true;
@@ -631,5 +641,5 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     }
   }
 
-  return { board, state, legalActions, act };
+  return { board, state, legalActions, act, get harvest() { return harvest.map(item => ({ ...item })); } };
 }

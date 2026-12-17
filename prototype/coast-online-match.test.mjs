@@ -191,3 +191,34 @@ test('JSON checkpoint restores a pending private offer and continues like the li
   assert.notEqual(live.view(0).state.players[0].resources.wood, 999);
   assert.throws(() => restoreOnlineMatch({ ...JSON.parse(encoded), version: 999 }), /checkpoint/i);
 });
+
+test('harvest receipts are projected only to their owner and survive checkpoint restore', () => {
+ const seed='harvest-projection', match=createOnlineMatch({players:2,seed,random:()=>0});
+ opening(match,2);
+ const guestGrant=match.view(1).journal.find(e=>e.actor===1 && e.harvest?.length);
+ assert(guestGrant);
+ const otherEntry=match.view(0).journal.find(e=>e.number===guestGrant.number);
+ assert(otherEntry && !Object.hasOwn(otherEntry,'harvest'));
+ const before=[0,1].map(seat=>({...match.view(seat).state.players[seat].resources}));
+ const actor=match.view(0).state.actor;
+ assert.equal(match.act(actor,{type:'roll'}),true);
+ const checkpoint=match.checkpoint();
+ const restored=restoreOnlineMatch(checkpoint,{random:()=>0});
+ assert(match.view(null).journal.every(event=>!Object.hasOwn(event,'harvest')));
+ for(const seat of [0,1]) {
+  for(const event of match.view(seat).journal) {
+   const paid=checkpoint.journal.find(item=>item.number===event.number).harvest ?? [];
+   const own=paid.filter(item=>item.owner===seat).map(({tile,resource,amount})=>({tile,resource,amount}));
+   assert.deepEqual(event.harvest ?? [],own);
+  }
+  const entry=match.view(seat).journal.at(-1);
+  const gains=entry.harvest || [];
+  const after=match.view(seat).state.players[seat].resources;
+  for(const resource of Object.keys(after)) {
+   assert.equal(gains.filter(g=>g.resource===resource).reduce((n,g)=>n+g.amount,0),after[resource]-before[seat][resource]);
+  }
+  assert(gains.every(g=>Number.isInteger(g.tile)&&g.amount>0&&!Object.hasOwn(g,'owner')));
+  assert.deepEqual(restored.view(seat).journal,match.view(seat).journal);
+ }
+ assert(match.view(0).journal.some(e=>e.harvest?.length));
+});

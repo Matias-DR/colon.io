@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { TURN_MS, expireTurn, turnKey } from '../prototype/coast-turn.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 export const roomCredentialDigest = hash;
@@ -91,7 +92,33 @@ export class PrivateRoomStore {
     return { id: room.id, revision: room.revision, status: room.status, host, seat: session.seat, playerCount: room.members.length,
       ...(nicknames.some(Boolean) ? { nicknames } : {}),
       ...(inviteRemainingMs > 0 ? { inviteRevision: room.invite.revision, inviteRemainingMs } : { inviteRevision: null }),
+      ...(Number.isSafeInteger(room.turnDeadline)
+        ? { turnRemainingMs: Math.max(0, room.turnDeadline - this.now()) } : {}),
       match: room.match ? room.match.view(session.seat) : null };
+  }
+
+  updateTurn(room, previousKey) {
+    const key = turnKey(room.match?.view(null).state);
+    if (key === null) delete room.turnDeadline;
+    else if (key !== previousKey || !Number.isSafeInteger(room.turnDeadline)) room.turnDeadline = this.now() + TURN_MS;
+  }
+
+  syncTurn(room) {
+    if (!room.match || this.now() < room.turnDeadline) return false;
+    if (!Number.isSafeInteger(room.turnDeadline)) {
+      if (turnKey(room.match.view(null).state) === null) return false;
+      // Old snapshots start their first tracked budget on the next member request.
+      this.updateTurn(room, null);
+      room.revision++;
+      return true;
+    }
+    const read = () => room.match.view(room.match.view(null).state.actor);
+    const changed = expireTurn(read, (action, actor) => room.match.act(actor, action));
+    if (!changed) return false;
+    this.updateTurn(room, null);
+    // Polling, including automatic turns, must not renew the idle lifetime.
+    room.revision++;
+    return true;
   }
 
   removeRoom(room) {

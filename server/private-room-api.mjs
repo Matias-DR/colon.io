@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { PrivateRoomStore } from './private-room-store.mjs';
+import { turnKey } from '../prototype/coast-turn.mjs';
 
 export const roomApiPath = '/api/v1/private-room';
 const maxBody = 4096;
@@ -44,7 +45,9 @@ export async function handlePrivateRoomRequest(request, { origin, repository, ma
     const result = await repository.run({ token, csrf: null, body: null }, store => {
       const member = store.member(token);
       if (!member) return { status: 200, body: { room: null } };
-      return { status: 200, body: { room: store.view(member.room, member.session), csrf: member.session.csrf } };
+      const changed = store.syncTurn(member.room);
+      return { status: 200, body: { room: store.view(member.room, member.session), csrf: member.session.csrf },
+        ...(changed ? { changedRoomId: member.room.id } : {}) };
     });
     return json(result.status, result.body);
   }
@@ -133,7 +136,9 @@ function transition(store, { token, csrf, body }, matchFactory) {
   if (!member || !validCsrf(csrf, member.session.csrf)) return fail(403, 'forbidden');
   const { room, session } = member;
   if (!validMutation(body)) return fail(400, 'invalid_request');
-  if (body.roomId !== room.id || body.revision !== room.revision) return fail(409, 'stale_room');
+  if (body.roomId !== room.id) return fail(409, 'stale_room');
+  if (store.syncTurn(room)) return { ...fail(409, 'stale_room'), changedRoomId: room.id };
+  if (body.revision !== room.revision) return fail(409, 'stale_room');
   switch (body.type) {
     case 'invite': {
       if (room.host !== session.id || room.status !== 'lobby') return fail(403, 'forbidden');
@@ -150,12 +155,16 @@ function transition(store, { token, csrf, body }, matchFactory) {
       if (typeof match?.view !== 'function' || typeof match?.act !== 'function') return fail(500, 'server_error');
       room.match = match;
       room.status = 'match';
+      store.updateTurn(room, null);
       store.revokeInvite(room);
       break;
     }
-    case 'move':
+    case 'move': {
+      const previous = turnKey(room.match?.view(null).state);
       if (room.status !== 'match' || room.match.act(session.seat, body.action) !== true) return fail(409, 'action_unavailable');
+      store.updateTurn(room, previous);
       break;
+    }
     case 'leave':
       if (session.id === room.host || room.status === 'match') store.removeRoom(room);
       else store.removeMember(room, session);
