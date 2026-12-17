@@ -141,23 +141,25 @@ test('the trade partner list routes bank and port exchanges to the matching lega
     match.state.buildings[board.edges[port.edge].a] = { owner: 0, type: 'settlement' };
   }
   ownPort('wood');
-  for (const [destination, exchange, expected] of [
-    ['Bank (4:1)', '4 Brick → 1 Grain', brick],
-    ['Port (3:1)', '3 Brick → 1 Grain', brick],
-    ['Specialty port (2:1)', '2 Timber → 1 Ore', wood],
+  for (const [destination, give, get, expected] of [
+    ['Bank (4:1)', '4 Brick', '1 Grain', brick],
+    ['Port (3:1)', '3 Brick', '1 Grain', brick],
+    ['Specialty port (2:1)', '2 Timber', '1 Ore', wood],
   ]) {
     if (destination === 'Port (3:1)') ownPort(null);
     await page.goto(web.origin + '/online?lang=en');
     await page.getByRole('button', { name: 'Trade', exact: true }).click();
-    const partner = page.getByLabel('Trade with');
-    assert.equal(await partner.inputValue(), '');
-    assert.ok(await partner.getByRole('option', { name: 'Sol' }).isEnabled());
-    assert.equal(await partner.getByRole('option', { name: 'Bank (4:1)' }).isDisabled(), destination !== 'Bank (4:1)');
-    await partner.selectOption({ label: destination });
-    const choices = page.getByLabel('Available exchanges');
-    assert.equal(await choices.inputValue(), '');
-    assert.deepEqual(await choices.locator('option:enabled').allTextContents(), [exchange]);
-    await choices.selectOption({ label: exchange });
+    const dialog = page.getByRole('dialog');
+    const button = name => dialog.getByRole('button', { name, exact: true });
+    assert.equal(await dialog.locator('[aria-pressed=true]').count(), 0);
+    assert.ok(await button('Sol').isEnabled());
+    assert.equal(await button('Bank (4:1)').isDisabled(), destination !== 'Bank (4:1)');
+    await button(destination).click();
+    assert.ok(await button('Make exchange').isDisabled());
+    assert.equal(await dialog.getByRole('group', { name: 'You give' }).locator('button:enabled').count(), 1);
+    await button('Give ' + give).click();
+    assert.equal(await dialog.getByRole('group', { name: 'You receive' }).locator('button:enabled').count(), 1);
+    await button('Receive ' + get).click();
     await page.getByRole('button', { name: 'Make exchange' }).click();
     await page.getByRole('dialog').waitFor({ state: 'hidden' });
     assert.deepEqual(moves.at(-1), expected);

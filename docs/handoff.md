@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast trade cards · 2026-12-17
+
+[Amber Coast](amber-coast.md) now uses a bordered action row for **Trade**, **End turn** and placement **Back**. Pick a rival and tap cards in **You give** and **You ask for**; use **−** to reduce quantities. Bank and port choices use the same rows and legal rates. See `prototype/coast-trade.jsx`, `coast-{panels,app}.mjs`, `coast.css` and both Coast and private-room browser tests.
+
+Isolated on `main` at `393c358`, without the pending harvest and clock changes: 97 Node, 80 browser (including offline), 14 room and 1 simulated production check passed. With harvest and clock, 204 checks passed and the dialog fit seven sizes in Chromium, Firefox and WebKit. **Next:** check touch targets on a physical phone. No hosted testing.
+
 ## Loose Coast dice · 2026-12-16
 
 Removed the **Actions** widget in [Amber Coast](amber-coast.md). The dice sit directly on the chart in the same spot. Click either die or use Enter/Space to throw the pair. Other turn controls keep the same mount without a folding panel. See `prototype/coast-panels.mjs`, `coast.css` and the Coast and private-room browser tests.

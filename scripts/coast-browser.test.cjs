@@ -609,6 +609,23 @@ test('an incoming trade follows its sender, switches sides and stays actionable 
   assert.match(await page.locator('#coast-log').innerText(), /Intercambio aceptado/);
 });
 
+test('Back is a secondary button aligned with the turn actions and cancels placement', async t => {
+  const page = await open(t);
+  await advanceTable(page, 'main');
+  await page.locator('.ac-actions [data-ui=act]').click();
+  await advanceTable(page, 'main');
+  const actions = page.locator('.ac-actions');
+  const before = await actions.boundingBox();
+  await page.locator('[data-build=city]').click();
+  const back = page.getByRole('button', { name: 'Volver' });
+  assert.equal(await back.getAttribute('data-variant'), 'secondary');
+  assert.equal(await back.evaluate(el => getComputedStyle(el).textDecorationLine), 'none');
+  assert.deepEqual(await back.boundingBox(), before);
+  await back.click();
+  assert.equal(await actions.isVisible(), true);
+  assert.equal(await page.locator('#coast-map [data-kind]').count(), 0);
+});
+
 test('turn controls and the trade dialog show game data without instructions', async t => {
   const page = await open(t, 320);
   const instructions = page.locator('#coast-command p');
@@ -622,21 +639,29 @@ test('turn controls and the trade dialog show game data without instructions', a
     assert.deepEqual([...setupText, ...rollText, ...await instructions.allTextContents()], []);
   });
   const hand = await page.locator('#coast-hand [data-resource] b').allTextContents();
+  await t.test('both actions have a visible contrasting border', async () => {
+    const borders = await page.locator('.ac-actions button').evaluateAll(buttons => buttons.map(button => {
+      const style = getComputedStyle(button);
+      return parseFloat(style.borderWidth) > 0 && style.borderStyle === 'solid' &&
+        style.borderColor !== 'rgba(0, 0, 0, 0)' && style.borderColor !== style.backgroundColor;
+    }));
+    assert.deepEqual(borders, [true, true]);
+  });
   await page.getByRole('button', { name: 'Comerciar', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await t.test('the introductory offer explanation is gone', async () => {
     assert.doesNotMatch(await dialog.innerText(), /Envía una oferta|Las cartas solo cambian/);
   });
-  await t.test('each row shows the current hand beside the resource and fits on mobile', async () => {
-    assert.deepEqual(await dialog.locator('thead th').allTextContents(), ['Recurso', 'Tienes', 'Dar', 'Pedir']);
+  await t.test('two card rows fit on mobile and show the current hand', async () => {
+    assert.equal(await dialog.getByRole('spinbutton').count(), 0);
     assert.equal(hand.length, 5);
-    assert.deepEqual(await dialog.locator('tbody tr td:first-of-type').allTextContents(), hand);
-    assert.ok(await dialog.locator('[data-slot="table-container"]').evaluate(el => el.scrollWidth <= el.clientWidth));
-    // Leave room for two digits and the native number spinner.
-    assert.ok(await dialog.locator('input').evaluateAll(fields => fields.every(field => {
-      const style = getComputedStyle(field);
-      return field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) >= 34;
-    })));
+    assert.deepEqual(await dialog.locator('.ac-trade-stock').allTextContents(), hand);
+    for (const name of ['Entregas', 'Pides']) {
+      const row = dialog.getByRole('group', { name, exact: true });
+      assert.equal(await row.locator('.ac-icon').count(), 5);
+      assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth));
+    }
+    assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
   });
   await t.test('the separate bank section and empty-hand notice are gone', async () => {
     assert.doesNotMatch(await dialog.innerText(), /Banco y puertos|Normalmente 4:1|Tu mano todavía no alcanza/);
@@ -650,20 +675,25 @@ test('a real local trade gets a response and the visible table plays through to 
     if(await advanceTable(page,'main')==='main' && await page.locator('#amber-coast').getAttribute('data-actor')==='0') break;
   }
   await page.getByRole('button',{name:'Comerciar',exact:true}).click();
-  assert.equal(await page.locator('#coast-partner').inputValue(), '');
-  assert.ok(await page.locator('#coast-offer input').evaluateAll(fields => fields.every(field => field.value === '0')));
-  await page.locator('#coast-partner').selectOption('1');
+  const button = name => page.getByRole('dialog').getByRole('button',{name,exact:true});
   const submit = page.getByRole('button',{name:'Enviar oferta',exact:true});
-  await submit.scrollIntoViewIfNeeded();
-  const before = await submit.boundingBox();
-  await submit.click();
-  const warning = page.locator('[data-sonner-toast]').filter({hasText:'Ofrece recursos'});
-  await warning.waitFor();
-  assert.equal(await warning.evaluate(el => !!el.closest('[aria-live]') && !el.closest('[aria-hidden=true]')), true);
-  assert.deepEqual(await submit.boundingBox(), before);
-  await page.locator('[name=give-sheep]').fill('1');
-  await warning.waitFor({state:'detached'});
-  await page.locator('[name=get-wood]').fill('1');
+  assert.ok(await submit.isDisabled());
+  assert.ok(await button('Dar Madera').isDisabled());
+  await button('Dar Lana').click();
+  assert.ok(await button('Dar Lana').isDisabled());
+  assert.ok(await button('Pedir Lana').isDisabled());
+  await button('Pedir Madera').click();
+  await button('Pedir Madera').click();
+  assert.equal(await page.locator('[name=get-wood]').inputValue(), '2');
+  await button('Pedir menos Madera').click();
+  assert.equal(await page.locator('[name=get-wood]').inputValue(), '1');
+  assert.ok(await submit.isDisabled());
+  await button('Alba').click();
+  assert.ok(await submit.isEnabled());
+  await button('Dar menos Lana').click();
+  assert.ok(await submit.isDisabled());
+  assert.ok(await button('Pedir Lana').isEnabled());
+  await button('Dar Lana').press('Enter');
   await submit.click();
   await page.waitForFunction(()=>document.querySelector('#coast-log').innerText.includes('Propuesta de intercambio'));
   await page.waitForFunction(()=>/Intercambio (aceptado|rechazado)/.test(document.querySelector('#coast-log').innerText));
