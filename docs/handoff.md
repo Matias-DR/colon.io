@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast harvest and turn clock · 2026-12-17
+
+[Amber Coast](amber-coast.md) now flies paid setup and production icons from their tiles to the viewer’s cards. [Private rooms](private-online-rooms.md) filter receipts by seat. A 90-second turn uses the invitation progress bar. Setup pairs share a budget; mandatory moves finish at zero, offers are declined and the turn passes. Private expiry takes effect on the next authorized request. See `prototype/coast-{harvest,turn}.mjs`, `coast-turn-clock.jsx`, `server/private-room-store.mjs` and [verification](../odd/tasks/coast-turn-feedback.md).
+
+Passed 104 Node, 81 browser (including offline), 16 private-room and one simulated production check. Chromium, WebKit and Firefox verified timer geometry and mid-flight icons. No hosted or physical-device tests. Audio was audited only. **Next:** try the timing on a phone; prototype dice, collection and construction sounds only if requested.
+
 ## Loose Coast dice · 2026-12-16
 
 Removed the **Actions** widget in [Amber Coast](amber-coast.md). The dice sit directly on the chart in the same spot. Click either die or use Enter/Space to throw the pair. Other turn controls keep the same mount without a folding panel. See `prototype/coast-panels.mjs`, `coast.css` and the Coast and private-room browser tests.
