@@ -1,0 +1,36 @@
+import { turnKey } from './coast-turn.mjs';
+
+const physical = new Set(['roll', 'road', 'settlement', 'city', 'buy', 'robber', 'steal']);
+
+// Only confirmed actions, never speculative clicks. A poll can bring multiple
+// entries at once: keep one foreground action and one batch of incoming cards.
+export function matchSounds({ entries, viewer, state, previousKey, harvested }) {
+  const sounds = [];
+  let foreground;
+  for (const { actor, a } of entries) {
+    const mine = actor === viewer;
+    if (mine && physical.has(a.type)) foreground = a.type;
+    if (a.type === 'steal' && a.player === viewer) foreground = 'steal';
+    if (a.type === 'offer' && (mine || a.player === viewer)) foreground = 'offer';
+    if (['accept', 'decline'].includes(a.type) && (mine || state.turn === viewer)) foreground = a.type;
+    if (mine && a.type === 'bank') foreground = 'accept';
+  }
+  if (foreground) sounds.push({ name: foreground });
+  if (harvested) sounds.push({ name: 'harvest', delay: foreground === 'roll' ? .70 : .16 });
+  if (state.winner === viewer) sounds.push({ name: 'victory', delay: .24 });
+  else if (state.phase !== 'finished' && state.actor === viewer && previousKey !== turnKey(state)) {
+    sounds.push({ name: 'turn', delay: foreground ? .18 : 0 });
+  }
+  return sounds;
+}
+
+export function roomSound(before, room, operation) {
+  if (!before) {
+    if (room && (operation === 'join' || operation === 'create')) return 'join';
+    return;
+  }
+  if (!room) return 'leave';
+  if (before.status === 'lobby' && room.status === 'match') return 'start';
+  if (room.playerCount > before.playerCount) return 'join';
+  if (room.playerCount < before.playerCount) return 'leave';
+}

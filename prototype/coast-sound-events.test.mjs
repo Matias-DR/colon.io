@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { matchSounds, roomSound } from './coast-sound-events.mjs';
+
+const action = (type, actor = 0, player = 1) => ({ actor, a: { type, player } });
+const state = { phase: 'main', turn: 0, actor: 0, turnNumber: 3, winner: null };
+const cues = (entries, options = {}) => matchSounds({
+  entries, viewer: 0, state, previousKey: 'turn:3', ...options,
+}).map(sound => sound.name);
+
+test('confirmed physical actions have distinct cues; one collection per paid batch', () => {
+  for (const type of ['roll','road','settlement','city','buy','robber','steal']) {
+    assert.deepEqual(cues([action(type)]), [type]);
+  }
+  assert.deepEqual(cues([action('roll')], { harvested: true }), ['roll', 'harvest']);
+  assert.deepEqual(cues([action('roll', 1)], { harvested: true }), ['harvest']);
+  assert.deepEqual(cues([action('road', 1), action('buy', 1)]), []);
+  assert.deepEqual(cues([action('steal', 1, 0)]), ['steal']);
+  assert.deepEqual(cues([]), []);
+});
+
+test('trade notifications concern the participants only', () => {
+  assert.deepEqual(cues([action('bank')]), ['accept']);
+  for (const type of ['offer', 'accept', 'decline']) {
+    const event = type === 'offer' ? action(type, 0, 1) : action(type, 1);
+    for (const viewer of [0, 1]) assert.deepEqual(cues([event], { viewer }), [type]);
+    assert.deepEqual(cues([event], { viewer: 2 }), []);
+  }
+});
+
+test('only the next player hears a new turn, only the winner gets the fanfare', () => {
+  assert.deepEqual(cues([action('end', 3)], {previousKey:'turn:2'}), ['turn']);
+  assert.deepEqual(cues([action('end', 3)], {previousKey:'turn:2', viewer:1}), []);
+  const win = { ...state, phase:'finished', winner:0 };
+  assert.deepEqual(cues([action('city')], {state:win}), ['city','victory']);
+  assert.deepEqual(cues([action('city')], {state:win, viewer:1}), []);
+});
+
+test('room sounds mark arrivals, departures and start, not refresh or invitation changes', () => {
+  const lobby = {status:'lobby', playerCount:1}, pair = {...lobby, playerCount:2};
+  assert.equal(roomSound(null, lobby, 'create'), 'join');
+  assert.equal(roomSound(null, pair, 'join'), 'join');
+  assert.equal(roomSound(lobby, pair), 'join');
+  assert.equal(roomSound(pair, lobby), 'leave');
+  assert.equal(roomSound(pair, null), 'leave');
+  assert.equal(roomSound(pair, {...pair, status:'match'}), 'start');
+  assert.equal(roomSound(lobby, {...lobby, revision:5}), undefined);
+  assert.equal(roomSound(null, pair), undefined);
+});

@@ -750,6 +750,91 @@ test('harvest with reduced motion updates resources without flight elements', as
   assert.ok(result[1]>result[0]);
   assert.equal(result[2],0);
 });
+
+test('audio playback reaches the master output, respects mute and leaves navigation silent', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.addInitScript(() => {
+    window.mix = { starts:0, peak:0 };
+    const connect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function(target, ...args) {
+      if (target === this.context.destination) {
+        const analyser = this.context.createAnalyser();
+        const data = new Float32Array(analyser.fftSize);
+        connect.call(this, analyser);
+        setInterval(() => {
+          analyser.getFloatTimeDomainData(data);
+          for (const x of data) mix.peak = Math.max(mix.peak, Math.abs(x));
+        }, 10);
+      }
+      return connect.call(this, target, ...args);
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      mix.starts++;
+      return start.apply(this, args);
+    };
+  });
+  await page.goto(web.origin+'/?lang=en&seed=COBRE-27');
+  await page.locator('[data-ui=zoom-in]').click();
+  await page.locator('[data-ui=zoom-out]').click();
+  assert.deepEqual(await page.evaluate(()=>mix), { starts:0, peak:0 });
+  await page.locator('#coast-map [data-kind=vertex]').first().click();
+  await page.waitForFunction(()=>mix.peak > .001, null, {timeout:2500});
+  const result = await page.evaluate(()=>mix);
+  assert.equal(result.starts, 1);
+  assert.ok(result.peak < 1);
+  await page.getByRole('button',{name:'Sound settings'}).click();
+  await page.getByRole('button',{name:'Mute',exact:true}).click();
+  await page.keyboard.press('Escape');
+  await page.locator('#coast-map [data-kind=edge]').first().click();
+  assert.equal(await page.evaluate(()=>mix.starts), 1);
+  assert.notEqual(await page.locator('#amber-coast').getAttribute('data-actor'), '0');
+});
+
+test('audio playback keeps the first placement while the device starts', async t => {
+  const page = await browser.newPage();
+  t.after(() => page.close());
+  await page.addInitScript(() => {
+    let ready = false;
+    const pending = new Promise(resolve => {
+      window.releaseAudio = () => { ready = true; resolve(); };
+    });
+    window.AudioContext = class extends AudioContext {
+      get state() { return ready ? 'running' : 'suspended'; }
+      resume() { return pending; }
+    };
+    window.plays = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      plays++;
+      return start.apply(this, args);
+    };
+  });
+  await page.goto(web.origin+'/?lang=en&seed=COBRE-27');
+  await page.locator('#coast-map [data-kind=vertex]').first().click();
+  assert.equal(await page.evaluate(()=>plays), 0);
+  await page.evaluate(()=>releaseAudio());
+  assert.equal(await page.evaluate(()=>plays), 1);
+});
+
+test('sound effects warn once in the last ten seconds without replay on redraw', async t => {
+  const page = await open(t);
+  await page.evaluate(()=>{
+    window.cues = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      cues.push(this.buffer.duration);
+      return start.apply(this,args);
+    };
+  });
+  await page.locator('[data-ui=zoom-in]').click();
+  await page.clock.fastForward(81_000);
+  await page.locator('[data-ui=language]').selectOption('en');
+  await page.clock.fastForward(3000);
+  assert.deepEqual(await page.evaluate(()=>cues), [.35]);
+});
+
 test('sound controls retain volume and mute across repaint and language changes', async t => {
   const page = await open(t, 320);
   await page.getByRole('button', { name: 'Configuración de sonido' }).click();

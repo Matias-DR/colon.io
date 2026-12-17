@@ -641,6 +641,44 @@ test('private harvest flights reveal only your own grants and never replay on re
   await guest.locator('#amber-coast').waitFor();
   assert.equal(await guest.evaluate(()=>window.harvestFlights.length),0);
 });
+
+test('room sound effects play on membership and match transitions, not polls or reloads', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page: host } = await open(t);
+  const { page: guest } = await open(t);
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  await host.addInitScript(() => {
+    window.sounds = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function(...args) {
+      sounds.push(this.buffer.duration);
+      return start.apply(this,args);
+    };
+  });
+  await host.goto(web.origin+'/online?lang=en');
+  await host.locator('#coast-create').click();
+  await guest.goto(web.origin+'/online?lang=en');
+  await guest.getByLabel('Invitation code').fill(await host.locator('#coast-copy').textContent());
+  await guest.getByRole('button',{name:'Join room'}).click();
+  await host.locator('#coast-start:enabled').waitFor();
+  await host.waitForResponse(response => response.url().endsWith(api) && response.request().method()==='GET');
+  assert.deepEqual(await host.evaluate(()=>sounds), [.43,.43]);
+  await host.locator('#coast-start').click();
+  await host.locator('#amber-coast[data-phase]').waitFor();
+  await host.locator('#coast-map [data-kind=vertex]').first().press('Enter');
+  await host.locator('#amber-coast[data-phase=setup-road]').waitFor();
+  assert.deepEqual(await host.evaluate(()=>sounds), [.43,.43,.8,.33]);
+  await host.reload();
+  await host.locator('#amber-coast[data-phase=setup-road]').waitFor();
+  assert.deepEqual(await host.evaluate(()=>sounds), []);
+  await host.getByRole('button',{name:'Leave room',exact:true}).click();
+  await host.getByRole('button',{name:'Leave and close room'}).click();
+  await host.locator('#coast-create').waitFor();
+  assert.deepEqual(await host.evaluate(()=>sounds), [.43]);
+});
+
 test('sound controls appear in the private lobby and retain the shared preference', async t => {
   const web = await staticFiles.serveStatic({ '/': webRoot });
   const { page } = await open(t, { viewport: { width: 320, height: 700 } });

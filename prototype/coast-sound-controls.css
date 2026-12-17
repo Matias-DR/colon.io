@@ -1,9 +1,4 @@
 .ac-sound { display: inline-flex; flex: none; align-items: center; }
-#amber-coast .ac-sound-trigger, #amber-coast .ac-sound-mute {
-  display: inline-flex; align-items: center; justify-content: center;
-  color: var(--foreground); background: var(--secondary); border: 1px solid var(--border);
-  border-radius: var(--radius); cursor: pointer;
-}
 #amber-coast .ac-sound-trigger { width: 32px; height: 32px; padding: 6px; }
 .ac-sound-trigger svg { width: 18px; height: 18px; }
 #amber-coast .ac-sound-panel {

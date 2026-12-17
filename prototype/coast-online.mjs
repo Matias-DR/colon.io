@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { Progress } from './components/ui/progress.jsx';
 import { mountCoast } from './coast-app.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
+import { playSound, stopSounds } from './coast-audio.mjs';
+import { roomSound } from './coast-sound-events.mjs';
 import { coastLanguage, languagePicker } from './coast-language.mjs';
 import { escapeText, icon, seatMarks } from './coast-ui-kit.mjs';
 import { toast } from 'sonner';
@@ -103,6 +105,7 @@ export function mountPrivateRooms() {
     if (remaining) progressTimer = setTimeout(updateProgress, Math.min(remaining, 1000));
   }
 
+  let quiet = true;
   function paint() {
     const room = current.room;
     const locked = sending || connection !== 'ready';
@@ -121,7 +124,8 @@ export function mountPrivateRooms() {
         tableKey = key;
         table = mountCoast({ lang, network: { move: action => send('move', { action }), leave: () => send('leave'), changeLanguage } });
       }
-      table.update(room, { locked });
+      table.update(room, { locked, quiet });
+      quiet = connection !== 'ready' || document.hidden;
       return;
     }
     table?.dispose();
@@ -207,6 +211,12 @@ export function mountPrivateRooms() {
   }
 
   function accept({ invite: code, ...next }) {
+    if (!quiet) {
+      const cue = roomSound(current.room, next.room, sendingType);
+      if (cue === 'leave' && !next.room) stopSounds();
+      playSound(cue);
+    }
+    if (!next.room?.match) quiet = document.hidden;
     if (current.room && !next.room) {
       notice = 'closed';
       nickname = savedNickname();
@@ -241,7 +251,7 @@ export function mountPrivateRooms() {
       const next = await exchange(request.signal);
       if (reading === request) { connection = 'ready'; accept(next); }
     } catch {
-      if (reading === request) connection = 'lost';
+      if (reading === request) { connection = 'lost'; quiet = true; }
     } finally {
       clearTimeout(deadline);
       if (reading === request) { reading = null; paint(); schedule(connection === 'lost' ? 2200 : 1250); }
@@ -334,7 +344,10 @@ export function mountPrivateRooms() {
       check.animate({ visibility: ['visible', 'visible'] }, 1500);
     }
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) quiet = true;
+    else void refresh();
+  });
   window.addEventListener('pageshow', refresh);
   window.addEventListener('online', refresh);
   paint();

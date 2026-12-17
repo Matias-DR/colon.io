@@ -8,7 +8,9 @@ import { renderIsland } from './coast-chart.mjs';
 import { createCoastPan } from './coast-pan.mjs';
 import { createHarvestFlights } from './coast-harvest.mjs';
 import { createTurnClock } from './coast-turn-clock.jsx';
-import { expireTurn } from './coast-turn.mjs';
+import { expireTurn, turnKey } from './coast-turn.mjs';
+import { playSound, stopSounds } from './coast-audio.mjs';
+import { matchSounds } from './coast-sound-events.mjs';
 import { createCoastWidgets } from './coast-widgets.mjs';
 import { coastLanguage } from './coast-language.mjs';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
@@ -64,7 +66,9 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   document.body.replaceChildren(root, toasterHost());
   const widgets = createCoastWidgets(root);
   const flights = createHarvestFlights(root);
-  const clock = createTurnClock(t, network ? null : finishExpiredTurn);
+  const clock = createTurnClock(t, network ? null : finishExpiredTurn, () => {
+    if(match.state.actor === viewer) playSound('warning');
+  });
 
   function clearTradeError() {
     if (tradeToast) toast.dismiss(tradeToast);
@@ -145,6 +149,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function start(pinned) {
     clearTimeout(timer);
+    stopSounds();
     clock.reset();
     flights.clear();
     let candidate;
@@ -210,7 +215,13 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-command').querySelector('.ac-controlset')?.toggleAttribute('inert',networkLocked);
     $('coast-incoming')?.toggleAttribute('inert',networkLocked);
   }
-  function update(room,{locked}) {
+  function feedback(entries,previousKey,harvest,quiet=false) {
+    flights.show(harvest,lang);
+    if(quiet) return;
+    const sounds=matchSounds({entries,viewer,state:match.state,previousKey,harvested:harvest.length>0});
+    for(const sound of sounds) playSound(sound.name,sound.delay);
+  }
+  function update(room,{locked,quiet}) {
     networkLocked=locked;
     if(revision===room.revision) {
       clock.sync(match.state,room.turnRemainingMs);
@@ -218,6 +229,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       return;
     }
     const first=!board;
+    const previousKey=turnKey(match?.state);
     if(first) board=generateIsland(room.match.seed);
     const lastEntry=journal.at(-1)?.number ?? 0;
     revision=room.revision;
@@ -231,8 +243,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     root.dataset.roomRevision=revision;
     render(room.turnRemainingMs);
     if(!first) {
-      const fresh=journal.filter(entry=>entry.number>lastEntry).flatMap(entry=>entry.harvest || []);
-      flights.show(fresh,lang);
+      const fresh=journal.filter(entry=>entry.number>lastEntry);
+      feedback(fresh,previousKey,fresh.flatMap(entry=>entry.harvest || []),quiet);
     }
     const latest=journal.at(-1);
     if(latest && latest.number!==lastEntry) $('coast-live').textContent=seat(latest.actor,lang,table)+' · '+describe(latest,lang,table);
@@ -250,13 +262,14 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function applyLocal(a) {
     if(!a) return false;
+    const previousKey=turnKey(match.state);
     const s=match.state,actor=s.actor,hand={...s.players[0].resources},ownBefore=a.type==='bank'?s.players[actor].resources[a.give]:0;
     if(!match.act(a)) return false;
     const entry={actor,a,number:journal.length+1,dice:match.state.dice?.slice()||[],rate:a.type==='bank'?ownBefore-s.players[actor].resources[a.give]:0,
       income:Object.fromEntries(RESOURCES.map(r=>[r,match.state.players[0].resources[r]-hand[r]]))};
     journal.push(entry);mode=null;
     render();
-    flights.show(match.harvest.filter(item=>item.owner===viewer),lang);
+    feedback([entry],previousKey,match.harvest.filter(item=>item.owner===viewer));
     $('coast-live').textContent=seat(actor,lang)+' · '+describe(entry,lang);
     schedule();return true;
   }

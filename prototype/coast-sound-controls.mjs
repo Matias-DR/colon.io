@@ -1,4 +1,5 @@
 import './coast-sound-controls.css';
+import { button } from './ui/primitives.jsx';
 
 const key = 'riskon.coast.v1.sound';
 const defaults = { volume: 0.6, muted: false };
@@ -22,14 +23,17 @@ export function soundControls(lang) {
   const t = (en, es) => lang === 'es' ? es : en;
   const id = 'coast-sound-' + (++serial);
   const muted = preference.muted;
+  const title = t('Sound settings', 'Configuración de sonido');
   return `<span class="ac-sound" data-sound lang="${lang}">
-    <button type="button" class="ac-sound-trigger" popovertarget="${id}" aria-label="${t('Sound settings','Configuración de sonido')}" title="${t('Sound settings','Configuración de sonido')}">${speaker(muted)}</button>
+    ${button(speaker(muted), { class:'ac-sound-trigger', variant:'secondary', size:'icon',
+      popovertarget:id, 'aria-label':title, title })}
     <span id="${id}" class="ac-sound-panel" popover>
-      <strong>${t('Sound settings','Configuración de sonido')}</strong>
+      <strong>${title}</strong>
       <label>${t('Volume','Volumen')} <output>${Math.round(preference.volume * 100)}%</output>
         <input aria-label="${t('Volume','Volumen')}" type="range" min="0" max="100" step="1" value="${Math.round(preference.volume * 100)}">
       </label>
-      <button type="button" class="ac-sound-mute" data-sound-mute>${muted ? t('Unmute','Activar sonido') : t('Mute','Silenciar')}</button>
+      ${button(muted ? t('Unmute','Activar sonido') : t('Mute','Silenciar'),
+        { class:'ac-sound-mute', variant:'secondary', 'data-sound-mute':'' })}
     </span>
   </span>`;
 }

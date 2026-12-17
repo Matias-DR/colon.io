@@ -16,8 +16,8 @@ S3. lo de los audios y sonidos iniciá el plan que definista tal como lo definis
 - [ ] A1 · S1 · inline · previous main publication, pending delivery gate
 - [x] A2 · S2 · inline · standing credential rule written and verified once outside Git
 - [x] A3 · S3 · delegated · original effect synthesis · 87c4add
-- [ ] A4 · S3 · delegated · sound preferences and controls, in progress · commit pending
-- [ ] A5 · S3 · inline · playback and event integration, pending · commit pending
+- [x] A4 · S3 · delegated · sound preferences and controls · 3b3c2b0
+- [ ] A5 · S3 · inline · playback and event integration, in progress · commit pending
 - [ ] A6 · S2–S3 · delegated verification + inline handoff, pending · evidence pending
 
 ## Log
@@ -32,3 +32,5 @@ L3 · Concurrent UI edits appeared in the main checkout; isolated this branch at
 L4 · Global preference added outside managed blocks and verified by readback. No credentials examined, changed or saved. No runnable RED applies to a user instruction.
 
 L5 · 17 mono cues, 24 kHz. Observed RED missing renderer, then Node 3/3. Listened to two PCM passes; shortened resonances, varied the dice rhythm and fixed the final victory note. No external assets. 87c4add: +229. Delegated scope assessed medium/under_budget; RDD disabled/unmanaged.
+
+L6 · A4 RED missing controls then GREEN 2/2 including persistence and 320 px. Parent reran isolated build + tests after toolbar spacing adjustment. 3b3c2b0: +132/−3, 364 cumulative; RDD disabled/unmanaged.
