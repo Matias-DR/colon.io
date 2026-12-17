@@ -197,3 +197,32 @@ test('a failed start leaves the lobby and outstanding invitation unchanged', asy
   assert.equal(next.response.status, 200);
   assert.equal(next.data.room.playerCount, 3);
 });
+
+test('turn clock spans setup placement and rejects a late move after automatic completion', async t => {
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  let clock = 1000;
+  const h = await harness({ now: () => clock, matchFactory: ({ players }) => createOnlineMatch({ players, seed: 'turn-clock', random: () => 0 }) });
+  t.after(h.close);
+  const host = h.makeClient(), guest = h.makeClient();
+  const send = (client, type, room, extra) => client.request(undefined, { type, roomId: room.id, revision: room.revision, ...extra });
+  const { data: opened } = await host.request(undefined, { type: 'create' });
+  await guest.request(undefined, { type: 'join', invite: opened.invite });
+  const { data: lobby } = await host.request();
+  const { data: start } = await send(host, 'start', lobby.room);
+  assert.equal(start.room.turnRemainingMs, 90_000);
+  clock += 30_000;
+  const { data: placement } = await send(host, 'move', start.room, { action: start.room.match.legal[0] });
+  assert.equal(placement.room.turnRemainingMs, 60_000);
+  clock += 60_000;
+  const late = await send(host, 'move', placement.room, { action: placement.room.match.legal[0] });
+  assert.equal(late.response.status, 409);
+  assert.equal(late.data.error, 'stale_room');
+  const { data: resumed } = await guest.request();
+  assert.equal(resumed.room.match.state.actor, 1);
+  assert.equal(resumed.room.turnRemainingMs, 90_000);
+  assert.equal(resumed.room.revision, placement.room.revision + 1);
+  clock += 10_000;
+  const { data: again } = await host.request();
+  assert.equal(again.room.turnRemainingMs, 80_000);
+  assert.equal(again.room.revision, resumed.room.revision);
+});

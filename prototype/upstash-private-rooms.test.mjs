@@ -275,3 +275,34 @@ test('cold handlers share capacity and write throttling', async t => {
   assert.equal(full.status, 503);
   assert.deepEqual(full.data, { error: 'capacity' });
 });
+
+test('restored room clocks survive polling and concurrent expiry commits only once', async t => {
+  const { handler, send, command, advance, redis } = harness(t);
+  const host = {}, guest = {};
+  const { data: opened } = await send(handler(), { type: 'create' }, host);
+  await send(handler(), { type: 'join', invite: opened.invite }, guest);
+  const { data: lobby } = await send(handler(), null, host);
+  const { data: start } = await send(handler(), command('start', lobby.room), host);
+  assert.equal(start.room.turnRemainingMs, 90_000);
+  advance(40_000);
+  const { data: restored } = await send(handler(), null, guest);
+  assert.equal(restored.room.turnRemainingMs, 50_000);
+  assert.equal(restored.room.revision, start.room.revision);
+  advance(50_000);
+  const polls = await Promise.all([send(handler(), null, host), send(handler(), null, guest)]);
+  for (const { status, data } of polls) {
+    assert.equal(status, 200);
+    assert.equal(data.room.revision, start.room.revision + 1);
+    assert.equal(data.room.turnRemainingMs, 90_000);
+    assert.equal(data.room.match.state.phase, 'setup-settlement');
+    assert.equal(data.room.match.state.actor, 1);
+    assert.equal(data.room.match.journal.length, 2);
+  }
+  assert.ok(redis.conflicts > 0);
+  const late = await send(handler(), command('move', start.room, { action: start.room.match.legal[0] }), host);
+  assert.equal(late.status, 409);
+  advance(12_000);
+  const { data: after } = await send(handler(), null, guest);
+  assert.equal(after.room.revision, start.room.revision + 1);
+  assert.equal(after.room.turnRemainingMs, 78_000);
+});

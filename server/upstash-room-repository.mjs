@@ -121,10 +121,11 @@ export function createUpstashRoomRepository({ redis, origin, key, now = Date.now
           if (saved === 1) return result;
           if (saved === -1) return error(503, 'capacity');
           if (saved !== 0) return error(503, 'server_error');
+          if (input.body === null) continue; // A poll may race another expiry transition.
           if (!joining) return error(409, 'stale_room');
           // A zero confirms nothing was written. Recheck the code and capacity on a fresh snapshot.
         }
-        return error(404, 'invite_unavailable');
+        return joining ? error(404, 'invite_unavailable') : error(409, 'stale_room');
       } catch {
         // Never retry an uncertain write or switch to per-instance rooms.
       }
@@ -137,7 +138,9 @@ function saveRoom(store, room) {
   const { id, created, touched, revision, status, host, members, invite } = room;
   return {
     version: 1,
-    room: { id, created, touched, revision, status, host, members, invite, match: room.match?.checkpoint() ?? null },
+    room: { id, created, touched, revision, status, host, members, invite,
+      ...(room.turnDeadline === undefined ? {} : { turnDeadline: room.turnDeadline }),
+      match: room.match?.checkpoint() ?? null },
     sessions: members.map(member => store.sessions.get(member)),
   };
 }
@@ -145,6 +148,7 @@ function saveRoom(store, room) {
 function loadRoom(store, id, snapshot) {
   const { version, room, sessions } = snapshot ?? {};
   if (version !== 1 || room?.id !== id || !Number.isSafeInteger(room.created) || !Number.isSafeInteger(room.touched)
+    || (room.turnDeadline !== undefined && (!Number.isSafeInteger(room.turnDeadline) || room.status !== 'match'))
     || room.created > room.touched || !Number.isSafeInteger(room.revision) || room.revision < 0
     || !Array.isArray(room.members) || room.members.length < 1 || room.members.length > 4
     || new Set(room.members).size !== room.members.length || room.members[0] !== room.host

@@ -11,7 +11,7 @@ S3. hacete una revision de las acciones en general sobre toda la web para verifi
 - Research tools before reviewing visible web actions, including examples. Return findings only; no audio implementation, installs or assets.
 
 ## Tasks
-- [ ] T1 · S1 · delegated, in progress · resource flight and private receipts · commit pending
+- [x] T1 · S1 · delegated · resource flight and private receipts · 38170bf
 - [ ] T2 · S2 · delegated, in progress · shared timeout policy and authoritative room clock · commit pending
 - [ ] T3 · S2 · inline, pending · browser countdown and local enforcement · commit pending
 - [x] T4 · S3 · inline · tool research + action audit · read-only, L3
@@ -29,3 +29,5 @@ hacete una revision de las acciones en general sobre toda la web para verificar 
 L2 · Mapping found shared local and projected online match flows, server snapshots and polling. T1 and T2 are independent multi-minute changes on disjoint surfaces; T3 integrates both in the app after T1. T5 covers persisted room state and concurrent revisions (risk 1/4). RDD globally off (disabled/unmanaged). Public GitHub research: ZzFX for synthesizing cues and Spotify Pedalboard for processing impacts before the action audit. No audio changes.
 
 L3 · S3 checked tool repositories before the audit (https://github.com/KilledByAPixel/ZzFX and https://github.com/spotify/pedalboard). Inspected board-entry routes, Coast actions, private lobby and polling, Atlas game.play and the Estuary/Ports receipt playback. No runtime or asset changes for audio; findings go to the user. No runnable RED for a read-only analysis.
+
+L4 · T1 RED then GREEN: Node rules + online projection 27/27, isolated build and three harvest browser checks passed. Parent retest found teardown hanging with active polling; registered browser shutdown first, reran 3/3 including endpoint geometry, reduced motion, private reload. Risk: items 2/3 (private journal projection, checkpoint compatibility). 38170bf: +312/−10. RDD disabled/unmanaged; delegated assessment unavailable with untracked files, not treated as approval.
