@@ -4,7 +4,7 @@
 
 [Amber Coast](amber-coast.md) has 17 original sounds for confirmed moves, card receipts, trades, turns, the ten-second warning, rooms and victory. Mute and volume persist between the lobby and board. See `prototype/coast-{foley,audio,sound-events,sound-controls}.mjs` and [verification](../odd/tasks/coast-tabletop-audio.md). Firefox can start its device after the first move, so the mixer holds new cues for up to 500 ms and drops them on mute.
 
-Passed 111 Node, 87 browser (including offline), 18 room and 1 simulated production check. Independent Chromium probes confirmed playback and silence. Windows WebKit had no audio API; verified silent fallback. **Next:** try headphones and phone speakers on physical devices. No hosted testing. Publication of harvest and clock at `5113d5a` is separate from local audio.
+Passed 111 Node, 87 browser (including offline), 18 room and 1 simulated production check. Independent Chromium probes confirmed playback and silence. Windows WebKit had no audio API; verified silent fallback. Harvest, the clock and audio reached `origin/main` together at `c19abb4`. **Next:** try headphones and phone speakers on physical devices. No hosted testing.
 
 ## Coast trade cards · 2026-12-17
 
