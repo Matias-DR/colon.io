@@ -342,8 +342,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const site=e.target.closest?.('#coast-map [data-kind][data-id]');
     if(site && ['Enter',' '].includes(e.key)){e.preventDefault();if(canPlay() && !suspended && site.dataset.kind===panel.kind)pick(site.dataset.id);}
   });
-  root.addEventListener('input',e=>{
-    if(e.target.form?.id==='coast-offer') clearTradeError();
+  root.addEventListener('click',e=>{
+    if(tradeToast && e.target.closest('.ac-trade button[type=button]')) clearTradeError();
   });
   root.addEventListener('submit',e=>{
     const form=e.target; if(!form.matches('#coast-offer,#coast-bank,#coast-card'))return;

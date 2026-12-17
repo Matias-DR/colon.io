@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast trade cards · 2026-12-17
+
+[Amber Coast](amber-coast.md) now uses a bordered action row for **Trade**, **End turn** and placement **Back**. Pick a rival and tap cards in **You give** and **You ask for**; use **−** to reduce quantities. Bank and port choices use the same rows and legal rates. See `prototype/coast-trade.jsx`, `coast-{panels,app}.mjs`, `coast.css` and both Coast and private-room browser tests.
+
+Passed 104 Node, 83 browser (including offline), 16 room and 1 simulated production check (initially run against the wrong build; passed in Vercel mode). Checked seven sizes in Chromium, Firefox and WebKit. Offer response and placement cancellation matched the baseline. **Next:** check touch targets on a physical phone. No hosted testing.
+
 ## Coast harvest and turn clock · 2026-12-17
 
 [Amber Coast](amber-coast.md) now flies paid setup and production icons from their tiles to the viewer’s cards. [Private rooms](private-online-rooms.md) filter receipts by seat. A 90-second turn uses the invitation progress bar. Setup pairs share a budget; mandatory moves finish at zero, offers are declined and the turn passes. Private expiry takes effect on the next authorized request. See `prototype/coast-{harvest,turn}.mjs`, `coast-turn-clock.jsx`, `server/private-room-store.mjs` and [verification](../odd/tasks/coast-turn-feedback.md).

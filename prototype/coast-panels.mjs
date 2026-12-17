@@ -155,7 +155,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     details=t('Victory at','Victoria con')+' '+score+' '+points(score,t)+'.';
     controls=btn('new',icon('islands')+(online?t('Leave room','Salir de la sala'):t('Play another island','Jugar otra isla')),'ac-primary');
   } else if(kind && choices.length) {
-    if(phase==='main') controls=btn('cancel',t('Back','Volver'),'ac-text');
+    if(phase==='main') controls=`<div class="ac-actions">${btn('cancel',t('Back','Volver'),'ac-alt')}</div>`;
   } else if(phase==='roll') {
     controls=make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span class="ac-vh">${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
   } else if(phase==='discard') {
@@ -192,7 +192,7 @@ export function rulesContent(lang) {
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Turn clock','Tiempo del turno'),t('Each turn lasts up to 1:30. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.','Cada turno dura hasta 1:30. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.')],
     [t('Produce','Producir'),t('Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over seven discard half, and the robber blocks a tile and steals a card.','Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de siete descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.')],
-    [t('Trade and build','Negociar y construir'),t('Offer a rival a trade they may refuse, or exchange with the bank at 4:1. Ports improve that to 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','Ofrece un trato que el rival puede rechazar o cambia con el banco a 4:1. Un puerto ofrece 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')],
+    [t('Trade and build','Negociar y construir'),t('Pick a rival. Tap cards to add what you give and ask for, or − to remove one. Rivals may decline. The bank trades at 4:1 and ports at 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','Elige un rival. Toca las cartas para sumar lo que entregas y lo que pides, o usa − para restar. El rival puede rechazar la oferta. El banco cambia a 4:1 y los puertos a 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')],
     [t('Win','Ganar'),t('Reach 10 points on your turn. Settlements count 1, cities 2. The longest route (at least 5) and largest army (at least 3 knights) are worth 2 each. Development cards add tactics or hidden points.','Llega a 10 puntos en tu turno. Cada poblado vale 1 y cada ciudad, 2. La ruta más larga (mínimo 5) y el mayor ejército (mínimo 3 caballeros) valen 2 cada uno. Las cartas de desarrollo aportan acciones o puntos secretos.')],
   ].map(([h,b])=>`<h3>${esc(h)}</h3><p>${esc(b)}</p>`).join('');
 }

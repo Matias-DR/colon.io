@@ -1,20 +1,64 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RESOURCES, tradeRate } from "./coast-shared.mjs";
-import { icon, label, seat } from "./coast-ui-kit.mjs";
+import { icon, label, seat, seatMarks } from "./coast-ui-kit.mjs";
+
+function ResourceRow({ title, verb, less, side, stock, amounts, limit, change, rate, lang, t }) {
+  const selection = RESOURCES.filter(r => amounts[r]).map(r => amounts[r] + " " + label(r, lang));
+  return (
+    <div role="group" aria-label={title} className={"ac-trade-" + side}>
+      <div className="ac-trade-heading">
+        <strong><span aria-hidden="true">{stock ? "↑" : "↓"}</span> {title}</strong>
+        <span aria-live="polite" aria-atomic="true">{selection.join(" · ")}</span>
+      </div>
+      <div className="ac-trade-row">
+        {RESOURCES.map(r => {
+          const name = label(r, lang);
+          const count = amounts[r] || 0;
+          const max = limit(r);
+          const action = verb + " " + (rate ? rate + " " : "") + name;
+          return (
+            <div key={r} className={"ac-trade-card ac-" + r} data-selected={!!count} data-empty={!max}>
+              <Button type="button" variant="ghost" className="ac-trade-add"
+                aria-label={action} aria-pressed={rate ? !!count : undefined}
+                aria-describedby={side + "-" + r}
+                disabled={!max || (!rate && count >= max)}
+                onClick={() => change(r, rate || count + 1)}>
+                <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon(r, 34) }} />
+                <span>{name}</span>
+                {stock && <small>{t("Have", "Tienes")} <b className="ac-trade-stock">{stock[r]}</b></small>}
+                <span className="ac-trade-step" aria-hidden="true">
+                  {rate ? "×" + rate : <span>+</span>}
+                </span>
+              </Button>
+              <span id={side + "-" + r} className="ac-vh">
+                {title}: {count}. {stock && t("Have: ", "Tienes: ") + stock[r]}
+              </span>
+              {!rate && <>
+                <input type="hidden" name={side + "-" + r} value={count} />
+                <Button type="button" variant="ghost" className="ac-trade-minus"
+                  aria-label={less + " " + name} aria-describedby={side + "-" + r}
+                  disabled={!count} onClick={() => change(r, count - 1)}>−</Button>
+                <b className="ac-trade-count" aria-hidden="true">{count}</b>
+              </>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function TradeForm({ state, board, legal, lang, table, t }) {
   const { viewer, online } = table;
   const { resources } = state.players[viewer];
   const [partner, setPartner] = useState("");
+  const [give, setGive] = useState({});
+  const [get, setGet] = useState({});
   const destinations = [
     { value: "bank", name: t("Bank", "Banco"), rate: 4 },
     { value: "port", name: t("Port", "Puerto"), rate: 3 },
-    { value: "specialty", name: t("Specialty port", "Puerto especializado"), rate: 2 },
+    { value: "specialty", name: t("Specialty port", "Puerto especial"), rate: 2 },
   ];
   const market = destinations.find(destination => destination.value === partner);
   const exchanges = { 4: [], 3: [], 2: [] };
@@ -23,65 +67,59 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
     const rate = tradeRate(board, state.buildings, viewer, action.give);
     exchanges[rate].push({ ...action, index });
   });
-  const hasResources = RESOURCES.some(r => resources[r] > 0);
+  const options = market ? exchanges[market.rate] : [];
+  const exchange = options.find(a => give[a.give] && get[a.get]);
+  const canOffer = partner !== "" && RESOURCES.some(r => give[r]) && RESOURCES.some(r => get[r]);
+
+  function choose(value) {
+    if (partner === value) return;
+    if (market || destinations.some(d => d.value === value)) {
+      setGive({});
+      setGet({});
+    }
+    setPartner(value);
+  }
+
   return (
-    <form id={market ? "coast-bank" : "coast-offer"} method={online ? "post" : undefined} className="grid min-w-0 gap-2">
-      <Label htmlFor="coast-partner">{t("Trade with", "Negociar con")}</Label>
-      <NativeSelect id="coast-partner" name="partner" className="w-full" value={partner}
-        onChange={event => setPartner(event.target.value)} required>
-        <NativeSelectOption value="" disabled>{t("Choose a partner", "Elige con quién negociar")}</NativeSelectOption>
-        {state.players.filter(p => p.id !== viewer).map(p =>
-          <NativeSelectOption key={p.id} value={p.id}>{seat(p.id, lang, table)}</NativeSelectOption>)}
-        {destinations.map(({ value, name, rate }) => (
-          <NativeSelectOption key={value} value={value} disabled={!exchanges[rate].length}>
-            {name} ({rate}:1)
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-      {market ? <>
-        <Label htmlFor="coast-exchange">{t("Available exchanges", "Cambios disponibles")}</Label>
-        <NativeSelect key={market.value} id="coast-exchange" name="action" className="w-full" defaultValue="" required>
-          <NativeSelectOption value="" disabled>{t("Choose an exchange", "Elige un cambio")}</NativeSelectOption>
-          {exchanges[market.rate].map(({ give, get, index }) => (
-            <NativeSelectOption key={index} value={index}>
-              {market.rate} {label(give, lang)} → 1 {label(get, lang)}
-            </NativeSelectOption>
+    <form id={market ? "coast-bank" : "coast-offer"} method={online ? "post" : undefined} className="ac-trade">
+      <div id="coast-partner" role="group" aria-label={t("Trade with", "Negociar con")}>
+        <div className="ac-trade-heading"><strong>{t("Trade with", "Negociar con")}</strong></div>
+        <div className="ac-trade-partners">
+          {state.players.filter(p => p.id !== viewer).map(({ id }) => (
+            <Button key={id} type="button" variant="secondary" className={"s" + id}
+              aria-pressed={partner === id} onClick={() => choose(id)}>
+              <span aria-hidden="true">{partner === id ? "✓" : seatMarks[id]}</span><bdi>{seat(id, lang, table)}</bdi>
+            </Button>
           ))}
-        </NativeSelect>
-        <Button variant="secondary" type="submit">{t("Make exchange", "Cambiar")}</Button>
-      </> : <>
-        <Table className="table-fixed">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[34%] px-1">{t("Resource", "Recurso")}</TableHead>
-              <TableHead className="px-1 text-center">{t("Have", "Tienes")}</TableHead>
-              <TableHead className="px-1">{t("Give", "Dar")}</TableHead>
-              <TableHead className="px-1">{t("Ask", "Pedir")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {RESOURCES.map(r => (
-              <TableRow key={r}>
-                <TableHead scope="row" className="px-1">
-                  <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon(r, 16) }} /> {label(r, lang)}
-                </TableHead>
-                <TableCell className="px-1 text-center tabular-nums">{resources[r]}</TableCell>
-                <TableCell className="px-1">
-                  <Input type="number" className="w-full max-sm:px-1" name={"give-" + r} min={0} max={resources[r]}
-                    defaultValue={0} aria-label={t("Give ", "Dar ") + label(r, lang)} />
-                </TableCell>
-                <TableCell className="px-1">
-                  <Input type="number" className="w-full max-sm:px-1" name={"get-" + r} min={0} max={19}
-                    defaultValue={0} aria-label={t("Ask ", "Pedir ") + label(r, lang)} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <Button type="submit" disabled={!hasResources && !legal.some(a => a.type === "offer")}>
-          {t("Send offer", "Enviar oferta")}
-        </Button>
-      </>}
+        </div>
+        <div className="ac-trade-partners">
+          {destinations.map(({ value, name, rate }) => (
+            <Button key={value} type="button" variant="outline" disabled={!exchanges[rate].length}
+              aria-label={name + " (" + rate + ":1)"} aria-pressed={partner === value} onClick={() => choose(value)}>
+              {name}<b>{rate}:1</b>
+            </Button>
+          ))}
+        </div>
+        <input type="hidden" name="partner" value={partner} />
+      </div>
+      <ResourceRow side="give" title={t("You give", "Entregas")} verb={t("Give", "Dar")} less={t("Give less", "Dar menos")}
+        stock={resources} amounts={give} lang={lang} t={t} rate={market?.rate}
+        limit={r => market ? options.some(a => a.give === r) : get[r] ? 0 : resources[r]}
+        change={(r, n) => {
+          if (market) {
+            setGive({ [r]: n });
+            if (!give[r]) setGet({});
+          } else setGive({ ...give, [r]: n });
+        }} />
+      <ResourceRow side="get" title={market ? t("You receive", "Recibes") : t("You ask for", "Pides")}
+        verb={market ? t("Receive", "Recibir") : t("Ask for", "Pedir")} less={t("Ask for less", "Pedir menos")}
+        amounts={get} lang={lang} t={t} rate={market ? 1 : undefined}
+        limit={r => market ? options.some(a => give[a.give] && a.get === r) : give[r] ? 0 : 19}
+        change={(r, n) => setGet(market ? { [r]: n } : { ...get, [r]: n })} />
+      {market && <input type="hidden" name="action" value={exchange?.index ?? ""} />}
+      <Button type="submit" disabled={market ? !exchange : !canOffer}>
+        {market ? t("Make exchange", "Cambiar") : t("Send offer", "Enviar oferta")}
+      </Button>
     </form>
   );
 }
