@@ -1,5 +1,11 @@
 # Current handoff
 
+## Coast tabletop sound · 2026-12-17
+
+[Amber Coast](amber-coast.md) has 17 original sounds for confirmed moves, card receipts, trades, turns, the ten-second warning, rooms and victory. Mute and volume persist between the lobby and board. See `prototype/coast-{foley,audio,sound-events,sound-controls}.mjs` and [verification](../odd/tasks/coast-tabletop-audio.md). Firefox can start its device after the first move, so the mixer holds new cues for up to 500 ms and drops them on mute.
+
+Passed 111 Node, 87 browser (including offline), 18 room and 1 simulated production check. Independent Chromium probes confirmed playback and silence. Windows WebKit had no audio API; verified silent fallback. **Next:** try headphones and phone speakers on physical devices. No hosted testing. Publication of harvest and clock at `5113d5a` is separate from local audio.
+
 ## Coast trade cards · 2026-12-17
 
 [Amber Coast](amber-coast.md) now uses a bordered action row for **Trade**, **End turn** and placement **Back**. Pick a rival and tap cards in **You give** and **You ask for**; use **−** to reduce quantities. Bank and port choices use the same rows and legal rates. See `prototype/coast-trade.jsx`, `coast-{panels,app}.mjs`, `coast.css` and both Coast and private-room browser tests.
@@ -10,7 +16,7 @@ Passed 104 Node, 83 browser (including offline), 16 room and 1 simulated product
 
 [Amber Coast](amber-coast.md) now flies paid setup and production icons from their tiles to the viewer’s cards. [Private rooms](private-online-rooms.md) filter receipts by seat. A 90-second turn uses the invitation progress bar. Setup pairs share a budget; mandatory moves finish at zero, offers are declined and the turn passes. Private expiry takes effect on the next authorized request. See `prototype/coast-{harvest,turn}.mjs`, `coast-turn-clock.jsx`, `server/private-room-store.mjs` and [verification](../odd/tasks/coast-turn-feedback.md).
 
-Passed 104 Node, 81 browser (including offline), 16 private-room and one simulated production check. Chromium, WebKit and Firefox verified timer geometry and mid-flight icons. No hosted or physical-device tests. Audio was audited only. **Next:** try the timing on a phone; prototype dice, collection and construction sounds only if requested.
+Passed 104 Node, 81 browser (including offline), 16 private-room and one simulated production check. Chromium, WebKit and Firefox verified timer geometry and mid-flight icons. No hosted or physical-device tests. **Next:** try the timing on a phone.
 
 ## Loose Coast dice · 2026-12-16
 

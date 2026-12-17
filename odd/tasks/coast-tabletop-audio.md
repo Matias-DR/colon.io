@@ -13,12 +13,12 @@ S3. lo de los audios y sonidos iniciá el plan que definista tal como lo definis
 - "Mantendría silenciosos el zoom, el desplazamiento del mapa y las actualizaciones automáticas. También incluiría control de volumen y silencio." Check real output, duplicate suppression, controls and silent fallbacks. Scope: playable Amber Coast, local, portable and private lobby/match. Audio tooling is a means, not a requirement to install packages.
 
 ## Tasks
-- [ ] A1 · S1 · inline · previous main publication, pending delivery gate
+- [ ] A1 · S1 · inline · integrated locally at 5113d5a, pending delivery strategy
 - [x] A2 · S2 · inline · standing credential rule written and verified once outside Git
 - [x] A3 · S3 · delegated · original effect synthesis · 87c4add
 - [x] A4 · S3 · delegated · sound preferences and controls · 3b3c2b0
-- [ ] A5 · S3 · inline · playback and event integration, in progress · commit pending
-- [ ] A6 · S2–S3 · delegated verification + inline handoff, pending · evidence pending
+- [x] A5 · S3 · inline · playback and event integration · 10c57c5
+- [x] A6 · S2–S3 · delegated verification + inline handoff · 217 checks passed on 07d1308; docs +16/−4, 752 authored cumulative
 
 ## Log
 L1 · 2026-12-17 · original request:
@@ -34,3 +34,9 @@ L4 · Global preference added outside managed blocks and verified by readback. N
 L5 · 17 mono cues, 24 kHz. Observed RED missing renderer, then Node 3/3. Listened to two PCM passes; shortened resonances, varied the dice rhythm and fixed the final victory note. No external assets. 87c4add: +229. Delegated scope assessed medium/under_budget; RDD disabled/unmanaged.
 
 L6 · A4 RED missing controls then GREEN 2/2 including persistence and 320 px. Parent reran isolated build + tests after toolbar spacing adjustment. 3b3c2b0: +132/−3, 364 cumulative; RDD disabled/unmanaged.
+
+L7 · A5 RED missing event module, first-play and warning checks; GREEN after queuing a short first cue during Firefox audio startup. Local tests measured real output. Six widths in three engines; Windows WebKit lacked audio APIs and stayed playable. First suite found nonstandard buttons and one private navigation timeout; switched to shared buttons, reran both with focused tests (8/8). 10c57c5: +347/−21, 732 cumulative. RDD disabled/unmanaged.
+
+L8 · A1: integrated 9651103 with origin/main 83b89eb preserving both handoffs. 5113d5a has the exact tree of the previously tested combined 72e9e2a, no audio. Integrated this baseline into the separate audio branch for A6. Risk items 2/4 require independent verification. User follow-up: "continue".
+
+L9 · A6: 111 Node + 87 browser (including portable) + 18 private + 1 simulated production passed with both builds. Independent S2/S3 met: preference readback, 17 non-silent bounded cues, event matrix and Chromium controls, first move, quiet zoom, no duplicate after repaint. Corrected external probe turn key and locale; assertions already covered by committed tests. Parent reran 7/7 plus offline build. No CLI changes, hosted or physical testing. Cleanup denied outside Git for %TEMP%/coast-audio-2hwrine0.ixm and %TEMP%/mwg-guide-11924-1797480057141.md. RDD disabled/unmanaged. A1 pending size decision; no push or audio deployment.
