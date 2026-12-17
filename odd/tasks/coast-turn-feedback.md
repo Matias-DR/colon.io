@@ -12,8 +12,8 @@ S3. hacete una revision de las acciones en general sobre toda la web para verifi
 
 ## Tasks
 - [x] T1 · S1 · delegated · resource flight and private receipts · 38170bf
-- [ ] T2 · S2 · delegated, in progress · shared timeout policy and authoritative room clock · commit pending
-- [ ] T3 · S2 · inline, pending · browser countdown and local enforcement · commit pending
+- [x] T2 · S2 · delegated · shared timeout policy and authoritative room clock · 77794f9
+- [ ] T3 · S2 · inline, in progress · browser countdown and local enforcement · commit pending
 - [x] T4 · S3 · inline · tool research + action audit · read-only, L3
 - [ ] T5 · S1–S3 · delegated verification + inline handoff, pending · evidence pending
 
@@ -31,3 +31,5 @@ L2 · Mapping found shared local and projected online match flows, server snapsh
 L3 · S3 checked tool repositories before the audit (https://github.com/KilledByAPixel/ZzFX and https://github.com/spotify/pedalboard). Inspected board-entry routes, Coast actions, private lobby and polling, Atlas game.play and the Estuary/Ports receipt playback. No runtime or asset changes for audio; findings go to the user. No runnable RED for a read-only analysis.
 
 L4 · T1 RED then GREEN: Node rules + online projection 27/27, isolated build and three harvest browser checks passed. Parent retest found teardown hanging with active polling; registered browser shutdown first, reran 3/3 including endpoint geometry, reduced motion, private reload. Risk: items 2/3 (private journal projection, checkpoint compatibility). 38170bf: +312/−10. RDD disabled/unmanaged; delegated assessment unavailable with untracked files, not treated as approval.
+
+L5 · T2 RED missing 90000; GREEN Node policy + memory/Upstash 22/22, parent combined check 49/49. Risk: items 1/4 (backward-compatible deadline field, competing polls and moves). 77794f9: +180/−6 (508 cumulative), RDD disabled/unmanaged. T3 uses the same turnKey and expireTurn.

@@ -575,6 +575,35 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.equal(await notifications(guest).count(), 1);
 });
 
+test('private turn clock uses room progress, resyncs without a move and survives reload', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page: host } = await open(t, { viewport: { width: 320, height: 760 } });
+  const { page: guest } = await open(t);
+  let now=Date.now();
+  const web=await startPrivateRoomServer({ webRoot, matchFactory:createOnlineMatch, now:()=>now });
+  t.after(()=>web.close());
+  await host.goto(web.origin+'/online?lang=en');
+  await host.getByRole('button',{name:'Create private room'}).click();
+  const progress=await host.getByRole('progressbar').getAttribute('class');
+  await guest.goto(web.origin+'/online?lang=es');
+  await guest.getByLabel('Código de invitación').fill(await host.locator('#coast-copy').textContent());
+  await guest.getByRole('button',{name:'Unirse a la sala'}).click();
+  await host.getByRole('button',{name:'Start match'}).click();
+  const bar=host.getByRole('progressbar',{name:'Turn time remaining'});
+  assert.equal(await bar.getAttribute('class'),progress);
+  await guest.getByRole('progressbar',{name:'Tiempo restante del turno'}).waitFor();
+  now+=45_000;
+  await host.locator('#coast-turn-clock [aria-valuenow="50"]').waitFor();
+  await guest.reload();
+  await guest.locator('#coast-turn-clock [aria-valuenow="50"]').waitFor();
+  now+=45_000;
+  for(const page of [host,guest]) {
+    await page.locator('#amber-coast[data-actor="1"]').waitFor();
+    await page.locator('#coast-turn-clock [aria-valuenow="100"]').waitFor();
+  }
+});
+
 test('private harvest flights reveal only your own grants and never replay on reload', async t => {
   const { startPrivateRoomServer }=await import('../server/private-room-server.mjs');
   const { createOnlineMatch }=await import('../server/coast-match.mjs');

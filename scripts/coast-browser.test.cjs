@@ -672,8 +672,38 @@ test('a real local trade gets a response and the visible table plays through to 
   assert.equal(phase,'finished');
   assert.equal(await page.locator('#coast-seats [aria-current=true]').count(), 0);
   assert.equal(await page.locator('.ac-players h2').innerText(), 'En la mesa');
+  assert.equal(await page.getByRole('progressbar').count(), 0);
   assert.match(await page.locator('#coast-command').innerText(),/Victoria con (1[0-9]|[2-9][0-9]) puntos/);
   assert.ok(await page.getByRole('button',{name:'Jugar otra isla',exact:true}).isVisible());
+});
+
+test('turn clock shares 90 seconds across setup actions and passes an expired turn', async t => {
+  const page=await open(t,320);
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1500));
+  await page.reload();
+  const bar=page.getByRole('progressbar',{name:'Tiempo restante del turno'});
+  await bar.waitFor();
+  assert.equal(await bar.getAttribute('aria-valuenow'),'100');
+  assert.equal(await page.locator('#coast-turn-clock').innerText(),'1:30');
+  await page.clock.fastForward(45_000);
+  await page.locator('#coast-turn-clock [aria-valuenow="50"]').waitFor();
+  assert.equal(await page.locator('#coast-turn-clock').innerText(),'0:45');
+  assert.ok(await bar.evaluate(el=>{
+    const track=el.getBoundingClientRect(), fill=el.querySelector('[data-slot="progress-indicator"]').getBoundingClientRect();
+    return track.width>30 && track.height>0 && Math.abs(fill.right-track.left-track.width/2)<1;
+  }));
+  assert.equal(await advanceTable(page,'setup-road'),'setup-road');
+  await page.locator('[data-ui=language]').selectOption('en');
+  assert.equal(await page.getByRole('progressbar',{name:'Turn time remaining'}).getAttribute('aria-valuenow'),'50');
+  await page.clock.fastForward(44_999);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'0');
+  await page.clock.fastForward(1);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'1');
+  await page.locator('#coast-turn-clock [aria-valuenow="100"]').waitFor();
+  assert.equal(await advanceTable(page,'roll'),'roll');
+  await page.clock.fastForward(90_000);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'1');
+  assert.match(await page.locator('#coast-log').textContent(),/Ended the turn.*Rolled/);
 });
 
 test('harvest resource flight starts at the paid tile and lands on the matching hand card', async t => {
