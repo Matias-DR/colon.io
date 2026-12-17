@@ -225,4 +225,19 @@ test('turn clock spans setup placement and rejects a late move after automatic c
   const { data: again } = await host.request();
   assert.equal(again.room.turnRemainingMs, 80_000);
   assert.equal(again.room.revision, resumed.room.revision);
+  clock += 79_999;
+  const { data: lastMoment } = await guest.request();
+  assert.equal(lastMoment.room.turnRemainingMs, 1);
+  assert.equal(lastMoment.room.revision, resumed.room.revision);
+  clock++;
+  const polls = await Promise.all([host.request(), guest.request()]);
+  for (const { response, data } of polls) {
+    assert.equal(response.status, 200);
+    assert.equal(data.room.revision, resumed.room.revision + 1);
+    assert.equal(data.room.turnRemainingMs, 90_000);
+    // Reverse setup order gives this same seat a second placement.
+    assert.equal(data.room.match.state.actor, 1);
+    assert.equal(data.room.match.state.phase, 'setup-settlement');
+    assert.deepEqual(data.room.match.journal.slice(-2).map(event => event.a.type), ['settlement', 'road']);
+  }
 });

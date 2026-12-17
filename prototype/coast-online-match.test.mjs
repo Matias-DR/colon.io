@@ -202,8 +202,15 @@ test('harvest receipts are projected only to their owner and survive checkpoint 
  const before=[0,1].map(seat=>({...match.view(seat).state.players[seat].resources}));
  const actor=match.view(0).state.actor;
  assert.equal(match.act(actor,{type:'roll'}),true);
- const restored=restoreOnlineMatch(match.checkpoint(),{random:()=>0});
+ const checkpoint=match.checkpoint();
+ const restored=restoreOnlineMatch(checkpoint,{random:()=>0});
+ assert(match.view(null).journal.every(event=>!Object.hasOwn(event,'harvest')));
  for(const seat of [0,1]) {
+  for(const event of match.view(seat).journal) {
+   const paid=checkpoint.journal.find(item=>item.number===event.number).harvest ?? [];
+   const own=paid.filter(item=>item.owner===seat).map(({tile,resource,amount})=>({tile,resource,amount}));
+   assert.deepEqual(event.harvest ?? [],own);
+  }
   const entry=match.view(seat).journal.at(-1);
   const gains=entry.harvest || [];
   const after=match.view(seat).state.players[seat].resources;

@@ -13,9 +13,9 @@ S3. hacete una revision de las acciones en general sobre toda la web para verifi
 ## Tasks
 - [x] T1 · S1 · delegated · resource flight and private receipts · 38170bf
 - [x] T2 · S2 · delegated · shared timeout policy and authoritative room clock · 77794f9
-- [ ] T3 · S2 · inline, in progress · browser countdown and local enforcement · commit pending
+- [x] T3 · S2 · inline · browser countdown and local enforcement · 225dde8
 - [x] T4 · S3 · inline · tool research + action audit · read-only, L3
-- [ ] T5 · S1–S3 · delegated verification + inline handoff, pending · evidence pending
+- [ ] T5 · S1–S3 · delegated verification + inline handoff, in progress · evidence pending
 
 ## Log
 L1 · 2026-12-17 · original request:
@@ -33,3 +33,5 @@ L3 · S3 checked tool repositories before the audit (https://github.com/KilledBy
 L4 · T1 RED then GREEN: Node rules + online projection 27/27, isolated build and three harvest browser checks passed. Parent retest found teardown hanging with active polling; registered browser shutdown first, reran 3/3 including endpoint geometry, reduced motion, private reload. Risk: items 2/3 (private journal projection, checkpoint compatibility). 38170bf: +312/−10. RDD disabled/unmanaged; delegated assessment unavailable with untracked files, not treated as approval.
 
 L5 · T2 RED missing 90000; GREEN Node policy + memory/Upstash 22/22, parent combined check 49/49. Risk: items 1/4 (backward-compatible deadline field, competing polls and moves). 77794f9: +180/−6 (508 cumulative), RDD disabled/unmanaged. T3 uses the same turnKey and expireTurn.
+
+L6 · T3 RED both localized bars missing; first local expiry deferred by a nested timer, then GREEN 2/2 at the exact boundary. Bar geometry 18/18 from 320 to 1440 and visible mid-flight icons at 390/1280 in Chromium, WebKit and Firefox. Risk: item 4 (timeout vs. input). 225dde8: +157/−10 (675 cumulative), RDD disabled/unmanaged. Integrated web and simulated production builds passed, plus 104 Node, 81 browser (including offline build), 16 private-room and one simulated production test. No CLI/flags changed, so no CLI differential. Physical device and hosted rooms not used.
