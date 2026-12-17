@@ -1,0 +1,20 @@
+.ac-sound { display: inline-flex; flex: none; align-items: center; }
+#amber-coast .ac-sound-trigger, #amber-coast .ac-sound-mute {
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--foreground); background: var(--secondary); border: 1px solid var(--border);
+  border-radius: var(--radius); cursor: pointer;
+}
+#amber-coast .ac-sound-trigger { width: 32px; height: 32px; padding: 6px; }
+.ac-sound-trigger svg { width: 18px; height: 18px; }
+#amber-coast .ac-sound-panel {
+  position: fixed; inset: 12px 12px auto auto; margin: 0; box-sizing: border-box;
+  width: min(244px, calc(100vw - 24px)); padding: 14px; gap: 12px;
+  background: var(--popover); color: var(--popover-foreground);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 8px 24px #07151c66;
+}
+.ac-sound-panel:popover-open { display: grid; }
+.ac-sound-panel label { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.ac-sound-panel input { grid-column: 1 / -1; width: 100%; accent-color: var(--primary); }
+#amber-coast .ac-sound-mute { min-height: 32px; padding: 4px 12px; }
+.ac-sound :is(button,input):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

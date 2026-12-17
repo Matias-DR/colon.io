@@ -750,3 +750,20 @@ test('harvest with reduced motion updates resources without flight elements', as
   assert.ok(result[1]>result[0]);
   assert.equal(result[2],0);
 });
+test('sound controls retain volume and mute across repaint and language changes', async t => {
+  const page = await open(t, 320);
+  await page.getByRole('button', { name: 'Configuración de sonido' }).click();
+  const volume = page.getByRole('slider', { name: 'Volumen' });
+  assert.equal(await volume.inputValue(), '60');
+  await volume.fill('25');
+  await page.getByRole('button', { name: 'Silenciar' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+  await page.getByRole('button', { name: 'Sound settings' }).click();
+  assert.equal(await volume.count(), 0);
+  assert.equal(await page.getByRole('slider', { name: 'Volume' }).inputValue(), '25');
+  await page.getByRole('button', { name: 'Unmute' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Sound settings' }).click();
+  assert.equal(await page.getByRole('slider', { name: 'Volume' }).inputValue(), '25');
+});

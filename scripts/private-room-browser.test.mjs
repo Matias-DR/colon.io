@@ -641,3 +641,20 @@ test('private harvest flights reveal only your own grants and never replay on re
   await guest.locator('#amber-coast').waitFor();
   assert.equal(await guest.evaluate(()=>window.harvestFlights.length),0);
 });
+test('sound controls appear in the private lobby and retain the shared preference', async t => {
+  const web = await staticFiles.serveStatic({ '/': webRoot });
+  const { page } = await open(t, { viewport: { width: 320, height: 700 } });
+  t.after(() => web.close());
+  await page.route(url => url.pathname === '/online', async route => {
+    await route.fulfill({ response: await route.fetch({ url: web.origin + '/' }) });
+  });
+  await page.route(url => url.pathname === api, route => route.fulfill({ json: { room: null } }));
+  await page.goto(web.origin + '/online?lang=en');
+  await page.getByRole('button', { name: 'Sound settings' }).click();
+  await page.getByRole('button', { name: 'Mute' }).click();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.getByRole('button', { name: 'Sound settings' }).click();
+  assert.ok(await page.getByRole('button', { name: 'Unmute' }).isVisible());
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+});

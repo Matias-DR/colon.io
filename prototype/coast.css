@@ -388,8 +388,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-charthead, [data-widget=log] { --start-y: calc(var(--second-row) + 96px + var(--result-row, 0px)); }
   .ac-charthead { --start-x: var(--inset); }
   #amber-coast .ac-charthead [data-ui] { width: 32px; padding-inline: 0; }
-  /* Reserve the 168px toolbar, two 6px insets and an 8px gap. */
-  [data-widget=log] { --width: min(210px, calc(100vw - 188px)); }
+  /* Reserve the 204px toolbar, two 6px insets and an 8px gap. */
+  [data-widget=log] { --width: min(210px, calc(100vw - 224px)); }
   #coast-command { --width: min(340px, 90vw); right: 50%; bottom: calc(var(--inset) + 96px); }
   #coast-log li { flex-wrap: wrap; gap: 3px; }
   #coast-log li b { max-width: 70%; }

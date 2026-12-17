@@ -1,4 +1,5 @@
 import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
+import { soundControls } from './coast-sound-controls.mjs';
 import { languagePicker } from './coast-language.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
 import { button, buttonLink, card } from './ui/primitives.jsx';
@@ -47,6 +48,7 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
             ${btn('seed',icon('question',18),'', {size:'icon', 'aria-label':t('Island seed','Semilla de la isla'), 'aria-describedby':'coast-seed'})}
             <span id="coast-seed" role="tooltip" hidden></span>
           </div>` : ''}
+          ${soundControls(lang)}
           <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',{'aria-label':t('Zoom out','Alejar mapa')})}${btn('zoom-in','+','',{'aria-label':t('Zoom in','Acercar mapa')})}</span>
           ${btn('reset-layout',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/>

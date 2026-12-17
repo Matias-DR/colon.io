@@ -15,7 +15,7 @@ S3. lo de los audios y sonidos iniciá el plan que definista tal como lo definis
 ## Tasks
 - [ ] A1 · S1 · inline · previous main publication, pending delivery gate
 - [x] A2 · S2 · inline · standing credential rule written and verified once outside Git
-- [ ] A3 · S3 · delegated · original effect synthesis, in progress · commit pending
+- [x] A3 · S3 · delegated · original effect synthesis · 87c4add
 - [ ] A4 · S3 · delegated · sound preferences and controls, in progress · commit pending
 - [ ] A5 · S3 · inline · playback and event integration, pending · commit pending
 - [ ] A6 · S2–S3 · delegated verification + inline handoff, pending · evidence pending
@@ -30,3 +30,5 @@ L2 · Previous feature (odd/tasks/coast-turn-feedback.md) spans 717 authored lin
 L3 · Concurrent UI edits appeared in the main checkout; isolated this branch at 9651103 in its own linked worktree with a fresh CodeGraph index. Reused the existing dependency directory via a local junction.
 
 L4 · Global preference added outside managed blocks and verified by readback. No credentials examined, changed or saved. No runnable RED applies to a user instruction.
+
+L5 · 17 mono cues, 24 kHz. Observed RED missing renderer, then Node 3/3. Listened to two PCM passes; shortened resonances, varied the dice rhythm and fixed the final victory note. No external assets. 87c4add: +229. Delegated scope assessed medium/under_budget; RDD disabled/unmanaged.

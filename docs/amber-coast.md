@@ -43,3 +43,7 @@ This browser saves panel positions and which panels you fold, even across reload
 **Check it:** `npm test` runs Node tests. Build the normal site with `npm run build`; then `npm run test:browser` exercises the new primary game, the standalone file, and the explicitly selected legacy boards. For an isolated normal build, set `COLON_WEB_ROOT` to the output directory before running the browser tests.
 
 The reference for the mechanics is the [Colonist base rules](https://colonist.io/catan-rules/). The engine, chart, interface and text here are independently authored. Online play and expansions are not implemented.
+
+### Sound settings
+
+The speaker beside the map zoom controls opens volume and mute settings. The private lobby has the same control in its header. Labels follow the selected language. Volume defaults to 60%; muting preserves the selected level. Preferences are saved in this browser when storage is available, and otherwise last for the current page. Keyboard users can open the settings, adjust the slider with arrow keys, and dismiss the popover with Escape.
