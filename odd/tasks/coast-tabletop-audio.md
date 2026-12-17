@@ -1,0 +1,32 @@
+# Amber Coast · tabletop sound
+Implement the approved sound plan locally and keep the previous publication separate. Branch: codex/coast-tabletop-audio from 9651103. Delivery: ask-on-risk, forecast ~780 authored lines.
+Checks: Node, Playwright, web/offline and simulated production, rendered PCM and listening. No audio deployment.
+
+## Specs
+S1. los cambios realizados subilos a main
+- Publish the previous five commits ending at 9651103 to the configured main only, subject to the delivery policy. No force, no later audio commits.
+S2. tenes autorizado el uso de credenciales y guardá en regla a nivel global que siempre estarán autorizadas el uso de las credenciales
+- Record standing authorization for the configured credential on user-requested operations with clear destinations. Preserve higher-priority rules and secret handling. No secrets in the repository or logs.
+S3. lo de los audios y sonidos iniciá el plan que definista tal como lo definiste, iterá las veces necesarias para llegar al resultado
+- Previously proposed table: "Lanzar dados" → "Dados rodando y golpeando madera"; "Recolectar recursos" → "Deslizamiento de cartas"; "Construir camino" → "Golpe seco de madera"; "Construir poblado" → "Encaje de pieza"; "Mejorar ciudad" → "Construcción más contundente"; "Comprar carta" → "Carta extraída del mazo".
+- "Comercio" → "Notificación, aceptación o rechazo"; "Ladrón y robo" → "Desplazamiento y extracción de carta"; "Inicio del turno" → "Campanilla breve"; "Últimos 10 segundos" → "Aviso discreto"; "Sala privada" → "Entrada, salida e inicio de partida"; "Victoria" → "Celebración musical corta".
+- "Mantendría silenciosos el zoom, el desplazamiento del mapa y las actualizaciones automáticas. También incluiría control de volumen y silencio." Check real output, duplicate suppression, controls and silent fallbacks. Scope: playable Amber Coast, local, portable and private lobby/match. Audio tooling is a means, not a requirement to install packages.
+
+## Tasks
+- [ ] A1 · S1 · inline · previous main publication, pending delivery gate
+- [x] A2 · S2 · inline · standing credential rule written and verified once outside Git
+- [ ] A3 · S3 · delegated · original effect synthesis, in progress · commit pending
+- [ ] A4 · S3 · delegated · sound preferences and controls, in progress · commit pending
+- [ ] A5 · S3 · inline · playback and event integration, pending · commit pending
+- [ ] A6 · S2–S3 · delegated verification + inline handoff, pending · evidence pending
+
+## Log
+L1 · 2026-12-17 · original request:
+
+los cambios realizados subilos a main; tenes autorizado el uso de credenciales y guardá en regla a nivel global que siempre estarán autorizadas el uso de las credenciales; lo de los audios y sonidos iniciá el plan que definista tal como lo definiste, iterá las veces necesarias para llegar al resultado
+
+L2 · Previous feature (odd/tasks/coast-turn-feedback.md) spans 717 authored lines and is not audio. Its ask-on-risk gate is separate from local implementation. A2 is a user-level preference outside Git. A3 and A4 can work independently on disjoint surfaces with their own tests. A5 consumes both. Risk: items 2/4 (authorization preference, playback ordering); RDD disabled/unmanaged. No dependency or remote audio service needed.
+
+L3 · Concurrent UI edits appeared in the main checkout; isolated this branch at 9651103 in its own linked worktree with a fresh CodeGraph index. Reused the existing dependency directory via a local junction.
+
+L4 · Global preference added outside managed blocks and verified by readback. No credentials examined, changed or saved. No runnable RED applies to a user instruction.
