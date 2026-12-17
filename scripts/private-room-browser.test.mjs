@@ -574,3 +574,41 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   await notifications(guest).filter({ hasText: 'This room closed or expired' }).waitFor({ state: 'detached' });
   assert.equal(await notifications(guest).count(), 1);
 });
+
+test('private harvest flights reveal only your own grants and never replay on reload', async t => {
+  const { startPrivateRoomServer }=await import('../server/private-room-server.mjs');
+  const { createOnlineMatch }=await import('../server/coast-match.mjs');
+  const {page:host,context:hc}=await open(t,{reducedMotion:'no-preference'});
+  const {page:guest,context:gc}=await open(t,{reducedMotion:'no-preference'});
+  const web=await startPrivateRoomServer({webRoot,matchFactory:({players})=>createOnlineMatch({players,seed:'harvest-projection',random:()=>0})});
+  t.after(()=>web.close());
+  for(const context of [hc,gc]) await context.addInitScript(()=>{
+    window.harvestFlights=[];
+    const animate=Element.prototype.animate;
+    Element.prototype.animate=function(...args){
+      if(this.matches('[data-harvest-tile]')) window.harvestFlights.push(this.dataset.harvestResource);
+      return animate.apply(this,args);
+    };
+  });
+  await host.goto(web.origin+'/online?lang=en');
+  await host.getByRole('button',{name:'Create private room'}).click();
+  await guest.goto(web.origin+'/online?lang=en');
+  await guest.getByLabel('Invitation code').fill(await host.locator('#coast-copy').textContent());
+  await guest.getByRole('button',{name:'Join room'}).click();
+  await host.getByRole('button',{name:'Start match'}).click();
+  await guest.locator('#amber-coast').waitFor();
+  async function move(page,kind) {
+    const revision=Number(await page.locator('#amber-coast').getAttribute('data-room-revision'));
+    await page.locator('#coast-map [data-kind='+kind+']').first().dispatchEvent('keydown',{key:'Enter'});
+    for(const peer of [host,guest]) await peer.waitForFunction(n=>
+      Number(document.querySelector('#amber-coast')?.dataset.roomRevision)>n,revision);
+  }
+  await move(host,'vertex'); await move(host,'edge');
+  await move(guest,'vertex'); await move(guest,'edge');
+  await move(guest,'vertex');
+  assert.equal(await host.evaluate(()=>window.harvestFlights.length),0);
+  assert.ok(await guest.evaluate(()=>window.harvestFlights.length)>0);
+  await guest.reload();
+  await guest.locator('#amber-coast').waitFor();
+  assert.equal(await guest.evaluate(()=>window.harvestFlights.length),0);
+});

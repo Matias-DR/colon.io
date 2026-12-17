@@ -8,6 +8,8 @@ One person and three local rivals settle an island. Reach **10 points on your tu
 
 **Roll and build:** after setup, click either die directly on the chart (bottom right, or above your resources on phones), or focus the pair and press **Enter** or **Space**. Both dice tumble across the chart and bounce to a stop beside your seat. With reduced motion, they make a small hop at your seat instead. Other players’ rolls appear beside their seats without animation. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.
 
+**Collect resources:** when a tile pays your hand, its resource icon flies from that tile to the matching resource card. Starting grants use the same effect. Other players cannot see your individual gains; reconnecting does not replay old flights. Reduced-motion settings show the updated hand without flights.
+
 **Respond to a trade:** An offer points to the player who sent it. Compare the resources and quantities under **You receive** and **You give**, then choose **Accept offer** or **Decline**. You can only accept if you have the requested resources. The offer follows the player panel, switching sides to stay on screen or moving above or below when neither side fits.
 
 **Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.

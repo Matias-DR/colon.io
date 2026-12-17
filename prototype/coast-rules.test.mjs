@@ -166,3 +166,28 @@ test('specific port rate is shared by legal actions and bank trade mutation', ()
   assert.equal(match.state.players[0].resources.wood, 0);
   assert.equal(match.state.players[0].resources.brick, 1);
 });
+
+test('harvest receipts identify only paid tile production and starting grants', () => {
+ const board=fixture(), m=createMatch(board,{random:()=>0.2});
+ m.act({type:'settlement',vertex:0});
+ assert.deepEqual(m.harvest,[]);
+ m.act({type:'road',edge:0});
+ m.act({type:'settlement',vertex:8}); m.act({type:'road',edge:8});
+ m.act({type:'settlement',vertex:12}); m.act({type:'road',edge:12});
+ m.act({type:'settlement',vertex:10}); m.act({type:'road',edge:10});
+ m.act({type:'settlement',vertex:6}); m.act({type:'road',edge:6});
+ m.act({type:'settlement',vertex:2});
+ assert.deepEqual(m.harvest,[{owner:2,tile:0,resource:'wood',amount:1}]);
+ m.act({type:'road',edge:2});
+ m.act({type:'settlement',vertex:4}); m.act({type:'road',edge:4});
+ m.act({type:'settlement',vertex:14}); m.act({type:'road',edge:14});
+ m.state.buildings[0].kind='city';
+ m.act({type:'roll'});
+ assert.deepEqual(m.harvest,[
+  {owner:0,tile:0,resource:'wood',amount:2},
+  {owner:2,tile:0,resource:'wood',amount:1},
+  {owner:1,tile:0,resource:'wood',amount:1},
+ ]);
+ m.state.phase='roll'; m.state.bank.wood=1; m.act({type:'roll'});
+ assert.deepEqual(m.harvest,[]);
+});

@@ -6,6 +6,7 @@ import { createMatch } from './coast-rules.mjs';
 import { createPilot } from './coast-bot.mjs';
 import { renderIsland } from './coast-chart.mjs';
 import { createCoastPan } from './coast-pan.mjs';
+import { createHarvestFlights } from './coast-harvest.mjs';
 import { createCoastWidgets } from './coast-widgets.mjs';
 import { coastLanguage } from './coast-language.mjs';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
@@ -60,6 +61,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   document.body.className='ac-body';
   document.body.replaceChildren(root, toasterHost());
   const widgets = createCoastWidgets(root);
+  const flights = createHarvestFlights(root);
 
   function clearTradeError() {
     if (tradeToast) toast.dismiss(tradeToast);
@@ -138,6 +140,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function start(pinned) {
     clearTimeout(timer);
+    flights.clear();
     let candidate;
     if(pinned!=null) candidate=generateIsland(String(pinned).slice(0,seedLimit));
     else for(let i=0;i<128;i++) {
@@ -205,7 +208,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(revision===room.revision) { paintNetwork(); return; }
     const first=!board;
     if(first) board=generateIsland(room.match.seed);
-    const lastEntry=journal.at(-1)?.number;
+    const lastEntry=journal.at(-1)?.number ?? 0;
     revision=room.revision;
     table.viewer=viewer=room.seat;
     table.nicknames=room.nicknames;
@@ -216,6 +219,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     else if(gameDialog.open && gameDialog.element.querySelector('form')) gameDialog.close();
     root.dataset.roomRevision=revision;
     render();
+    if(!first) {
+      const fresh=journal.filter(entry=>entry.number>lastEntry).flatMap(entry=>entry.harvest || []);
+      flights.show(fresh,lang);
+    }
     const latest=journal.at(-1);
     if(latest && latest.number!==lastEntry) $('coast-live').textContent=seat(latest.actor,lang,table)+' · '+describe(latest,lang,table);
   }
@@ -228,7 +235,9 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const entry={actor,a,number:journal.length+1,dice:match.state.dice?.slice()||[],rate:a.type==='bank'?ownBefore-s.players[actor].resources[a.give]:0,
       income:Object.fromEntries(RESOURCES.map(r=>[r,match.state.players[0].resources[r]-hand[r]]))};
     journal.push(entry);mode=null;
-    render();$('coast-live').textContent=seat(actor,lang)+' · '+describe(entry,lang);
+    render();
+    flights.show(match.harvest.filter(item=>item.owner===viewer),lang);
+    $('coast-live').textContent=seat(actor,lang)+' · '+describe(entry,lang);
     schedule();return true;
   }
   function advance() {
@@ -329,6 +338,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     dispose() {
       hideSeed();
       widgets.dispose();
+      flights.dispose();
       // Unmount the modal before replacing the board so the lobby is interactive.
       gameDialog?.close();
     },
