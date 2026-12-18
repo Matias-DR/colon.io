@@ -36,6 +36,31 @@ test('2- and 4-seat matches complete legal openings and advance through server r
   }
 });
 
+test('only the active discarder sees the remaining count, never the queue', () => {
+  const game = createOnlineMatch({ players: 2, seed: 'discard-count', random: () => 0 });
+  opening(game, 2);
+  const saved = game.checkpoint();
+  for (const p of saved.state.players) {
+    p.resources = { wood: 8, brick: 0, sheep: 0, wheat: 0, ore: 0 };
+  }
+  const rolls = [0, .99];
+  const match = restoreOnlineMatch(saved, { random: () => rolls.shift() });
+  assert.ok(match.act(0, { type: 'roll' }));
+  for (const seat of [0, 1]) {
+    for (let remaining = 4; remaining; remaining--) {
+      const { state } = match.view(seat);
+      assert.equal(state.phase, 'discard');
+      assert.equal(state.discardRemaining, remaining);
+      assert.equal('discardQueue' in state, false);
+      assert.equal('discardRemaining' in match.view(1-seat).state, false);
+      assert.equal('discardRemaining' in match.view(null).state, false);
+      assert.ok(match.act(seat, { type: 'discard', resource: 'wood' }));
+    }
+  }
+  assert.equal(match.view(0).state.phase, 'robber');
+  assert.equal('discardRemaining' in match.view(0).state, false);
+});
+
 test('seat authorization, malformed DTOs, and client dice fields are atomic', () => {
   const match = createOnlineMatch({ players: 2, seed: 'guards', random: () => 0 });
   const before = match.view(0);

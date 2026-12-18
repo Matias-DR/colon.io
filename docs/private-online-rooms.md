@@ -20,6 +20,7 @@ Use same-origin HTTP and short polling for a turn-based game. A single in-memory
 | --- | --- |
 | Seat numbers and optional nicknames, island seed and layout, roads and buildings, dice, phase, actor, public score, outcome, abbreviated move journal | Current room members |
 | Exact resources, development-card holdings, score before public reveal, and available moves | Their seat only; moves only when acting |
+| Remaining discards (`match.state.discardRemaining`) | Active discarder only, during the discard phase. The queue is never sent. |
 | Pending trade terms | The two participants only; never in the journal |
 | Unplayed deck, bank inventory, random source, other players' session credentials, internal engine state | Server only |
 

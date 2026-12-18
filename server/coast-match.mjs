@@ -164,6 +164,9 @@ function createMatchAdapter({ players, seed, random, state, journal: savedJourna
       }),
     };
     if (current.winner !== null) projected.winnerPoints = current.players[current.winner].points;
+    if (validSeat && current.phase === 'discard' && current.actor === seat && current.discardQueue[0]?.seat === seat) {
+      projected.discardRemaining = current.discardQueue[0].remaining;
+    }
     const offer = validSeat ? visibleOffer(current, seat) : null;
     if (offer) projected.offer = offer;
     const legal = validSeat && seat === current.actor ? clone(engine.legalActions()) : [];
