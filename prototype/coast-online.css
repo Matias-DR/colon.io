@@ -4,7 +4,6 @@
 #amber-coast .ac-lobby-main h1 { margin: 8px 0 10px; }
 .ac-lobby-main h1:focus { outline: none; }
 .ac-lobby .ac-bar nav { gap: 3px; }
-.ac-lobby .ac-bar a.ac-nav { text-decoration: none; }
 .ac-lobby-table, .ac-lobby-card { display: grid; min-width: 0; align-content: start; gap: 12px; padding: clamp(16px,4vw,28px); background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-top: 2px solid var(--primary); border-radius: var(--radius); }
 .ac-lobby-card { gap: 20px; }
 .ac-lobby-card form, .ac-nickname { display: grid; gap: 12px; }

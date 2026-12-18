@@ -69,12 +69,16 @@ async function harness(options = {}) {
 }
 
 test('private room lifecycle: rotate a shared code, admit distinct guests, lock on start and play', async t => {
-  const h = await harness(); t.after(h.close);
+  const h = await harness({ now: () => 1000 }); t.after(h.close);
   const host = h.makeClient();
   let { response, data } = await host.request(undefined, { type: 'create' });
   assert.equal(response.status, 200); assert.equal(data.room.status, 'lobby'); assert.equal(data.room.playerCount, 1);
   assert.match(data.invite, /^[A-Za-z0-9_-]{24}$/);
   assert.equal(data.room.inviteRevision, data.room.revision);
+  const alone = await host.request(undefined, { type: 'start', roomId: data.room.id, revision: data.room.revision });
+  assert.equal(alone.response.status, 409);
+  assert.deepEqual(alone.data, { error: 'action_unavailable' });
+  assert.deepEqual((await host.request()).data.room, data.room);
   assert.equal(Object.hasOwn((await host.request()).data, 'invite'), false);
   const rotated = await host.request(undefined, { type: 'invite', roomId: data.room.id, revision: data.room.revision });
   assert.equal(rotated.response.status, 200);

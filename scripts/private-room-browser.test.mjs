@@ -22,7 +22,38 @@ async function open(t, options = {}) {
   return { page, context };
 }
 
-test('the online entry presents a labeled POST form without replacing the local entry', async t => {
+test('the root and old seed URLs open the private lobby and a lone host cannot start', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
+  const { page } = await open(t);
+  for (const url of ['/?lang=en', '/?lang=en&seed=COBRE-27&mode=solo']) {
+    await page.goto(web.origin + url);
+    await page.locator('#amber-coast').waitFor();
+    assert.equal(await page.locator('#coast-map').count(), 0);
+    assert.ok(await page.getByRole('heading', { name: 'Private room', exact: true }).isVisible());
+    assert.equal(await page.getByRole('link', { name: 'Local play' }).count(), 0);
+  }
+  await page.locator('#coast-create').click();
+  await page.locator('#coast-copy').waitFor();
+  assert.ok(await page.locator('#coast-start').isDisabled());
+  await page.goto(web.origin + '/?lang=en');
+  await page.locator('#coast-start').waitFor();
+  assert.ok(await page.locator('#coast-start').isDisabled());
+  assert.equal(await page.locator('#coast-map').count(), 0);
+});
+
+test('without the room API the home page waits for a connection instead of dealing an island', async t => {
+  const web = await staticFiles.serveStatic({ '/': webRoot });
+  t.after(() => web.close());
+  const { page } = await open(t);
+  await page.goto(web.origin + '/?lang=es');
+  await page.getByText('No se pudo conectar con el servidor de salas. Reintentando…').waitFor();
+  assert.ok(await page.locator('#coast-create').isDisabled());
+  assert.equal(await page.locator('#coast-map').count(), 0);
+});
+
+test('the online entry presents a labeled POST form without a local fallback', async t => {
   const web = await staticFiles.serveStatic({ '/': webRoot });
   const { page } = await open(t, { viewport: { width: 320, height: 700 } });
   t.after(() => web.close());
@@ -46,8 +77,7 @@ test('the online entry presents a labeled POST form without replacing the local 
   assert.ok(create.y + create.height < rule.y && rule.y + rule.height < (await join.boundingBox()).y);
   await page.setViewportSize({ width: 320, height: 700 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await page.getByRole('link', { name: 'Partida local' }).click();
-  await page.getByRole('button', { name: 'Isla', exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Partida local' }).count(), 0);
 });
 
 test('join requires a complete invitation and stays disabled after a rejected code until edited', async t => {
@@ -239,13 +269,13 @@ test('both players see their nicknames as text in the lobby and after a match re
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   assert.equal(await guest.locator('#coast-seats [aria-current=true] strong').textContent(), names[0]);
-  assert.equal(await host.locator('.ac-players h2').textContent(), 'Your turn');
+  assert.equal(await host.locator('.ac-players h2').textContent(), 'Place a settlement');
   assert.equal(await guest.locator('.ac-players h2').textContent(), 'Turno de ' + names[0]);
   assert.equal(await guest.locator('#coast-command').isVisible(), false);
   await host.locator('#coast-map [data-kind=vertex]').first().click();
   assert.equal(await guest.locator('#coast-log li b').first().textContent(), names[0]);
   await host.locator('#coast-map [data-kind=edge]').first().click();
-  await guest.getByRole('heading', { name: 'Tu turno', exact: true }).waitFor();
+  await guest.getByRole('heading', { name: 'Ubica un poblado', exact: true }).waitFor();
   await host.setViewportSize({ width: 320, height: 760 });
   assert.equal(await host.locator('.ac-players h2').textContent(), names[1] + "’s turn");
   assert.ok(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -451,10 +481,9 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   const { page: guest, context: guestContext } = await open(t);
   t.after(() => web.close());
   await host.goto(web.origin + '/?lang=es');
-  await host.getByRole('link', { name: 'Multijugador privado' }).waitFor();
+  await host.locator('#coast-create').waitFor();
   assert.ok(await host.evaluate(async () =>
     (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
-  await host.getByRole('link', { name: 'Multijugador privado' }).click();
   await guest.goto(web.origin + '/online?lang=en');
   await host.getByRole('button', { name: 'Crear sala privada' }).click();
   await host.getByRole('heading', { name: 'Sala de espera' }).waitFor();

@@ -9,7 +9,7 @@ import { roomSound } from './coast-sound-events.mjs';
 import { coastLanguage, languagePicker } from './coast-language.mjs';
 import { escapeText, icon, seatMarks } from './coast-ui-kit.mjs';
 import { toast } from 'sonner';
-import { button, buttonLink, card, badge, checkIcon, input, label as uiLabel, separator, toasterHost } from './ui/primitives.jsx';
+import { button, card, badge, checkIcon, input, label as uiLabel, separator, toasterHost } from './ui/primitives.jsx';
 
 const endpoint = '/api/v1/private-room';
 const nicknameKey = 'riskon.coast.v1.nickname';
@@ -140,11 +140,12 @@ export function mountPrivateRooms() {
       document.title = t('Private room', 'Sala privada') + ' — Riskon';
       lobby.innerHTML = `<header class="ac-top"><div class="ac-width ac-bar">
         <a class="ac-brand" href="/?lang=${lang}">${icon('rose',31)}<strong>RISKON</strong></a>
-        <nav aria-label="${t('Game modes', 'Modos de juego')}">${buttonLink(t('Local play','Partida local'),{href:'/?lang='+lang,class:'ac-nav',variant:'outline'})}
+        <nav aria-label="${t('Settings', 'Configuración')}">
         ${soundControls(lang)}
         ${languagePicker(lang, { 'data-room': 'language', id: 'coast-room-language' })}</nav>
         </div></header><main class="ac-width ac-lobby-main">
         <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
+        <p role="status" hidden>${t('Cannot reach the room server. Retrying…', 'No se pudo conectar con el servidor de salas. Reintentando…')}</p>
         ${room ? lobbyTable(room) : card(`
           <div class="ac-nickname">
             ${uiLabel(t('Nickname (optional)','Apodo (opcional)'),{for:'coast-nickname'})}
@@ -169,6 +170,7 @@ export function mountPrivateRooms() {
       else if (focus) document.getElementById(focus)?.focus();
     }
     if (progressRoot) updateProgress();
+    lobby.querySelector('main > [role="status"]').hidden = connection !== 'lost';
     lobby.querySelector('.ac-brand').setAttribute('aria-busy', String(connection !== 'ready'));
     const nicknameInput = lobby.querySelector('#coast-nickname');
     if (nicknameInput) {

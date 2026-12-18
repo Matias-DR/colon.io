@@ -1,6 +1,6 @@
 # Riskon.io
 
-**[Amber Coast](docs/amber-coast.md)** is the primary game: settle a procedural island, trade with three local rivals, and race to ten points. Play in English or Spanish, without an account.
+**[Amber Coast](docs/amber-coast.md)** is a multiplayer game for 2–4 people. Settle a procedural island, trade and race to ten points. Play in English or Spanish, without an account.
 
 ## Play
 
@@ -12,15 +12,13 @@ npm run build
 npm run preview
 ```
 
-Open the loopback URL printed by the preview. Choose a junction and an adjoining road on the chart with a click, **Enter** or **Space**. Open **Island** to see the current seed, apply a specific seed, or choose **New island** for a different coast. The URL `?seed=COBRE-27&lang=es` replays a particular board in Spanish.
+Open the address printed by the [room server](docs/private-online-rooms.md). Choose **Create private room**, copy the invitation code and share it with the other players. Use a separate browser profile or private window for each seat on the same computer. The host can start when at least two players have joined.
 
-**No server:** run `npm run build:offline` and open `dist/amber-coast.html` in a browser. The normal `dist/index.html` still requires HTTP.
+Both `/` and `/online` open the same lobby. The web build needs the room API; a static file server alone cannot host a match. Use `RISKON_PORT` to change the preview port (default `8787`).
 
 ### Historical route games
 
-Open `?board=estuary` for the old mode chooser or `?board=atlas` for the old Atlas. These are not the default game.
-
-**Play solo:** The estuary fills the screen. Your public totals and the two rivals' totals float over the board. Pick a route to see its actions and the quoted price in one action area. Two local rivals take their turns automatically. If a rival contests your crossing, choose how much strength to defend with; neither side's commitment appears until the contest resolves.
+For three people sharing a device, open `?board=estuary` for the classic estuary and Three Ports, or `?board=atlas` for the Atlas.
 
 **Three Ports · 3 players:** Pick a delivery point or route directly on the new board. Each port has a contested crossing and a slower dry trail. See the [Three Ports board rules](docs/three-ports.md).
 
@@ -30,9 +28,9 @@ Open `?board=estuary` for the old mode chooser or `?board=atlas` for the old Atl
 
 Use **Language / Idioma** to switch the whole board between English and Spanish. That does not reset the match or reveal either player's commitment.
 
-On the estuary and Three Ports boards, each human player can click **Roll tide** after the first turn or wait eight seconds for an automatic roll. The clock applies only to rolling, not to choosing an action. Solo rivals roll without waiting. The Atlas rolls between turns automatically and never times the choice of action.
+On the estuary and Three Ports boards, each human player can click **Roll tide** after the first turn or wait eight seconds for an automatic roll. The clock applies only to rolling, not to choosing an action. The Atlas rolls between turns automatically and never times the choice of action.
 
-The estuary boards share one local match slot in the current browser and at the current preview URL. The Atlas has its own slot. Reload the same preview and choose **Continue / Continuar** in the relevant mode. The game restores the last confirmed moves and tide roll with their history; if a contest wasn't revealed, its private choices are not restored. Starting a new match asks before replacing a valid save. If browser storage is blocked, the game still plays without saving.
+The estuary boards share one slot per browser origin. Earlier shared games can still be resumed at the same origin; retired individual saves are left untouched. The Atlas has its own slot. Reload the same preview and choose **Continue / Continuar** in the relevant mode. The game restores the last confirmed moves and tide roll with their history; if a contest wasn't revealed, its private choices are not restored. Starting a new match asks before replacing a valid save. If browser storage is blocked, the game still plays without saving.
 
 An estuary or Three Ports match ends after 12 turns. The result appears over the board, marks the winning seat, and shows what decided the match. Continue can reopen the finished result.
 
@@ -45,7 +43,7 @@ npm run build
 npm run test:browser
 ```
 
-The first command checks the rules engine, local opponent driver, and save codec without starting a browser. The browser checks complete both modes after a real reload, cover interrupted disputes and invalid saves, and exercise the bilingual interface and final results. They also check direct-file instructions and the native language picker. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`).
+The first command checks the rules engines, private rooms and save codecs without starting a browser. The browser checks check two- and four-person rooms, reconnect after reload, cover interrupted disputes and invalid saves, and exercise the bilingual interface and final results. They also check direct-file instructions and the native language picker. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`).
 
 For a local 3D die demonstration, build with `npm run build -- --mode tide-die-preview --outDir <separate-directory>` and serve that output on loopback. Only this opt-in build shows the full throw when the browser requests reduced motion. The browser suite builds it separately and checks travel, tumble, rebounds, and the correct face and number at rest.
 

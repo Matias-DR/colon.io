@@ -95,8 +95,6 @@ async function readAsset(root, path) {
   const target = await realpath(entry ? join(root, name) : join(root, 'assets', name));
   const rel = relative(root, target);
   if (!rel || isAbsolute(rel) || rel === '..' || rel.startsWith('..' + sep) || !(await stat(target)).isFile()) return null;
-  const bytes = entry
-    ? (await readFile(target, 'utf8')).replace(/<head\b[^>]*>/i, head => head + '<meta name="riskon-room-service" content="enabled">')
-    : await readFile(target);
+  const bytes = await readFile(target);
   return { bytes, type: mime[extname(name)] };
 }

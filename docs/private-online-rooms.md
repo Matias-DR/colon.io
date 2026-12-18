@@ -1,8 +1,8 @@
 # Private online Amber Coast
 
-The server runs the existing two-to-four-seat Amber Coast rules. Players open the same `/online` page on separate browsers, join with a shared room code, and play the same island. The browser submits a move, not a score, a die result, or a state. Local and portable play remain separate. This document describes the single-process server; see [Vercel Hobby deployment](vercel-private-rooms.md) for the stateless Function and Redis-backed mode.
+The server runs the existing two-to-four-seat Amber Coast rules. Players open `/` or `/online` on separate browsers, join with a shared room code, and play the same island. The browser submits a move, not a score, a die result, or a state. This document describes the single-process server; see [Vercel Hobby deployment](vercel-private-rooms.md) for the stateless Function and Redis-backed mode.
 
-On a room-enabled server, **Private multiplayer** is beside **New island** in the header. A pending request dims and disables the action in place. The compass indicates a lobby connection attempt, and the turn desk shows activity during a move or reconnect. Errors remain readable without a stream of progress messages.
+The lobby opens directly. A pending request dims and disables the action in place. If the server is unavailable, the lobby reports that it is retrying. The turn desk shows activity during a move or reconnect.
 
 Enter an optional **Nickname** before creating a room or joining with a code. Other players see it in the lobby and during play. After you successfully create or join a room, this browser profile remembers your nickname and fills it in next time. You can edit it or leave it blank when entering a room to forget the saved name and use the default seat label. If browser storage is unavailable, the field starts empty.
 
@@ -42,7 +42,7 @@ npm run build
 node server/serve.mjs
 ```
 
-Open `http://127.0.0.1:8787/online`, or choose **Private multiplayer** from the local game on that server. Use a second browser profile or private window to join; tabs in the same profile share a seat. Set `RISKON_WEB_ROOT` to serve a build in another directory and `RISKON_PORT` to choose a different loopback port.
+Open `http://127.0.0.1:8787/`. `npm run preview` starts this same room server. Use a second browser profile or private window to join; tabs in the same profile share a seat. Set `RISKON_WEB_ROOT` to serve a build in another directory and `RISKON_PORT` to choose a different loopback port.
 
 For internet play, keep the Node listener on loopback. Set `RISKON_PUBLIC_ORIGIN` to the exact HTTPS origin of a dedicated hostname, and terminate TLS at a reverse proxy on that host. Preserve the original `Host` and `Origin`; the app does not trust forwarding headers. Redirect HTTP to HTTPS at the edge, set HSTS, cap connections and per-client rates, and disable caching and logging of cookies, bodies, and authorization headers. Do not share the origin with untrusted content. Proxy setup and public deployment require a separate authorization and are not part of local verification.
 

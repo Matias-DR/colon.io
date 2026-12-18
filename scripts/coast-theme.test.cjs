@@ -4,7 +4,9 @@ const { resolve } = require("node:path");
 const { chromium } = require("playwright-core");
 const { serveStatic } = require("./serve-static.cjs");
 
-test("Coast opens without a text flash and groups the private link and island menu in the header", { timeout: 15000 }, async t => {
+const { roomFixture } = require("./coast-room-fixture.cjs");
+
+test("Coast opens directly on a responsive private lobby without a text flash", { timeout: 15000 }, async t => {
   const { startPrivateRoomServer } = await import("../server/private-room-server.mjs");
   const web = await startPrivateRoomServer({
     webRoot: resolve(process.env.COLON_WEB_ROOT || "dist"), matchFactory: assert.fail,
@@ -14,27 +16,21 @@ test("Coast opens without a text flash and groups the private link and island me
   const page = await browser.newPage({ reducedMotion: "reduce" });
   page.setDefaultTimeout(4500);
   const pending = Promise.withResolvers();
-  await page.route(/\/coast-app-.*\.js$/, route => pending.resolve(route));
+  await page.route(/\/coast-online-.*\.js$/, route => pending.resolve(route));
   await page.goto(web.origin + "/?lang=es", { waitUntil: "domcontentloaded" });
   const request = await pending.promise;
   assert.equal(await page.locator("body").innerText(), "");
   assert.equal(await page.locator('[aria-busy="true"]').count(), 1);
   await request.continue();
-  await page.locator("#coast-seats [aria-current=true]").waitFor();
+  await page.locator("#coast-create").waitFor();
   assert.equal(await page.locator(".ac-brand").innerText(), "RISKON");
   assert.equal(await page.locator(".ac-table-tag,.ac-topline,.ac-main .ac-sub,.ac-over,footer").count(), 0);
   assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).fontSize), "18px");
-  const link = page.locator("header nav").getByRole("link", { name: "Multijugador privado", exact: true });
-  assert.equal(await link.getAttribute("href"), "/online?lang=es");
-  const island = page.getByRole("button", { name: "Isla", exact: true });
-  const style = el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).fontSize, el.offsetHeight];
+  assert.equal(await page.locator("header nav a").count(), 0);
   for (const width of [1280, 660, 390, 320]) {
     await page.setViewportSize({ width, height: 740 });
-    assert.deepEqual(await link.evaluate(style), await island.evaluate(style));
-    assert.equal((await link.boundingBox()).y, (await island.boundingBox()).y);
+    assert.equal(await page.getByRole("combobox", { name: "Idioma" }).isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    assert.equal(await page.locator(".ac-resource").evaluateAll(items =>
-      items.every(item => item.scrollWidth <= item.clientWidth)), true);
   }
 });
 
@@ -47,7 +43,8 @@ test("Coast keeps the mobile chart keyboard accessible without a location picker
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 320, height: 760 }, colorScheme: "light" });
   page.setDefaultTimeout(5000);
-  await page.goto(web.origin + "/?lang=es&seed=COBRE-27");
+  await roomFixture(page);
+  await page.goto(web.origin + "/?lang=es");
   await page.locator("#coast-seats [aria-current=true]").waitFor();
   const map = await page.locator("#coast-map").boundingBox();
   const seats = await page.locator("#coast-seats").boundingBox();
@@ -58,7 +55,7 @@ test("Coast keeps the mobile chart keyboard accessible without a location picker
   const removed = page.locator(".ac-suggestion, #coast-locations, #coast-site, [data-ui=site]");
   assert.equal(await removed.count(), 0);
   await page.locator('#coast-map [data-kind="vertex"]').nth(1).press("Enter");
-  assert.equal(await page.locator("#amber-coast").getAttribute("data-phase"), "setup-road");
+  await page.locator('#amber-coast[data-phase="setup-road"]').waitFor();
   assert.equal(await removed.count(), 0);
   const piece = await page.locator(".piece-settlement.seat-0").evaluate(e => getComputedStyle(e).fill);
   const marker = await page.locator(".s0 .ac-marker").evaluate(e => getComputedStyle(e).backgroundColor);

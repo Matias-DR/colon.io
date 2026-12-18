@@ -1,6 +1,6 @@
 # Desplegar las salas privadas en Vercel Hobby
 
-El juego y su API se publican en **un solo proyecto de Vercel**: Vite sirve la web y una función atiende las salas en `/api/v1/private-room`. Upstash guarda las partidas; no necesitas Next.js ni un segundo servidor. El modo local y el juego sin conexión siguen funcionando sin credenciales.
+El juego y su API se publican en **un solo proyecto de Vercel**: Vite sirve la web y una función atiende las salas en `/api/v1/private-room`. Upstash guarda las partidas; no necesitas Next.js ni un segundo servidor. Tanto `/` como `/online` abren las salas privadas. Costa Ámbar requiere que la API esté disponible.
 
 ## 1. Crear el proyecto en Vercel
 
