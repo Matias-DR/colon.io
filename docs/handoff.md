@@ -1,5 +1,15 @@
 # Current handoff
 
+## Multiplayer only · 2026-12-18
+
+Both `/` and `/online` now open [private rooms](private-online-rooms.md) for 2–4 people. Coast bots, offline builds and Estuary solo play were removed. Estuary still reads shared saves and leaves old individual data untouched. See [scope and commits](../odd/tasks/multiplayer-only.md). Independent checks passed 16/16 plus player-count and save probes. **Next:** try joining from a second device.
+
+## Coast turn feedback · 2026-12-18
+
+On the existing multiplayer-only worktree, [Amber Coast](amber-coast.md) now shows the next action, a pointer-following robber, bouncing idle dice, 3× slower dice and harvest flights, and legal trade partners with separate 2:1 resources. See `prototype/coast-{panels,app,harvest,sound-events}.mjs`, `coast-trade.jsx`, `coast{,-chart}.css` and [private views](private-online-rooms.md): `server/coast-match.mjs` sends remaining discards only to the active discarder.
+
+Passed 106 Node, 92 browser, 1 simulated production and 7 independent focused checks. Fixed a 320px dice overlap; an Estuary timeout passed on retry and in the full rerun. Baseline projections and checkpoints matched apart from the new count. Shell policy blocked cleanup of the external temporary build folder. **Next:** check motion readability on a physical phone. No deployment.
+
 ## Coast tabletop sound · 2026-12-17
 
 [Amber Coast](amber-coast.md) has 17 original sounds for confirmed moves, card receipts, trades, turns, the ten-second warning, rooms and victory. Mute and volume persist between the lobby and board. See `prototype/coast-{foley,audio,sound-events,sound-controls}.mjs` and [verification](../odd/tasks/coast-tabletop-audio.md). Firefox can start its device after the first move, so the mixer holds new cues for up to 500 ms and drops them on mute.
