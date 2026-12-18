@@ -130,7 +130,7 @@ test('the trade partner list routes bank and port exchanges to the matching lega
   Object.assign(match.state.players[0].resources, { wood: 2, brick: 4 });
   const wood = { type: 'bank', give: 'wood', get: 'ore' };
   const brick = { type: 'bank', give: 'brick', get: 'wheat' };
-  match.legal = [{ type: 'end' }, wood, brick];
+  match.legal = [{ type: 'end' }, wood, brick, { type: 'offer', player: 1, give: { wood: 1 }, get: { ore: 1 } }];
   const moves = [];
   await page.route(url => url.pathname === api, route => {
     if (route.request().method() === 'POST') moves.push(route.request().postDataJSON().action);
@@ -144,7 +144,7 @@ test('the trade partner list routes bank and port exchanges to the matching lega
   for (const [destination, give, get, expected] of [
     ['Bank (4:1)', '4 Brick', '1 Grain', brick],
     ['Port (3:1)', '3 Brick', '1 Grain', brick],
-    ['Specialty port (2:1)', '2 Timber', '1 Ore', wood],
+    ['Timber (2:1)', '2 Timber', '1 Ore', wood],
   ]) {
     if (destination === 'Port (3:1)') ownPort(null);
     await page.goto(web.origin + '/online?lang=en');
@@ -153,7 +153,10 @@ test('the trade partner list routes bank and port exchanges to the matching lega
     const button = name => dialog.getByRole('button', { name, exact: true });
     assert.equal(await dialog.locator('[aria-pressed=true]').count(), 0);
     assert.ok(await button('Sol').isEnabled());
-    assert.equal(await button('Bank (4:1)').isDisabled(), destination !== 'Bank (4:1)');
+    assert.equal(await button('Bank (4:1)').count(), Number(destination === 'Bank (4:1)'));
+    assert.equal(await button('Port (3:1)').count(), Number(destination !== 'Bank (4:1)'));
+    assert.equal(await dialog.locator('#coast-partner button:disabled').count(), 0);
+    assert.match(await button('Timber (2:1)').innerText(), /Timber/);
     await button(destination).click();
     assert.ok(await button('Make exchange').isDisabled());
     assert.equal(await dialog.getByRole('group', { name: 'You give' }).locator('button:enabled').count(), 1);
@@ -165,6 +168,21 @@ test('the trade partner list routes bank and port exchanges to the matching lega
     assert.deepEqual(moves.at(-1), expected);
   }
   assert.equal(moves.length, 3);
+  ownPort('brick');
+  match.legal = [{ type:'end' }, wood, brick];
+  await page.setViewportSize({ width:320, height:740 });
+  await page.goto(web.origin + '/online?lang=es');
+  await page.getByRole('button', { name: 'Comerciar', exact: true }).click();
+  const partners = page.getByRole('group', { name: 'Negociar con' });
+  assert.deepEqual(await partners.locator('button').evaluateAll(buttons => buttons.map(b => b.ariaLabel).sort()),
+    ['Ladrillo (2:1)', 'Madera (2:1)']);
+  assert.ok(await partners.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await partners.getByRole('button', { name: 'Madera (2:1)' }).click();
+  await page.getByRole('button', { name: 'Dar 2 Madera' }).click();
+  await partners.getByRole('button', { name: 'Ladrillo (2:1)' }).click();
+  assert.equal(await page.getByRole('button', { name: 'Dar 2 Madera' }).isEnabled(), false);
+  assert.equal(await page.getByRole('button', { name: 'Dar 2 Ladrillo' }).isEnabled(), true);
+  assert.equal(await page.getByRole('button', { name: 'Cambiar', exact:true }).isEnabled(), false);
 });
 
 test('private rooms remember the last accepted nickname and forget a blank one', async t => {

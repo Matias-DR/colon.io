@@ -310,6 +310,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-trade-heading > span { color: var(--muted-foreground); font-size: .75rem; text-align: right; }
 .ac-trade-partners, .ac-trade-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 6px; }
 .ac-trade-partners + .ac-trade-partners { margin-top: 6px; }
+.ac-trade-partners.ac-markets { grid-auto-flow: row; grid-template-columns: repeat(auto-fit,minmax(86px,1fr)); }
 .ac-trade-partners button { height: auto; padding: 5px; border-color: var(--border); gap: 5px; font-size: .8125rem; }
 .ac-trade-partners span { color: var(--seat); }
 .ac-trade-partners [aria-pressed=true] span { color: inherit; }

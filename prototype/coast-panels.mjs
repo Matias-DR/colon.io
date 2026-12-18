@@ -171,7 +171,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
       make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt'),result);
   } else if(phase==='main') {
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
-      <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt')}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
+      <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt',{disabled:!available('offer') && !available('bank')})}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
   }
   if(s.actor===viewer && (phase==='roll'||phase==='main') && !mapMode) {
     const cards=Object.keys(p.development).filter(k=>p.development[k]>0);
