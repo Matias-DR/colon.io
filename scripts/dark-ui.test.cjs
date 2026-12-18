@@ -15,7 +15,8 @@ test('Coast has one dark palette and readable action, text and chart colors unde
   for (const colorScheme of ['light', 'dark']) {
     const page = await browser.newPage({ colorScheme });
     page.setDefaultTimeout(7000);
-    await page.goto(web.origin + '/?lang=en&seed=CHECK');
+    await require('./coast-room-fixture.cjs').roomFixture(page);
+    await page.goto(web.origin + '/?lang=en');
     await page.locator('#coast-seats [aria-current=true]').waitFor();
     const result = await page.evaluate(() => {
       const css = getComputedStyle(document.documentElement);

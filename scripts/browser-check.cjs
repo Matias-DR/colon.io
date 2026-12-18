@@ -23,7 +23,7 @@ after(async () => {
 });
 
 async function openMatch(t, draws, viewport, reducedMotion, {
-  autoRollSolo = true, origin = server.origin, keepDrawsOnReload = false,
+  origin = server.origin, keepDrawsOnReload = false,
 } = {}) {
   const page = await browser.newPage({ viewport, reducedMotion: reducedMotion ?? "reduce" });
   page.setDefaultTimeout(3500);
@@ -54,13 +54,12 @@ async function openMatch(t, draws, viewport, reducedMotion, {
   }
   // Gameplay fixtures use the public Skip action; motion tests pass a preference to watch playback.
   if (reducedMotion === undefined) {
-    await page.addInitScript((autoRollSolo) => {
+    await page.addInitScript(() => {
       new MutationObserver(() => {
         const skip = document.querySelector("#skip-playback");
         if (skip) skip.click();
-        else if (autoRollSolo) document.querySelector("#match.solo [data-tide-roll]")?.click();
       }).observe(document, { childList: true, subtree: true });
-    }, autoRollSolo);
+    });
   }
   const legacy = new URL(origin);
   legacy.searchParams.set("board", "estuary");
@@ -75,6 +74,15 @@ const totals = (page) => page.locator("#crew li").evaluateAll((cards) => Object.
   cards.map((card) => [card.dataset.seat, [...card.querySelectorAll("dd")].map((stat) => Number(stat.textContent))])));
 const cargo = (page, seat) => text(page, `#crew [data-seat="${seat}"] .crew-cargo span`);
 const pickerIsOpen = (picker) => picker.evaluate((element) => element.matches(":open"));
+
+async function assertOutcomeInBoard(page) {
+  const board = await page.locator(".estuary-map svg").boundingBox();
+  const title = await page.locator("#command-title").boundingBox();
+  const reason = await page.locator("#prompt").boundingBox();
+  const height = page.viewportSize().height;
+  assert.ok(title.y >= Math.max(0, board.y) && reason.y + reason.height <= Math.min(height, board.y + board.height),
+    "Winner and deciding reason are visible together on the board without scrolling");
+}
 
 async function changeLanguage(page, language) {
   const picker = page.getByRole("combobox");
@@ -355,203 +363,6 @@ test("completes the 12-turn paper match across language switches without exposin
   assert.equal(await page.locator("html").getAttribute("lang"), "es");
 });
 
-test("plays all 12 solo turns from the map after showing the passage price", async (t) => {
-  const page = await openMatch(t, [3, 4, ...Array(11).fill(3)]);
-  const play = (name) => click(page, name);
-  const ford = page.locator('#map-routes [data-route="ford"]');
-  const road = page.locator('#map-routes [data-route="road"]');
-
-  await play("Play solo");
-  assert.equal(await text(page, "#turn"), "Round 1 of 4 · Player C");
-  assert.deepEqual(await page.locator(".map-route-state").allTextContents(),
-    ["Ask to cross · Player A", "Ask to cross · Player B", "Open · 2 actions"]);
-  assert.equal(await ford.evaluate((element) => element === document.activeElement), true);
-  await page.keyboard.press("Enter");
-  assert.equal(await ford.getAttribute("aria-pressed"), "true");
-  assert.equal(await text(page, "#command-title"), "Stone Ford");
-  await play("Ask for passage");
-  assert.match(await ford.innerText(), /1 coin/);
-  assert.equal(await text(page, "#turn"), "Round 1 of 4 · Player C");
-  assert.deepEqual((await totals(page)).C, [0, 3, 3]);
-  assert.equal(await cargo(page, "C"), "No cargo");
-
-  await changeLanguage(page, "es");
-  assert.equal(await ford.getAttribute("aria-pressed"), "true");
-  assert.match(await ford.innerText(), /Vado de Piedra\s+.*1 moneda/);
-  await page.setViewportSize({ width: 320, height: 740 });
-  const pins = await page.locator(".map-route").evaluateAll((elements) => elements.map((element) => {
-    const { left, right, top, bottom, height } = element.getBoundingClientRect();
-    return { left, right, top, bottom, height };
-  }));
-  assert.ok(pins.every((pin, index) => pin.height >= 44 && pin.left >= 0 && pin.right <= 320 &&
-    (index === 0 || pins[index - 1].bottom < pin.top)), "Narrow Spanish map targets fit without overlapping");
-  assert.equal(await page.locator("#crew").evaluate((element) => element.scrollWidth <= element.clientWidth), true);
-  await play("Pagar 1 moneda y entregar");
-  assert.match(await text(page, "#update"), /pagó 1 moneda/);
-  assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Jugador C");
-  assert.deepEqual((await totals(page)).C, [1, 2, 3]);
-  assert.equal(await cargo(page, "C"), "Sin carga");
-
-  await road.click();
-  await play("Iniciar entrega");
-  assert.equal(await text(page, "#turn"), "Ronda 3 de 4 · Jugador C");
-  await road.click();
-  await play("Completar entrega");
-  assert.equal(await text(page, "#turn"), "Ronda 4 de 4 · Jugador C");
-  await play("Reclutar (+2 de fuerza)");
-
-  assert.equal(await text(page, "#turn"), "Fin de partida · 12 turnos");
-  await assertOutcomeInBoard(page);
-  assert.equal(await text(page, "#command-title"), "Gana el rival A");
-  assert.equal(await text(page, "#prompt"), "Empató en entregas y ganó con 4 monedas.");
-  assert.equal(await text(page, "#crew [data-winner] [data-deciding] dd"), "4");
-  assert.deepEqual(await totals(page), { C: [2, 2, 5], A: [4, 4, 3], B: [4, 3, 3] });
-  await changeLanguage(page, "en");
-  assert.equal(await text(page, "#turn"), "Match over · 12 turns");
-  assert.equal(await text(page, "#prompt"), "Tied on deliveries; won with 4 coins.");
-  await changeLanguage(page, "es");
-  await play("Nueva partida");
-  assert.equal(await ford.isVisible(), false);
-  assert.equal(await page.getByRole("button", { name: "Jugar solo" }).count(), 1);
-});
-
-test("solo focuses the delivery-ready route after starting a detour", async (t) => {
-  const page = await openMatch(t, [3, 4, 5, 3, 3, 3, 3, 3]);
-  const road = page.locator('#map-routes [data-route="road"]');
-  const ford = page.locator('#map-routes [data-route="ford"]');
-  const ferry = page.locator('#map-routes [data-route="ferry"]');
-
-  await changeLanguage(page, "es");
-  await click(page, "Jugar solo");
-  const initialFerry = await ferry.innerText();
-  await road.click();
-  await click(page, "Iniciar entrega");
-
-  assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Jugador C");
-  assert.match(await ford.innerText(), /Cerrado/);
-  assert.match(await ferry.innerText(), /Desvío pendiente · Jugador [AB]/);
-  assert.match(initialFerry, /Pide paso · Jugador B/);
-  assert.match(await road.innerText(), /Carga lista para entregar/);
-  assert.equal(await page.locator("#map-routes button:focus").getAttribute("data-route"), "road");
-  await page.keyboard.press("Enter");
-  const finish = page.getByRole("button", { name: "Completar entrega", exact: true });
-  assert.equal(await finish.evaluate((element) => element === document.activeElement), true);
-  await page.keyboard.press("Enter");
-
-  assert.match(await text(page, "#update"), /entregó por el Camino de la Cresta: \+1 Entrega/);
-  assert.deepEqual((await totals(page)).C, [1, 3, 3]);
-  assert.equal(await cargo(page, "C"), "Sin carga");
-  assert.equal(await page.getByRole("dialog").count(), 0);
-});
-
-async function assertOutcomeInBoard(page) {
-  const board = await page.locator(".estuary-map svg").boundingBox();
-  const title = await page.locator("#command-title").boundingBox();
-  const reason = await page.locator("#prompt").boundingBox();
-  const height = page.viewportSize().height;
-  assert.ok(title.y >= Math.max(0, board.y) && reason.y + reason.height <= Math.min(height, board.y + board.height),
-    "Winner and deciding reason are visible together on the board without scrolling");
-}
-
-for (const result of [
-  {
-    reason: "seat order", roll: 3, winner: "A", contracts: [1, 4, 4],
-    explanation: "Tied on deliveries and coins. Turn order breaks the tie: C, A, B.",
-  },
-  { reason: "deliveries", roll: 5, winner: "B", contracts: [1, 2, 3], explanation: "Most deliveries: 3." },
-]) {
-  test("solo reports a final win by " + result.reason, async (t) => {
-    const page = await openMatch(t, [3, 4, ...Array(11).fill(result.roll)]);
-    const road = page.locator('#map-routes [data-route="road"]');
-    await click(page, "Play solo");
-    await road.click();
-    await click(page, "Start delivery");
-    await road.click();
-    await click(page, "Finish delivery");
-    await click(page, "Recruit (+2 strength)");
-    await click(page, "Recruit (+2 strength)");
-
-    assert.equal(await text(page, "#turn"), "Match over · 12 turns");
-    await page.setViewportSize({ width: 360, height: 640 });
-    await assertOutcomeInBoard(page);
-    assert.equal(await text(page, "#command-title"), "Rival " + result.winner + " wins");
-    assert.equal(await text(page, "#prompt"), result.explanation);
-    const winningCard = page.locator("#crew [data-winner]");
-    assert.equal(await winningCard.getAttribute("data-seat"), result.winner);
-    assert.equal(await winningCard.locator(".crew-winner").textContent(), "Winner");
-    const scoreboard = await totals(page);
-    assert.deepEqual(["C", "A", "B"].map((seat) => scoreboard[seat].slice(0, 2)),
-      result.contracts.map((contracts) => [contracts, 3]));
-    assert.equal(await page.getByRole("dialog").count(), 0);
-  });
-}
-
-test("solo pauses for private defense and marks a tide-closed route on a narrow board", async (t) => {
-  const page = await openMatch(t, [1, 4, 3, 3, 3, 5, 3]);
-  await page.setViewportSize({ width: 360, height: 780 });
-  await click(page, "Play solo");
-  assert.equal(await text(page, "#turn"), "Round 1 of 4 · Player B");
-  const ferry = page.locator('#map-routes [data-route="ferry"]');
-  assert.match(await ferry.innerText(), /No toll · Your crossing/);
-  await ferry.click();
-  await click(page, "Deliver");
-  assert.equal(await text(page, "#command-title"), "Defend Harbor Ferry");
-  assert.doesNotMatch(await page.locator("body").ariaSnapshot(), /spent 3/);
-  assert.deepEqual((await totals(page)).B, [1, 3, 3]);
-  assert.equal(await cargo(page, "B"), "No cargo");
-
-  await changeLanguage(page, "es");
-  assert.equal(await text(page, "#command-title"), "Defiende el Transbordador del Puerto");
-  assert.match(await text(page, "#prompt"), /Puedes gastar 0 puntos de fuerza/);
-  assert.doesNotMatch(await page.locator("body").ariaSnapshot(), /gastó 3/);
-  await click(page, "Gastar 1 de fuerza");
-  assert.match(await text(page, "#update"), /A gastó 3 de fuerza; B gastó 1/);
-  assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Jugador B");
-  const ford = page.locator('#map-routes [data-route="ford"]');
-  assert.match(await ford.innerText(), /Cerrado/);
-  assert.match(await ferry.innerText(), /Pide paso · Jugador A/);
-  assert.equal(await page.locator("#map-routes button:focus").getAttribute("data-route"), "ferry");
-  assert.equal(await ferry.getAttribute("aria-pressed"), "false");
-  const afterDefense = await totals(page);
-  await page.keyboard.press("Enter");
-  assert.equal(await text(page, "#command-title"), "Transbordador del Puerto");
-  assert.equal(await text(page, "#controls button:focus"), "Pedir paso");
-  await page.keyboard.press("Enter");
-  assert.match(await ferry.innerText(), /1 moneda · Jugador A/);
-  assert.equal(await text(page, "#controls button:focus"), "Pagar 1 moneda y entregar");
-  assert.deepEqual(await totals(page), afterDefense);
-  assert.equal(await text(page, "#turn"), "Ronda 2 de 4 · Jugador B");
-  await ford.click();
-  assert.match(await text(page, "#prompt"), /Cerrado · Marea alta/);
-  assert.deepEqual(await page.locator("#controls button").allTextContents(), ["Reclutar (+2 de fuerza)"]);
-});
-
-test("solo keeps a viewport-wide board, public player cards and one action dock", async (t) => {
-  const page = await openMatch(t, [3, 4]);
-  await page.setViewportSize({ width: 1280, height: 760 });
-  await click(page, "Play solo");
-  const cards = page.locator("#crew li");
-  assert.deepEqual(await cards.locator("h3").allTextContents(), ["You · C", "Rival · A", "Rival · B"]);
-  assert.deepEqual(await cards.first().locator("dd").allTextContents(), ["0", "3", "3"]);
-  assert.equal(await page.locator(".ledger").isVisible(), false);
-  await page.locator('#map-routes [data-route="ford"]').click();
-  assert.deepEqual(await page.locator("#controls button").allTextContents(), ["Ask for passage", "Contest crossing", "Recruit (+2 strength)"]);
-
-  for (const [width, height] of [[1280, 760], [320, 740]]) {
-    await page.setViewportSize({ width, height });
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const bounds = async (selector) => page.locator(selector).boundingBox();
-    const stage = await bounds(".solo .tabletop");
-    const board = await bounds(".estuary-map svg");
-    const hud = await bounds("#crew");
-    const dock = await bounds(".solo .command");
-    assert.ok(stage.height >= height && board.width >= width - 2, "The board fills the game stage");
-    assert.ok(hud.y >= 0 && hud.y + hud.height <= board.y && dock.y + dock.height <= height,
-      "Stats and actions stay visible without covering the map");
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-  }
-});
-
 for (const viewport of [{ width: 1334, height: 595 }, { width: 360, height: 640 }]) {
   test(`opens on the full estuary at ${viewport.width}×${viewport.height} before choosing a mode`, async (t) => {
     const page = await openMatch(t, undefined, viewport);
@@ -567,7 +378,7 @@ for (const viewport of [{ width: 1334, height: 595 }, { width: 360, height: 640 
     const box = await chooser.boundingBox();
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width &&
       box.y + box.height <= viewport.height, "The chooser floats inside the map viewport");
-    assert.equal(await page.getByRole("button", { name: "Play solo", exact: true }).isVisible(), true);
+    assert.equal(await page.getByRole("button", { name: /play solo|jugar solo/i }).count(), 0);
     assert.equal(await page.getByRole("button", { name: "3 players on one device", exact: true }).isVisible(), true);
     assert.equal(await page.locator("#map-routes").isVisible(), false);
     assert.equal(await page.evaluate(() => window.scrollY), 0);
@@ -803,7 +614,7 @@ const historyEvents = (page) =>
   historyRows(page).evaluateAll((rows) => rows.map((row) => [row.dataset.event, row.dataset.seat]));
 
 async function timedMatch(t, draws) {
-  const page = await openMatch(t, draws, { width: 320, height: 640 }, undefined, { autoRollSolo: false });
+  const page = await openMatch(t, draws, { width: 320, height: 640 });
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 1000);
@@ -833,89 +644,6 @@ test("the shared tide rolls at eight seconds without restarting on a language ch
   assert.deepEqual(await historyEvents(page), [["recruit", "C"], ["rolled", "A"]]);
   assert.equal(await page.getByRole("button", { name: "Reclutar (+2 de fuerza)", exact: true }).isVisible(), true);
 });
-
-for (const manual of [true, false]) {
-  const label = manual ? "a manual roll beats its timeout" : "its own timeout rolls automatically";
-  test("solo hands the die to the human and " + label + " exactly once", async (t) => {
-    const page = await timedMatch(t, [6, 6, 3, 3, 5]);
-    await timedPress(page, "Play solo");
-    await timedPress(page, "Recruit (+2 strength)");
-    const rolls = async () => (await historyEvents(page)).filter(([type]) => type === "rolled");
-    const rivals = [["rolled", "A"], ["rolled", "B"]];
-    assert.deepEqual(await rolls(), rivals);
-    const roll = page.getByRole("button", { name: "Roll tide for C", exact: true });
-    assert.equal(await roll.isVisible(), true);
-    await page.clock.runFor(7999);
-    assert.deepEqual(await rolls(), rivals);
-    if (manual) await roll.evaluate((button) => { button.click(); button.click(); });
-    await page.clock.runFor(1);
-    const expected = [...rivals, ["rolled", "C"]];
-    assert.deepEqual(await rolls(), expected);
-    assert.match(await historyRows(page).last().textContent(), /C rolled 5/);
-    assert.equal(await text(page, "#tide"), "High tide");
-    await page.clock.runFor(8000);
-    assert.deepEqual(await rolls(), expected);
-    assert.equal(await page.getByRole("button", { name: "Recruit (+2 strength)", exact: true }).isVisible(), true);
-  });
-}
-
-const soloPlaytestRolls = [1, 3, 5, 5, 3, 1, 3, 1, 5, 3, 5];
-for (const opening of ["pay", "capture"]) {
-  test(`replays the paired solo playtest when C chooses to ${opening}`, async (t) => {
-    const page = await openMatch(t, [6, 6, ...soloPlaytestRolls]);
-    const play = (name) => click(page, name);
-    const select = (route) => routePin(page, route).click();
-    const payForFord = async () => {
-      await select("ford");
-      await play("Ask for passage");
-      await play("Pay 1 coin and deliver");
-    };
-    await play("Play solo");
-    assert.equal(await text(page, "#turn"), "Round 1 of 4 · Player C");
-
-    let winner;
-    let verdict;
-    let scores;
-    if (opening === "pay") {
-      await payForFord();
-      assert.deepEqual((await totals(page)).C, [1, 2, 3]);
-      await payForFord();
-      for (const route of ["ford", "ferry"]) {
-        await select(route);
-        await play("Ask for passage");
-        assert.match(await text(page, "#update"), /A refused passage/);
-      }
-      await select("road");
-      await play("Start delivery");
-      await select("road");
-      await play("Finish delivery");
-      winner = "Rival A wins";
-      verdict = "Tied on deliveries; won with 5 coins.";
-      scores = { A: [3, 5, 0], B: [2, 3, 1], C: [3, 1, 3] };
-    } else {
-      await select("ford");
-      await play("Contest crossing");
-      await play("Spend 3 strength");
-      assert.deepEqual((await totals(page)).C, [0, 3, 0]);
-      for (let turn = 0; turn < 2; turn += 1) {
-        await select("ford");
-        await play("Deliver");
-      }
-      await play("Spend 0 strength");
-      await play("Recruit (+2 strength)");
-      winner = "You win · Player C";
-      verdict = "Tied on deliveries and coins. Turn order breaks the tie: C, A, B.";
-      scores = { A: [2, 3, 1], B: [2, 3, 2], C: [2, 3, 2] };
-    }
-
-    await page.getByRole("heading", { name: winner, exact: true }).waitFor();
-    assert.equal(await text(page, "#turn"), "Match over · 12 turns");
-    assert.equal(await text(page, "#prompt"), verdict);
-    assert.deepEqual(await totals(page), scores);
-    const rolls = await page.locator('#history-entries li[data-event="rolled"]').allTextContents();
-    assert.deepEqual(rolls.map((row) => Number(row.match(/rolled ([1-6])\./)?.[1])), soloPlaytestRolls);
-  });
-}
 
 test("match history keeps public actions in order through the result and clears for a new match", async (t) => {
   const page = await openMatch(t, [6, 6, ...Array(11).fill(3), 6, 6], { width: 1334, height: 595 });
@@ -962,24 +690,6 @@ test("match history keeps public actions in order through the result and clears 
   await click(page, "3 jugadores en un dispositivo");
   await click(page, "Iniciar nueva partida");
   assert.deepEqual(await historyEvents(page), []);
-});
-
-test("skipping a solo sequence records every action exactly once without exposing later steps early", async (t) => {
-  const page = await openMatch(t, [6, 6, 3, 3, 3], undefined, "no-preference");
-  await click(page, "Play solo");
-  await click(page, "Recruit (+2 strength)");
-  await motionStep(page, "recruit");
-  assert.deepEqual(await historyEvents(page), [["recruit", "C"]]);
-  await click(page, "Skip animation");
-  const expected = [
-    ["recruit", "C"], ["rolled", "A"], ["delivery", "A"], ["rolled", "B"], ["delivery", "B"],
-  ];
-  assert.deepEqual(await historyEvents(page), expected);
-  assert.match(await historyRows(page).nth(1).textContent(), /A rolled 3\. Middle tide/);
-  await click(page, "Roll tide for C");
-  await click(page, "Skip animation");
-  await routePin(page, "road").click();
-  assert.deepEqual(await historyEvents(page), [...expected, ["rolled", "C"]]);
 });
 
 test("each seat shares one color across its card, base, turn and animation", async (t) => {
@@ -1338,34 +1048,6 @@ test("turn playback waits for contest reveal and keeps the same effect across la
   assert.equal(await text(page, "#update"), "Salió 3. Marea media.");
 });
 
-test("turn playback shows both solo rivals in order before returning to the human", async (t) => {
-  const page = await openMatch(t, [6, 6, 3, 3, 3], undefined, "no-preference");
-  await click(page, "Play solo");
-  await click(page, "Recruit (+2 strength)");
-  for (const [type, seat, phrase] of [
-    ["recruit", "C", /C recruited/], ["rolled", "A", /^$/],
-    ["delivery", "A", /A delivered/], ["rolled", "B", /^$/],
-    ["delivery", "B", /B delivered/], ["rolled", "C", /^$/],
-  ]) {
-    if (type === "rolled" && seat === "C") await click(page, "Roll tide for C");
-    const step = await motionStep(page, type);
-    assert.match(await text(page, "#turn"), new RegExp("Player " + seat));
-    assert.match(await text(page, "#update"), phrase);
-    if (type === "rolled") assert.equal(await step.locator(".motion-die-cube").count(), 1);
-    assert.equal(await routePin(page, "road").isDisabled(), true);
-    assert.equal(await page.getByRole("button", { name: "Recruit (+2 strength)", exact: true }).count(), 0);
-    if (type === "rolled" && seat === "C") {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-    } else {
-      await finishMotion(step);
-    }
-  }
-  await page.getByRole("button", { name: "Recruit (+2 strength)", exact: true }).waitFor();
-  assert.equal(await text(page, "#turn"), "Round 2 of 4 · Player C");
-  assert.deepEqual(await totals(page), { C: [0, 3, 5], A: [1, 3, 3], B: [1, 3, 3] });
-  assert.equal(await page.locator("#turn-motion[data-event]").count(), 0);
-});
-
 test("the victory seal plays by default after the last action without replay on a locale change", async (t) => {
   const page = await openMatch(t, [6, 6, ...Array(11).fill(3)], { width: 360, height: 640 }, "reduce");
   await click(page, "3 players on one device");
@@ -1407,8 +1089,24 @@ test("the victory seal plays by default after the last action without replay on 
   assert.equal(await stamp.isVisible(), false);
 });
 
-const recoveryKey = "riskon.local-match";
+const recoveryKey = "riskon.shared-match";
 const savedMatch = (page) => page.evaluate((key) => localStorage.getItem(key), recoveryKey);
+
+test("local recovery: an earlier shared game resumes without rewriting the old slot", async t => {
+  const page = await openMatch(t, [6, 6]);
+  await click(page, "3 players on one device");
+  const raw = await savedMatch(page);
+  await page.evaluate(key => {
+    localStorage.setItem("riskon.local-match", localStorage.getItem(key));
+    localStorage.removeItem(key);
+  }, recoveryKey);
+  await page.reload();
+  await click(page, "Continue");
+  assert.equal(await savedMatch(page), null);
+  await click(page, "Recruit (+2 strength)");
+  assert.equal(JSON.parse(await savedMatch(page)).payload.checkpoint.completedTurns, 1);
+  assert.equal(await page.evaluate(() => localStorage.getItem("riskon.local-match")), raw);
+});
 const drawsUsed = (page) => page.evaluate(() => Number(sessionStorage.getItem("test-draws-used")));
 const publicCheckpoint = async (page) => ({
   turn: await text(page, "#turn"),
@@ -1466,40 +1164,6 @@ test("local recovery: shared play restores a toll and a resolved tide, then comp
   assert.equal(await drawsUsed(page), 13);
 });
 
-test("local recovery: solo restores standings, history and the human seat in Spanish and finishes", async (t) => {
-  const page = await openMatch(t, [3, 4, ...Array(11).fill(3)], undefined, undefined, {
-    autoRollSolo: false, keepDrawsOnReload: true,
-  });
-  await click(page, "Play solo");
-  await routePin(page, "ford").click();
-  await click(page, "Ask for passage");
-  await click(page, "Pay 1 coin and deliver");
-  await click(page, "Roll tide for C");
-  await changeLanguage(page, "es");
-  const before = await publicCheckpoint(page);
-  await page.reload();
-  await changeLanguage(page, "es");
-  await click(page, "Continuar");
-  assert.deepEqual(await publicCheckpoint(page), before);
-  assert.equal(await page.locator("#crew [data-player=you]").getAttribute("data-seat"), "C");
-  assert.equal(await drawsUsed(page), 5, "resolved rival turns and the human roll must not run again");
-
-  for (let round = 2; round <= 4; round += 1) {
-    if (round > 2) await click(page, "Tirar el dado de marea (C)");
-    await click(page, "Reclutar (+2 de fuerza)");
-  }
-  await page.getByRole("heading", { name: "Gana el rival A", exact: true }).waitFor();
-  assert.equal(await text(page, "#turn"), "Fin de partida · 12 turnos");
-  assert.deepEqual(await totals(page), { C: [1, 2, 9], A: [4, 4, 3], B: [4, 3, 3] });
-  const expected = [["quote", "A"], ["delivery", "C"]];
-  for (let turn = 1; turn < 12; turn += 1) {
-    const seat = ["C", "A", "B"][turn % 3];
-    expected.push(["rolled", seat], [seat === "C" ? "recruit" : "delivery", seat]);
-  }
-  assert.deepEqual(await historyEvents(page), expected);
-  assert.equal(await drawsUsed(page), 13);
-});
-
 test("local recovery: a shared contest discards unrevealed bids but keeps the public reveal even during playback", async (t) => {
   const page = await openMatch(t, [6, 6, 3], undefined, "no-preference", { keepDrawsOnReload: true });
   const contest = async (attack, defense) => {
@@ -1536,52 +1200,31 @@ test("local recovery: a shared contest discards unrevealed bids but keeps the pu
   assert.equal(await drawsUsed(page), 2);
 });
 
-test("local recovery: restores a solo defense prompt without storing the rival bid or repeating its roll", async (t) => {
-  const page = await openMatch(t, [1, 4, 3, 3, 3, 5, 3], undefined, undefined, { keepDrawsOnReload: true });
-  await click(page, "Play solo");
-  await routePin(page, "ferry").click();
-  await click(page, "Deliver");
-  assert.equal(await text(page, "#command-title"), "Defend Harbor Ferry");
-  const before = await publicCheckpoint(page);
-  const safe = await savedMatch(page);
-  await page.reload();
-  await click(page, "Continue");
-  assert.ok(safe, "public turns are saved before the rival asks for defense");
-  assert.doesNotMatch(safe, /"(attack|defense|pendingDefense)"\s*:/);
-  assert.equal(await savedMatch(page), safe);
-  assert.deepEqual(await publicCheckpoint(page), before);
-  assert.equal(await text(page, "#command-title"), "Defend Harbor Ferry");
-  assert.equal(await drawsUsed(page), 6);
-  await click(page, "Spend 1 strength");
-  assert.deepEqual((await historyEvents(page)).slice(before.history.length), [["contest", "A"], ["rolled", "B"]]);
-  assert.equal(await drawsUsed(page), 7);
-});
-
 test("local recovery: replacing a valid save requires confirmation in either language", async (t) => {
   const page = await openMatch(t, [6, 6, 3, 4], undefined, undefined, { keepDrawsOnReload: true });
   await click(page, "3 players on one device");
   await click(page, "Recruit (+2 strength)");
   const saved = await savedMatch(page);
   await page.reload();
-  await click(page, "Play solo");
+  await click(page, "3 players on one device");
   const alert = page.getByRole("dialog", { name: "Start a new match?" });
   assert.equal(await alert.isVisible(), true);
   assert.equal(await page.locator(":focus").textContent(), "Cancel");
   await page.keyboard.press("Escape");
   await alert.waitFor({ state: "hidden" });
-  assert.equal(await page.locator(":focus").textContent(), "Play solo");
+  assert.equal(await page.locator(":focus").textContent(), "3 players on one device");
   assert.equal(await savedMatch(page), saved);
   assert.equal(await drawsUsed(page), 2);
 
   await changeLanguage(page, "es");
-  await click(page, "Jugar solo");
+  await click(page, "3 jugadores en un dispositivo");
   const aviso = page.getByRole("dialog", { name: "¿Iniciar una partida nueva?" });
   assert.equal(await aviso.isVisible(), true);
   await click(page, "Cancelar");
   assert.equal(await savedMatch(page), saved);
-  await click(page, "Jugar solo");
+  await click(page, "3 jugadores en un dispositivo");
   await click(page, "Iniciar nueva partida");
-  await page.locator("#crew [data-player=you]").waitFor();
+  await page.locator("#crew li").first().waitFor();
   assert.notEqual(await savedMatch(page), saved);
   assert.deepEqual(await historyEvents(page), []);
   assert.equal(await drawsUsed(page), 4);

@@ -1,10 +1,9 @@
 import { createGame, order } from "./game.mjs";
 import { translator } from "./i18n.mjs";
-import { createSoloMatch } from "./solo.mjs";
 import { createTurnPlayback } from "./turn-playback.mjs";
 import { createTideRollWindow, tideRollTime } from "./tide-roll-window.mjs";
 import { createVictoryStamp } from "./victory-stamp.mjs";
-import { decodeLocalMatch, encodeLocalMatch, localMatchKey } from "./local-match.mjs";
+import { decodeLocalMatch, encodeLocalMatch, localMatchKey, sharedMatchStorageKey } from "./local-match.mjs";
 import { estuaryVersion, paintEstuary } from "./estuary-terrain.mjs";
 import { classicEstuary, threePorts } from "./board-maps.mjs";
 import { mountThreePorts } from "./three-ports-view.mjs";
@@ -55,10 +54,8 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
   let seats = [];
   let screen = { type: "setup" };
   let notice = null;
-  let solo = null;
   let selectedRoute = null;
   let selectedPort = null;
-  let choosingAttack = false;
   let historyLanguage;
   let slot = readSlot();
   let replacement = null;
@@ -105,15 +102,12 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     notice = { type: "seatsDrawn", player: seats.indexOf("C") + 1 };
   }
 
-  function activateSolo() {
-    solo = createSoloMatch(game, seats[0], { waitForHumanRoll: true });
-    byId("base-" + solo.human).classList.add("human-base");
-  }
-
   function readSlot() {
     try {
-      const raw = window.localStorage.getItem(localMatchKey);
-      return { raw, match: decodeLocalMatch(raw) };
+      const storage = window.localStorage;
+      const raw = storage.getItem(sharedMatchStorageKey);
+      const legacy = raw === null ? storage.getItem(localMatchKey) : null;
+      return { raw, match: decodeLocalMatch(raw) ?? decodeLocalMatch(legacy) };
     } catch {
       return { raw: undefined, match: null };
     }
@@ -123,9 +117,9 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     try {
       const storage = window.localStorage;
       // Do not silently replace a slot that another tab has advanced or replaced.
-      if (storage.getItem(localMatchKey) === slot.raw) {
-        const raw = encodeLocalMatch({ mode: solo ? "solo" : "shared", seats, game, history });
-        storage.setItem(localMatchKey, raw);
+      if (storage.getItem(sharedMatchStorageKey) === slot.raw) {
+        const raw = encodeLocalMatch({ mode: "shared", seats, game, history });
+        storage.setItem(sharedMatchStorageKey, raw);
         slot.raw = raw;
         if (saveToast) toast.dismiss(saveToast);
         saveToast = undefined;
@@ -137,10 +131,10 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     saveToast = toast.error(t("saveUnavailable"), { id: saveToast });
   }
 
-  function startNewMatch(mode, approvedRaw, board = classicEstuary.id) {
+  function startNewMatch(board = classicEstuary.id, approvedRaw) {
     slot = readSlot();
     if (slot.match && approvedRaw !== slot.raw) {
-      replacement = { mode, board, raw: slot.raw };
+      replacement = { board, raw: slot.raw };
       replaceDialog.show({
         title: t("replaceMatchTitle"),
         html: `<p>${t("replaceMatchHint")}</p>
@@ -153,9 +147,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     }
     drawSeats();
     game = createGame({ board });
-    if (mode === "solo") activateSolo();
     saveConfirmed();
-    if (solo) finishSolo();
   }
 
   function continueMatch() {
@@ -165,11 +157,6 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     seats = slot.match.seats;
     history.push(...slot.match.history);
     screen = null;
-    if (slot.match.mode === "solo") {
-      activateSolo();
-      // A rival can derive a fresh private prompt from the board; prior receipts are never executed again.
-      solo.advance(recordAction);
-    }
   }
 
   function recordAction(receipt, before) {
@@ -184,25 +171,14 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     return recordAction(action(), before);
   }
 
-  function finishSolo(action) {
-    notice = action ? resolveAction(action) : null;
-    selectedRoute = null;
-    selectedPort = null;
-    choosingAttack = false;
-    solo.advance(recordAction);
-  }
-
   function resetMatch() {
     rollWindow.close();
-    if (solo) byId("base-" + solo.human).classList.remove("human-base");
     game = createGame();
     seats = [];
     screen = { type: "setup" };
     notice = null;
-    solo = null;
     selectedRoute = null;
     selectedPort = null;
-    choosingAttack = false;
     history.length = 0;
     slot = readSlot();
     if (saveToast) toast.dismiss(saveToast);
@@ -222,9 +198,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
 
   function throwTideDie() {
     const roll = () => ({ type: "rolled", ...game.rollTide() });
-    // Once solo playback finishes, return to the human's last action receipt in the dock.
-    if (solo) resolveAction(roll);
-    else announce(roll);
+    announce(roll);
     if (!playback.start()) render(true);
   }
 
@@ -240,7 +214,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     meter.setAttribute("aria-hidden", "true");
     meter.style.setProperty("--roll-left", remaining / tideRollTime);
     meter.style.setProperty("--roll-time", remaining + "ms");
-    display(t(solo ? "soloYourTurn" : "passTo", { seat }),
+    display(t("passTo", { seat }),
       t("rollHint", { seconds: tideRollTime / 1000 }), [roll, meter], false);
     if (focus) roll.focus();
   }
@@ -342,7 +316,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
 
   function mapStatus(route, seat, player = null) {
     const own = route.owner === seat;
-    const owner = own && solo ? t("soloOwned") : playerName(route.owner);
+    const owner = playerName(route.owner);
     if (!route.open) return t("mapClosed", { owner });
     if (player?.detour) return t("mapDetour", { owner });
     if (own || route.offer === 0) return t("mapFree", { owner });
@@ -352,13 +326,10 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
   }
 
   function renderCrew(state) {
-    const displayOrder = solo ? [solo.human, ...order.filter((seat) => seat !== solo.human)] : order;
-    const cards = displayOrder.map((seat) => {
+    const cards = order.map((seat) => {
       const data = state.players[seat];
-      const own = seat === solo?.human;
       const item = node("li", "");
       item.dataset.seat = seat;
-      if (own) item.dataset.player = "you";
       if (!state.winner && state.active === seat) item.setAttribute("aria-current", "true");
       const card = createLegacyCard(document, "", "crew-card");
       item.append(card);
@@ -371,8 +342,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
         stats.append(stat);
       }
       const cargo = t(data.detour ? "inTransit" : "noDetour");
-      const label = solo ? t(own ? "soloYou" : "soloRival", { seat })
-        : t("sharedPlayer", { seat, player: seats.indexOf(seat) + 1 });
+      const label = t("sharedPlayer", { seat, player: seats.indexOf(seat) + 1 });
       card.append(node("h3", label));
       if (state.winner?.seat === seat) {
         item.dataset.winner = "";
@@ -413,7 +383,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     const score = state.players[seat];
     const explanation = reason === "contracts" ? t("winContracts", { count: score.contracts })
       : reason === "coins" ? t("winCoins", { coins: coinLabel(score.coins) }) : t("winSeat");
-    const title = solo ? (seat === solo.human ? "soloWin" : "soloRivalWins") : "wins";
+    const title = "wins";
     display(t(title, { seat }), explanation, [button(t("newMatch"), resetMatch, true)], focus);
   }
 
@@ -431,41 +401,6 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
       : pins.find((pin) => pin.dataset.state === "ready")
         ?? pins.find((pin) => pin.dataset.state === "open");
     target.focus();
-  }
-
-  function renderSolo(state, defense, focus) {
-    const key = defense?.route ?? selectedRoute;
-    const player = state.players[solo.human];
-    const route = state.crossings.find((crossing) => crossing.key === key);
-
-    if (defense || choosingAttack) {
-      const min = defense ? 0 : 1;
-      const choices = Array.from({ length: player.strength - min + 1 }, (_, index) => {
-        const amount = min + index;
-        return commitButton(amount, () => finishSolo(() => defense ? solo.defend(amount) : solo.contest(key, amount)));
-      });
-      if (!defense) choices.push(button(t("soloBack"), () => { choosingAttack = false; }));
-      display(t(defense ? "soloDefend" : "contestRoute", { route: t(key) }),
-        t(defense ? "soloDefenseHint" : "soloAttackHint"), choices, focus, true);
-      return;
-    }
-
-    const actions = [];
-    let hint = t("selectRoute");
-    if (key === "road") {
-      hint = t(player.detour ? "cargoReady" : "roadStatus");
-      actions.push(button(t(player.detour ? "finishRoad" : "startRoad"), () => finishSolo(() => solo.deliver(key)), true));
-    } else if (route) {
-      hint = crossingHint(state, route, solo.human);
-      if (route.canDeliver) actions.push(button(route.offer > 0 ? t("deliverPaid", { coins: coinLabel(route.offer) }) : t("deliver"),
-        () => finishSolo(() => solo.deliver(key)), true));
-      if (route.canAsk && !player.detour) {
-        actions.push(button(t("ask"), () => { notice = resolveAction(() => solo.ask(key)); }, true));
-      }
-      if (route.canContest) actions.push(button(t("contestAction"), () => { choosingAttack = true; }));
-    }
-    actions.push(button(t("recruit"), () => finishSolo(solo.recruit)));
-    displayRouteActions(key ? t(key) : t("soloYourTurn"), hint, actions, key, focus);
   }
 
   function renderSharedActions(state, focus) {
@@ -521,9 +456,8 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
 
   for (const pin of [...routePins, ...portsView.routes.map(({ button }) => button)]) pin.addEventListener("click", () => {
     if (pin.disabled) return;
-    selectedRoute = selectedRoute === pin.dataset.route && !choosingAttack ? null : pin.dataset.route;
+    selectedRoute = selectedRoute === pin.dataset.route ? null : pin.dataset.route;
     selectedPort = selectedRoute ? threePorts.routes[selectedRoute]?.destination ?? null : null;
-    choosingAttack = false;
     render(true);
   });
   for (const { key, button } of portsView.ports) button.addEventListener("click", () => {
@@ -538,14 +472,11 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     const state = step?.before ?? game.view();
     const ports = state.board === threePorts.id;
     const choosingMode = screen?.type === "setup";
-    const defense = step ? null : solo?.pendingDefense();
-    const waitingForRoll = !step && !screen && !defense && state.phase === "roll" &&
-      (!solo || state.active === solo.human);
+    const waitingForRoll = !step && !screen && state.phase === "roll";
     if (!waitingForRoll) rollWindow.close();
     renderChart(state);
     renderTurn(state);
 
-    match.classList.toggle("solo", Boolean(solo));
     match.classList.toggle("is-setup", choosingMode);
     match.classList.toggle("is-result", Boolean(state.winner));
     match.classList.toggle("is-playing", Boolean(step));
@@ -553,21 +484,21 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     crew.hidden = historyPanel.hidden = choosingMode;
     map.hidden = choosingMode || ports;
     portsView.controls.hidden = choosingMode || !ports;
-    // Solo resolves ahead; the current roll also stays out of history until its reveal is played or skipped.
+    // The current roll stays out of history until its reveal is played or skipped.
     const historyCount = step?.historyCount ?? history.length;
     renderHistory(historyCount - Number(rolling));
 
     if (!choosingMode) {
       renderCrew(state);
-      const locked = Boolean(step || screen || defense || state.winner || state.phase === "roll");
-      const route = step ? step.receipt.route : defense?.route ?? selectedRoute;
+      const locked = Boolean(step || screen || state.winner || state.phase === "roll");
+      const route = step ? step.receipt.route : selectedRoute;
       if (ports) {
         portsView.render({ state, selectedRoute: route,
           selectedPort: threePorts.routes[route]?.destination ?? selectedPort, locked,
           history: history.slice(0, historyCount - Number(Boolean(step))), t,
           describe: (crossing) => mapStatus(crossing, state.active, locked ? null : state.players[state.active]),
         });
-      } else renderRoutePins(state, solo?.human ?? state.active, route, locked);
+      } else renderRoutePins(state, state.active, route, locked);
     }
 
     if (step) {
@@ -576,9 +507,8 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
       display(t("turnPlayback"), "", [skipPlayback], focus, false, message);
     } else if (choosingMode) {
       const controls = [
-        button(t("threePortsStart"), () => startNewMatch("shared", undefined, threePorts.id), !slot.match),
-        button(t("soloStart"), () => startNewMatch("solo")),
-        button(t("drawSeats"), () => startNewMatch("shared")),
+        button(t("threePortsStart"), () => startNewMatch(threePorts.id), !slot.match),
+        button(t("drawSeats"), () => startNewMatch()),
       ];
       if (slot.match) controls.unshift(button(t("continueMatch"), continueMatch, true));
       display(t("setupTitle"), t("setupHint"), controls, focus);
@@ -586,8 +516,6 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
       renderResult(state, focus);
     } else if (waitingForRoll) {
       renderTideRoll(state, focus);
-    } else if (solo) {
-      renderSolo(state, defense, focus);
     } else if (screen?.type === "pass") {
       const { seat, next } = screen;
       display(t("passTo", { seat }), t("passHint"),
@@ -656,7 +584,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     const next = replacement;
     replacement = null;
     if (!confirmed || !next) return;
-    startNewMatch(next.mode, next.raw, next.board);
+    startNewMatch(next.board, next.raw);
     if (!replaceDialog.open && !playback.start()) render(true);
   }
   updateLanguage();

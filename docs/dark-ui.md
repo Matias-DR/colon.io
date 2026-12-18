@@ -58,9 +58,8 @@ The maritime palette above replaces the **rendered** base, theme and chart;
   React, and seat and route meanings never depend on color alone.
 - Edit [the palette](../prototype/palette.css), not individual screen
   backgrounds. [The Tailwind Vite integration](https://tailwindcss.com/docs/installation/using-vite)
-  compiles the same semantic utilities for the website and the one-file
-  offline game. The web build serves a same-origin WOFF2 with
-  `font-src 'self'`; the offline HTML embeds the font and license.
+  compiles the semantic utilities for the lobby and boards. The web build serves a same-origin WOFF2 with
+  `font-src 'self'`.
   There is no theme toggle,
   preference in storage, runtime font CDN or OS-theme listener.
 
@@ -70,7 +69,7 @@ The maritime palette above replaces the **rendered** base, theme and chart;
 | --- | --- |
 | `modern-web-guidance` (Google Chrome) | Retrieved `dark-mode`. Declare the supported scheme in the HTML head and on the root element so native controls, scrollbars and first paint agree. Declare only dark, not the guide's two-theme example. |
 | `shadcn` | Decode and initialize the supplied preset with the CLI; generate real registry components; reuse variants and accessible dialog composition. |
-| `tailwind-design-system` | Map semantic roles to a single CSS token set shared by runtime and offline builds. |
+| `tailwind-design-system` | Map semantic roles to a single CSS token set shared by the lobby and boards. |
 | `frontend-design` and `gamedev-ui-designer` | Keep the map visually dominant. Highlight primary moves, subordinate table chrome, and preserve resource/seat symbols and compact layouts. |
 
 No global skills were installed or updated. A theme switcher and a charting
@@ -81,8 +80,5 @@ and the existing board renderers already own their domain geometry.
 
 Run `npm test`, `npm run build`, then `npm run test:browser`. The browser
 checks exercise both OS color preferences, contrast, chart/seat agreement,
-keyboard input, mobile layouts and the network-disabled HTML. For private
-rooms, run `node --test scripts/private-room-browser.test.mjs` on the normal
-build; `scripts/vercel-room-browser.test.mjs` requires the production-mode
-entry and uses a local fixture, not a live deployment. Use
-`npm run build:offline` **after** the web build, which empties `dist/`.
+keyboard input, mobile layouts and private rooms. `scripts/vercel-room-browser.test.mjs`
+uses a local production fixture, not a live deployment.

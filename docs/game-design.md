@@ -1,6 +1,8 @@
 # Current game design: Amber Coast
 
-**Current direction:** Riskon.io opens on [Amber Coast](amber-coast.md): a person and three local rivals trade and build on a different playable hex island each match. Dice produce resources, settlements and cities earn points, and the first seat with ten on its turn wins. The base-game mechanics follow Colonist; the implementation, interface, artwork and rule text are original. The generator varies the coastline and ports as well as the tiles and numbers. Competitive balance has not been established.
+**Current direction:** Riskon.io opens on [Amber Coast](amber-coast.md): two to four people in a [private room](private-online-rooms.md) trade and build on a different playable hex island each match. Dice produce resources, settlements and cities earn points, and the first seat with ten on its turn wins. The base-game mechanics follow Colonist; the implementation, interface, artwork and rule text are original. The generator varies the coastline and ports as well as the tiles and numbers. Competitive balance has not been established.
+
+Only people occupy seats. A host must wait for another player before starting. An expired turn follows the clock rules; it does not transfer control of the seat to a computer opponent.
 
 ## Archived design: contested routes
 
@@ -15,11 +17,11 @@ The notes below describe the previous estuary and Atlas games, not the rules of 
 
 The [Tidal Atlas](tidal-atlas.md) is a separate three-seat playtest with 42 junctions across six districts. Unlike the estuary boards, caravans keep their position and plan up to two legs per turn. Tidal shortcuts still give rivals direct control over passage, and there are always dry alternatives. Its 12-round pacing and market-to-market delivery rules are format-specific hypotheses, not changes to the classic rules.
 
-The estuary fills the opening screen behind the mode chooser. In either mode, public totals float above the board and selecting a route makes its available actions appear in one dock. Shared-device handoffs and private commitments stay in that dock; only the reveal updates the public result of a contest. At match end, show the winner and the deciding rule over the board with the public totals still visible. The paper rules are unchanged.
+The estuary fills the opening screen behind the mode chooser. On both shared boards, public totals float above the board and selecting a route makes its available actions appear in one dock. Shared-device handoffs and private commitments stay in that dock; only the reveal updates the public result of a contest. At match end, show the winner and the deciding rule over the board with the public totals still visible. The paper rules are unchanged.
 
 The classic estuary uses the fixed `estuary-v1` chart with three bases, the Junction, and one Market. The shared-device [Three Ports board](three-ports.md) adds three real destinations, each with a controlled crossing and a dry two-action trail. Players choose points and routes directly on the board; trail cargo stays marked until delivery. The fixed-seed axial hex layer is cartography, not a movement grid. The rules engine decides which crossing is open. Mark the active base by its letter and keep the controller named on each crossing.
 
-Show resolved events where they happened: cargo follows its route, reinforcements appear at their base, and contest pieces meet at the crossing after reveal. After the first turn, human players have eight seconds to launch the tide die before the game rolls for them. Rival rolls are automatic. The die travels, tumbles, and rebounds before showing its number and the tide change. Keep the roll readable in match history after playback or Skip. In reduced motion, show the die already on the correct face. The timer never limits the player's choice of action.
+Show resolved events where they happened: cargo follows its route, reinforcements appear at their base, and contest pieces meet at the crossing after reveal. After the first turn, human players have eight seconds to launch the tide die before the game rolls for them. The die travels, tumbles, and rebounds before showing its number and the tide change. Keep the roll readable in match history after playback or Skip. In reduced motion, show the die already on the correct face. The timer never limits the player's choice of action.
 
 ## Starting rule hypotheses
 
@@ -30,7 +32,7 @@ Show resolved events where they happened: cargo follows its route, reinforcement
 | Strength | Start with 3 strength tokens. Recruit 2 at your base in place of a delivery or attack, even when routes are blocked. Tolls and route ownership do not award strength automatically. |
 | Contest | Attacker and defender commit tokens privately, then reveal. Both spend the committed tokens. Higher commitment controls the crossing; the defender keeps it on a tie. |
 
-The [v0.1 rulebook](paper-rulebook-v0.1.md) supplies the map, setup, legal actions, scoring, and tiebreaks. The [local v0.1 verification](../odd/tasks/close-local-v01.md) records automated coverage in both modes. General balance remains open.
+The [v0.1 rulebook](paper-rulebook-v0.1.md) supplies the map, setup, legal actions, scoring, and tiebreaks. The [local v0.1 verification](../odd/tasks/close-local-v01.md) records historical coverage. General balance remains open.
 
 ## Worked-match coverage
 

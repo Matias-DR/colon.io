@@ -2,6 +2,7 @@ import { createGame, order } from "./game.mjs";
 import { threePorts } from "./board-maps.mjs";
 
 export const localMatchKey = "riskon.local-match";
+export const sharedMatchStorageKey = "riskon.shared-match";
 const version = 1;
 const portsVersion = 2;
 const maxSaveLength = 16_384;
@@ -130,6 +131,7 @@ function portsHistoryMatches(history, checkpoint) {
 }
 
 export function encodeLocalMatch({ mode, seats, game, history }) {
+  if (mode !== "shared") throw new TypeError("Only shared matches can be saved.");
   const board = game.view().board;
   const payload = { mode, seats, checkpoint: game.checkpoint(), history, ...(board && { board }) };
   return JSON.stringify({ format: localMatchKey, version: board ? portsVersion : version,
@@ -143,10 +145,10 @@ export function decodeLocalMatch(raw) {
     if (data.format !== localMatchKey || ![version, portsVersion].includes(data.version) || !data.payload ||
       data.checksum !== checksum(JSON.stringify(data.payload))) return null;
     const { mode, seats, checkpoint, history, board } = data.payload;
-    if (!["solo", "shared"].includes(mode) || !Array.isArray(seats) ||
+    if (mode !== "shared" || !Array.isArray(seats) ||
       seats.length !== order.length || !order.every((seat) => seats.includes(seat)) || !checkpoint) return null;
     if (data.version === portsVersion) {
-      if (mode !== "shared" || board !== threePorts.id) return null;
+      if (board !== threePorts.id) return null;
       const game = createGame({ board, checkpoint });
       return portsHistoryMatches(history, game.checkpoint()) ? { mode, seats, game, history } : null;
     }

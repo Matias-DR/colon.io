@@ -1,7 +1,6 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { createGame } = require("./game.mjs");
-const { createSoloMatch } = require("./solo.mjs");
 
 function record(game, history, action) {
   const { active, round } = game.view();
@@ -112,39 +111,6 @@ test("round-trips a real match and its public receipts, including an ended check
   assert.equal(encodeLocalMatch(recovered), raw);
 });
 
-test("solo restores a rival defense prompt from public state without persisting a bid or repeating a roll", () => {
-  const { encodeLocalMatch, decodeLocalMatch } = require("./local-match.mjs");
-  let rolls = 0;
-  const draws = [3, 3, 3, 5];
-  const game = createGame({ rollDie: () => draws[rolls++] });
-  const history = [];
-  const roll = () => ({ type: "rolled", ...game.rollTide() });
-  record(game, history, () => game.recruit()); // C
-  record(game, history, roll);
-  record(game, history, () => game.deliver("ford")); // A
-  record(game, history, roll);
-  record(game, history, () => game.deliver("ferry")); // B
-  record(game, history, roll);
-  record(game, history, () => game.recruit()); // C
-  const solo = createSoloMatch(game, "B", { waitForHumanRoll: true });
-  solo.advance((receipt, before) => history.push({ receipt, seat: receipt.seat ?? before.active, round: before.round }));
-  assert.deepEqual(solo.pendingDefense(), { route: "ferry", attacker: "A" });
-
-  const raw = encodeLocalMatch({ mode: "solo", seats: ["B", "C", "A"], game, history });
-  assert.doesNotMatch(raw, /"(attack|defense|pendingDefense)"\s*:/);
-  const recovered = decodeLocalMatch(raw);
-  const resumed = createSoloMatch(recovered.game, recovered.seats[0], { waitForHumanRoll: true });
-  resumed.advance(() => assert.fail("Continuing an unresolved defense must not emit a receipt"));
-  assert.equal(rolls, 4);
-  assert.deepEqual(resumed.pendingDefense(), solo.pendingDefense());
-  assert.deepEqual(recovered.game.view(), game.view());
-  assert.deepEqual(recovered.history, history);
-  assert.deepEqual(resumed.defend(1), {
-    type: "contest", seat: "A", defender: "B", route: "ferry", attack: 3, defense: 1, owner: "A",
-  });
-  assert.equal(recovered.game.view().completedTurns, 5);
-});
-
 test("rejects malformed, unknown-version, tampered and inconsistent saves without affecting a new game", () => {
   const { encodeLocalMatch, decodeLocalMatch } = require("./local-match.mjs");
   const game = createGame();
@@ -160,4 +126,14 @@ test("rejects malformed, unknown-version, tampered and inconsistent saves withou
   ]) assert.equal(decodeLocalMatch(bad), null);
   assert.throws(() => createGame({ checkpoint: { ...game.checkpoint(), phase: "roll" } }), /invalid checkpoint/i);
   assert.deepEqual(createGame().recruit(), { type: "recruit", seat: "C" });
+});
+
+test("does not resume solo saves as multiplayer", () => {
+  const { encodeLocalMatch, decodeLocalMatch } = require("./local-match.mjs");
+  const input = { seats: ["C", "A", "B"], game: createGame(), history: [] };
+  assert.ok(decodeLocalMatch(encodeLocalMatch({ ...input, mode: "shared" })));
+  // Valid v1 checksum from the retired mode, not a corrupt multiplayer save.
+  const legacy = '{"format":"riskon.local-match","version":1,"checksum":"556a9a37","payload":{"mode":"solo","seats":["C","A","B"],"checkpoint":{"phase":"act","completedTurns":0,"tideIndex":1,"lastRoll":null,"players":{"C":{"strength":3,"coins":3,"contracts":0,"detour":false},"A":{"strength":3,"coins":3,"contracts":0,"detour":false},"B":{"strength":3,"coins":3,"contracts":0,"detour":false}},"owners":{"ford":"A","ferry":"B"},"offers":{}},"history":[]}}';
+  assert.equal(decodeLocalMatch(legacy), null);
+  assert.throws(() => encodeLocalMatch({ ...input, mode: "solo" }), /shared/i);
 });

@@ -8,9 +8,9 @@ let web;
 let browser;
 let keys;
 before(async () => {
-  const { localMatchKey } = await import("../prototype/local-match.mjs");
+  const { sharedMatchStorageKey } = await import("../prototype/local-match.mjs");
   const { atlasSaveKey } = await import("../prototype/atlas-game.mjs");
-  keys = { classic: localMatchKey, atlas: atlasSaveKey };
+  keys = { classic: sharedMatchStorageKey, atlas: atlasSaveKey };
   web = await serveStatic({ "/": resolve(process.env.COLON_WEB_ROOT || "dist") });
   browser = await chromium.launch();
 });
