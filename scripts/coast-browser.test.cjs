@@ -2,32 +2,34 @@ const { before, after, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { resolve } = require('node:path');
 const { chromium } = require('playwright-core');
-const { serveStatic } = require('./serve-static.cjs');
 
+const { roomFixture } = require('./coast-room-fixture.cjs');
+const moves = new WeakMap();
 let web, browser;
 before(async () => {
-  web = await serveStatic({ '/': resolve(process.env.COLON_WEB_ROOT || 'dist') });
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  web = await startPrivateRoomServer({ webRoot: resolve(process.env.COLON_WEB_ROOT || 'dist'), matchFactory: assert.fail });
   browser = await chromium.launch();
 });
 after(async () => { await browser?.close(); await web?.close(); });
 
-async function open(t, width=1280) {
+async function open(t, width=1280, stage='opening') {
   const page = await browser.newPage({ viewport: { width, height: 840 }, reducedMotion: 'reduce' });
   page.setDefaultTimeout(4500);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   await page.clock.install();
-  await page.goto(web.origin + '/?lang=es&seed=COBRE-27');
-  await page.locator('#amber-coast').waitFor();
+  moves.set(page, await roomFixture(page, stage));
+  await page.goto(web.origin + '/?lang=es');
+  await page.locator('#amber-coast[data-room-revision]').waitFor();
   return page;
 }
 
-async function newIsland(page) {
-  await page.getByRole('button', { name:/^(Isla|Island)$/ }).click();
-  await page.getByRole('menuitem', { name:/^(Nueva isla|New island)$/ }).click();
-  assert.ok(await page.getByRole('menu').isVisible());
-  await page.keyboard.press('Escape');
+async function resolveSeven(page) {
+  await page.locator('#coast-map [data-id="18"][data-kind=tile]').press('Enter');
+  await page.locator('#coast-command [data-ui=act]').first().click();
+  await page.locator('#amber-coast[data-phase=main]').waitFor();
 }
 
 test('the language dropdown shows the current language and changes it only on selection', async t => {
@@ -53,8 +55,7 @@ test('the language dropdown shows the current language and changes it only on se
 });
 
 test('the chart fills the viewport behind the floating panels, including after a turn', async t => {
-  const page = await open(t);
-  assert.equal(await advanceTable(page, 'main'), 'main');
+  const page = await open(t, 1280, 'main');
   for (const [width, height] of [[1280,840], [320,640], [740,360]]) {
     await page.setViewportSize({ width, height });
     for (const selector of ['.ac-mapwrap', '#coast-map', '#coast-map .coast-chart']) {
@@ -74,8 +75,7 @@ test('the chart fills the viewport behind the floating panels, including after a
 });
 
 test('each grip moves just its own widget, stays on screen and resets with Home', async t => {
-  const page = await open(t);
-  assert.equal(await advanceTable(page, 'main'), 'main');
+  const page = await open(t, 1280, 'main');
   const map = page.locator('#coast-map');
   const board = await map.boundingBox();
   const panels = await page.locator('[data-widget]').all();
@@ -93,12 +93,6 @@ test('each grip moves just its own widget, stays on screen and resets with Home'
     await page.mouse.up();
     const bottom = await panel.boundingBox();
     assert.deepEqual([bottom.x + bottom.width, bottom.y + bottom.height], [1280,840]);
-    if (await panel.getAttribute('data-widget') === 'menu') {
-      await panel.getByRole('button', {name:'Isla',exact:true}).click();
-      const seed = await page.getByRole('menu').boundingBox();
-      assert.ok(seed.x + seed.width <= 1280 && seed.y + seed.height <= 840);
-      await page.keyboard.press('Escape');
-    }
     await grip.press('ArrowLeft');
     assert.ok((await panel.boundingBox()).x < bottom.x);
     await grip.press('Home');
@@ -108,7 +102,7 @@ test('each grip moves just its own widget, stays on screen and resets with Home'
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'main');
 });
 
-test('a moved hand survives reloads, turns, language changes and new islands and fits a smaller window', async t => {
+test('a moved hand survives reloads, turns, language changes and fits a smaller window', async t => {
   const page = await open(t);
   const hand = page.locator('.ac-hand-region');
   const start = await hand.boundingBox();
@@ -132,7 +126,6 @@ test('a moved hand survives reloads, turns, language changes and new islands and
   const box = await hand.boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 480);
   await page.setViewportSize({width:1280, height:840});
-  await newIsland(page);
   assert.deepEqual(await hand.boundingBox(), moved);
   await hand.locator('.ac-grip').press('Home');
   await page.reload();
@@ -147,6 +140,7 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   const found = () => page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
   await page.evaluate(() => localStorage.setItem('other-setting', 'keep'));
   await found();
+  await page.locator('#coast-log').waitFor({state:'attached'});
   const initial = await toolbar.boundingBox();
   const logDefault = await log.boundingBox();
   assert.ok(initial.x + initial.width <= logDefault.x);
@@ -157,7 +151,7 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   assert.ok(moved.y > initial.y);
   await page.reload();
   assert.deepEqual(await toolbar.boundingBox(), moved);
-  await found();
+  await page.locator('#coast-log').waitFor({state:'attached'});
   assert.equal(await page.locator('#coast-log').isVisible(), true);
   await toolbar.locator('[data-ui=zoom-in]').click();
   const zoomed = await page.locator('#coast-map').boundingBox();
@@ -169,13 +163,13 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   assert.deepEqual(await page.evaluate(() => ({...localStorage})), {'other-setting':'keep'});
   await page.reload();
   assert.deepEqual(await toolbar.boundingBox(), initial);
-  await found();
+  await page.locator('#coast-log').waitFor({state:'attached'});
   assert.deepEqual(await log.boundingBox(), logDefault);
   await page.locator('[data-ui=language]').selectOption('en');
   await toolbar.getByRole('button', {name:'Reset layout', exact:true}).click();
 });
 
-test('the default game opens on a live Spanish island and accepts a founding by keyboard', async t => {
+test('a room opens on a live Spanish island and accepts a founding by keyboard', async t => {
   const page = await open(t);
   assert.match(await page.title(), /Costa Ámbar/);
   assert.equal(await page.getByRole('heading', {name:'Costa Ámbar',exact:true}).isVisible(), true);
@@ -203,13 +197,13 @@ test('individual player cards mark only the current seat with a primary border',
     return color;
   });
   async function checkCards(active) {
-    assert.equal(await page.locator('.ac-players h2').innerText(), active === 0 ? 'Tu turno' : 'Turno de Alba');
+    assert.equal(await page.locator('.ac-players h2').innerText(), active === 0 ? 'Ubica un poblado' : 'Turno de Mar');
     const styles = await cards.evaluateAll(items => items.map(item => {
       const css = getComputedStyle(item);
       return { width: css.borderWidth, color: css.borderColor, style: css.borderStyle };
     }));
     assert.equal(await seats.locator('[aria-current=true]').count(), 1);
-    assert.equal(await seats.locator('[aria-current=true] strong').innerText(), active === 0 ? 'Tú' : 'Alba');
+    assert.equal(await seats.locator('[aria-current=true] strong').innerText(), active === 0 ? 'Tú' : 'Mar');
     for (const [id, card] of styles.entries()) {
       assert.equal(card.style, 'solid');
       if (id === active) {
@@ -223,6 +217,7 @@ test('individual player cards mark only the current seat with a primary border',
   await checkCards(0);
   await page.locator('#coast-map [data-kind=vertex]').first().click();
   await page.locator('#coast-map [data-kind=edge]').first().click();
+  await page.locator('#amber-coast[data-actor="1"]').waitFor();
   await checkCards(1);
 });
 
@@ -239,87 +234,26 @@ test('players choose unranked legal sites on a chart without extra labels or a t
   assert.equal(await desk.isVisible(), false);
   assert.equal(await removed.count(), 0);
   await map.locator('[data-kind=edge][data-id="34"]').press('Enter');
+  await page.locator('#amber-coast[data-actor="1"]').waitFor();
   assert.equal(await desk.locator('h2').count(), 0);
   assert.equal(await page.locator('[data-ui="advance"]').count(), 0);
   assert.equal(await desk.isVisible(), false);
   assert.equal(await map.locator('[data-kind]').count(), 0);
-  await page.clock.fastForward(500);
-  assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-road');
+  await page.clock.fastForward(2500);
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-settlement');
 });
 
-test('one island menu shows the seed on keyboard and touch without shifting the chart', async t => {
+test('the room shows its seed without offering a restart', async t => {
   const page = await open(t, 320);
-  const trigger = page.getByRole('button', {name:'Isla',exact:true});
-  const menu = page.getByRole('menu');
-  const map = page.locator('#coast-map');
-  const before = await map.boundingBox();
-  assert.equal(await page.locator('[role=tooltip], [data-ui=new]').count(), 0);
-  await trigger.press('Enter');
-  assert.equal(await menu.getByRole('textbox', {name:'Semilla'}).inputValue(), 'COBRE-27');
-  assert.ok(await menu.getByRole('menuitem', {name:'Nueva isla'}).isVisible());
-  const box = await menu.boundingBox();
-  assert.ok(box.x >= 0 && box.x + box.width <= 320);
-  assert.deepEqual(await map.boundingBox(), before);
+  const seed = page.getByRole('button', { name: 'Semilla de la isla' });
+  await seed.focus();
+  assert.match(await page.locator('#coast-seed').innerText(), /COBRE-27/);
   await page.keyboard.press('Escape');
-  await menu.waitFor({state:'hidden'});
-  assert.ok(await trigger.evaluate(el => el === document.activeElement));
-  await page.locator('[data-ui=language]').selectOption('en');
-  await page.getByRole('button', {name:'Island',exact:true}).click();
-  assert.equal(await menu.getByRole('textbox', {name:'Seed'}).inputValue(), 'COBRE-27');
-  assert.ok(await menu.getByRole('menuitem', {name:'Apply seed'}).isVisible());
-  const touch = await browser.newPage({hasTouch:true, viewport:{width:320,height:740}});
-  t.after(() => touch.close());
-  await touch.goto(web.origin+'/?lang=es&seed=COBRE-27');
-  await touch.getByRole('button', {name:'Isla',exact:true}).tap();
-  await touch.getByRole('menuitem', {name:'Nueva isla'}).tap();
-  assert.notEqual(await touch.getByRole('textbox', {name:'Semilla'}).inputValue(), 'COBRE-27');
-  await touch.touchscreen.tap(10, 580);
-  await touch.getByRole('menu').waitFor({state:'hidden'});
-});
-
-test('applying a seed or dealing another island updates the same open menu and restarts the match', async t => {
-  const page = await open(t);
-  const game = page.locator('#amber-coast');
-  const original = await game.getAttribute('data-shape');
-  await page.locator('#coast-map [data-kind=vertex]').first().click();
-  await page.getByRole('button', {name:'Isla',exact:true}).click();
-  const menu = page.getByRole('menu');
-  const input = menu.getByRole('textbox', {name:'Semilla'});
-  const apply = menu.getByRole('menuitem', {name:'Aplicar semilla'});
-  const random = menu.getByRole('menuitem', {name:'Nueva isla'});
-  const openMenu = await menu.elementHandle();
-  const checkSeed = async seed => {
-    assert.ok(await openMenu.isVisible());
-    assert.equal(await input.inputValue(), seed);
-    assert.equal(await game.getAttribute('data-seed'), seed);
-    assert.equal(new URL(page.url()).searchParams.get('seed'), seed);
-    assert.equal(await game.getAttribute('data-phase'), 'setup-settlement');
-    assert.equal(await page.locator('#coast-log').count(), 0);
-  };
-  await input.fill('   ');
-  assert.ok(await apply.isDisabled());
-  assert.equal(await game.getAttribute('data-phase'), 'setup-road');
-  for (const seed of ['1597028937', '0']) {
-    await input.fill(seed);
-    await apply.click();
-    await checkSeed(seed);
-  }
-  for (let i = 0; i < 2; i++) {
-    const shape = await game.getAttribute('data-shape');
-    await random.click();
-    await checkSeed(await game.getAttribute('data-seed'));
-    assert.notEqual(await game.getAttribute('data-shape'), shape);
-  }
-  await input.click();
-  await input.selectText();
-  await page.keyboard.type('COBRE-27');
-  await input.press('Enter');
-  await checkSeed('COBRE-27');
-  assert.equal(await game.getAttribute('data-shape'), original);
-  await input.fill('unsubmitted');
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', {name:'Isla',exact:true}).click();
-  assert.equal(await input.inputValue(), 'COBRE-27');
+  assert.ok(await page.locator('#coast-seed').isHidden());
+  assert.equal(await page.getByRole('menuitem').count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Nueva isla' }).count(), 0);
+  await page.getByRole('button', { name: 'Reglas' }).click();
+  assert.ok(await page.getByRole('dialog').isVisible());
 });
 
 test('the log appears only after a move and panels omit numbered subtitles, round badge and speed toggle', async t => {
@@ -329,7 +263,8 @@ test('the log appears only after a move and panels omit numbered subtitles, roun
   const journal = page.locator('.ac-journal, #coast-log, .ac-log-empty');
   assert.equal(await journal.count(), 0);
   await page.locator('#coast-map [data-kind=vertex]').first().click();
-  for (const [lang, headings] of [['es', ['Tus recursos','Tu turno','Bitácora']], ['en', ['Your resources','Your turn','Voyage log']]]) {
+  await page.locator('#coast-log').waitFor();
+  for (const [lang, headings] of [['es', ['Tus recursos','Ubica un camino','Bitácora']], ['en', ['Your resources','Place a road','Voyage log']]]) {
     await page.locator('[data-ui=language]').selectOption(lang);
     assert.equal(await deskHeader.count(), 0);
     assert.equal(await page.locator('#coast-command').isVisible(), false);
@@ -338,8 +273,6 @@ test('the log appears only after a move and panels omit numbered subtitles, roun
     assert.equal(await page.locator('.ac-hand .ac-kicker, .ac-players .ac-kicker, .ac-journal .ac-kicker, [data-ui=speed]').count(), 0);
     assert.equal(await page.locator('#coast-log li').count(), 1);
   }
-  await newIsland(page);
-  assert.equal(await journal.count(), 0);
 });
 
 test('the island chart pans by mouse drag at default zoom without selecting a site', async t => {
@@ -356,8 +289,8 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   assert.ok(Math.abs(after.x - before.x) > 10 || Math.abs(after.y - before.y) > 10, 'chart should move while dragging');
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), phase, 'drag must not trigger the site click');
   assert.ok(Math.abs(after.width - before.width) < .1 && Math.abs(after.height - before.height) < .1, 'panning must preserve chart geometry');
-  await newIsland(page);
-  await page.waitForFunction(() => document.querySelector('#coast-map').style.transform === 'translate(0px, 0px)');
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#coast-map')?.style.transform === 'translate(0px, 0px)');
   await page.locator('#coast-map [data-kind="vertex"][data-id]').first().click();
   await page.waitForFunction(() => document.querySelector('#amber-coast').dataset.phase === 'setup-road');
   await page.getByRole('button', {name:'Acercar mapa',exact:true}).click();
@@ -371,68 +304,16 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   assert.notEqual(await wrap.evaluate(e => e.scrollLeft), beforeScroll, 'zoomed drag should pan the full overflow');
 });
 
-test('new island changes playable geography, while a seed reproduces it and mobile fits', async t => {
-  const page = await open(t, 320);
-  const game = page.locator('#amber-coast');
-  const first = await game.getAttribute('data-shape');
-  assert.ok(first);
-  await newIsland(page);
-  await page.waitForFunction(s => document.querySelector('#amber-coast').dataset.shape !== s, first);
-  const next = await game.getAttribute('data-seed');
-  assert.ok(next && next !== 'COBRE-27');
-  await page.goto(web.origin + '/?lang=es&seed=COBRE-27');
-  await game.waitFor();
-  assert.equal(await game.getAttribute('data-shape'), first);
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
-  await page.getByRole('button', {name:'Acercar mapa',exact:true}).click();
-  assert.ok(await page.locator('.ac-mapwrap').evaluate(e => e.scrollWidth > e.clientWidth && e.scrollHeight > e.clientHeight));
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
-  await page.getByRole('button', {name:'Reglas',exact:true}).click();
-  assert.ok(await page.getByRole('dialog').isVisible());
-  await page.keyboard.press('Escape');
-  assert.equal(await page.getByRole('dialog').count(),0);
-});
-
-// Use public controls and explicit chart choices for the COBRE-27 fixture.
-async function advanceTable(page, stopAtPhase, opening = { 'setup-settlement':[31,54], 'setup-road':[34,67], robber:[18] }) {
-  for (let i=0;i<45;i++) {
-    const result = await page.evaluate(({stopAtPhase, opening}) => {
-      const root=document.querySelector('#amber-coast');
-      const phase=root.dataset.phase, mine=root.dataset.actor==='0';
-      if(phase==='finished'||(mine&&phase===stopAtPhase)) return phase;
-      if(!mine) return 'rival';
-      const control=selector=>root.querySelector(':is(#coast-command, #coast-incoming) '+selector+':not(:disabled)');
-      const targets = root.querySelectorAll('#coast-map [data-kind]');
-      if (targets.length) {
-        const target = [...targets].find(site => opening[phase]?.includes(Number(site.dataset.id))) ?? targets[0];
-        target.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-        return;
-      }
-      const button=(phase==='main' && (control('[data-build="city"]')||control('[data-build="settlement"]')||control('[data-build="buy"]'))) ||
-        control('[data-ui="act"]');
-      if(!button)throw new Error('Missing player control in '+phase+' / '+root.dataset.actor);
-      button.click();
-    }, {stopAtPhase, opening});
-    if(result==='rival') await page.clock.fastForward(600);
-    else if(result) return result;
-  }
-  return page.locator('#amber-coast').getAttribute('data-phase');
-}
-
 test('building and development choices use the resource card layout and keep their costs and counts', async t => {
-  const page = await open(t, 1440);
-  assert.equal(await advanceTable(page, 'main'), 'main');
+  const page = await open(t, 1440, 'build');
   const builds = page.locator('[data-build]');
   assert.deepEqual(await builds.evaluateAll(cards => cards.map(card =>
     [...card.querySelectorAll('.ac-cost')].map(cost => cost.title))), [
     ['1 Madera','1 Ladrillo'], ['1 Madera','1 Ladrillo','1 Lana','1 Trigo'],
     ['2 Trigo','3 Mineral'], ['1 Lana','1 Trigo','1 Mineral'],
   ]);
-  assert.equal(await page.locator('[data-build=buy]').isDisabled(), true);
-  await page.getByRole('button', { name:/Terminar turno/ }).click();
-  assert.equal(await advanceTable(page, 'main'), 'main');
   await page.locator('[data-build=buy]').click();
-  assert.match(await page.locator('[data-ui=dev]').innerText(), /Monopolio\s*×1/);
+  assert.match(await page.locator('[data-ui=dev]').innerText(), /×1/);
   const cards = page.locator('[data-build], [data-ui=dev]');
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height:720 });
@@ -451,8 +332,8 @@ test('building and development choices use the resource card layout and keep the
 });
 
 test('the roll shows only loose dice in the turn area, above the hand on phones', async t => {
-  const page = await open(t, 1440);
-  assert.equal(await advanceTable(page, 'roll'), 'roll');
+  const page = await open(t, 1440, 'roll');
+
   assert.equal(await page.getByText('Acciones', { exact:true }).count(), 0);
   const roll = page.getByRole('button', { name:'Lanzar dados' });
   assert.ok((await roll.getByText('Lanzar dados').boundingBox()).width <= 1);
@@ -473,23 +354,68 @@ test('the roll shows only loose dice in the turn area, above the hand on phones'
   assert.ok(Math.abs(mobile.x + mobile.width / 2 - 160) < 1);
   assert.ok(mobile.y + mobile.height <= hand.y);
   await roll.locator('.ac-die').first().click();
+  await page.locator('#coast-result .ac-die').first().waitFor();
   assert.equal(await roll.count(), 0);
   assert.match(await page.locator('#coast-live').innerText(), /Tirada: 3 \+ 4 = 7/);
 });
 
-test('the two large dice tumble once on your roll and land on the recorded faces', async t => {
-  const page = await open(t);
+test('discard, robber placement and theft show the next action without stealing pointer input', async t => {
+  const page = await open(t, 1280, 'discard');
+  const title = page.locator('#coast-turn-title');
+  for (let left = 4; left; left--) {
+    await page.getByRole('heading', { name: left === 1 ? 'Descarta 1 carta' : `Descarta ${left} cartas` }).waitFor();
+    await page.locator('#coast-command [data-ui=act]').first().click();
+  }
+  const tile = page.locator('#coast-map [data-id="18"][data-kind=tile]');
+  await tile.hover();
+  assert.equal(await title.textContent(), 'Ubica el ladrón');
+  const pointer = page.locator('.ac-robber-pointer');
+  const rect = await tile.boundingBox();
+  for (const x of [Math.floor(rect.x + rect.width/2), 550]) {
+    await page.mouse.move(x, 410);
+    const box = await pointer.boundingBox();
+    assert.ok(box && Math.abs(box.x - x) < 20 && Math.abs(box.y - 410) < 40);
+  }
+  assert.equal(await pointer.evaluate(el => getComputedStyle(el).backgroundImage),
+    await page.locator('.mark-robber').first().evaluate(el => getComputedStyle(el).backgroundImage));
+  await tile.click();
+  await page.locator('#amber-coast[data-phase=steal]').waitFor();
+  assert.equal(await pointer.isVisible(), false);
+  assert.equal(await title.textContent(), 'Elige a quién robar');
+  await page.locator('#coast-command [data-ui=act]').first().click();
+  await page.locator('#amber-coast[data-phase=main]').waitFor();
+  assert.equal(await title.textContent(), 'Construye, comercia o termina el turno');
+});
+
+test('ready dice bounce until hover and resume on leaving unless motion is reduced', async t => {
+  const page = await open(t, 1280, 'roll');
+  const roll = page.locator('.ac-roll');
+  const bouncing = () => roll.locator('.ac-die').evaluateAll(dice =>
+    dice.map(die => die.getAnimations().some(a => a.effect.getTiming().iterations === Infinity)));
+  assert.deepEqual(await bouncing(), [false,false]);
   await page.emulateMedia({ reducedMotion:'no-preference' });
-  assert.equal(await advanceTable(page, 'roll'), 'roll');
+  assert.deepEqual(await bouncing(), [true,true]);
+  await roll.hover();
+  assert.deepEqual(await bouncing(), [false,false]);
+  await page.mouse.move(0,0);
+  assert.deepEqual(await bouncing(), [true,true]);
+});
+
+test('the two large dice tumble once on your roll and land on the recorded faces', async t => {
+  const page = await open(t, 1280, 'roll');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+
   const roll = page.getByRole('button', { name:'Lanzar dados' });
   const dice = roll.locator('.ac-die');
   assert.equal(await dice.count(), 2);
+  await roll.hover();
   const origins = await dice.evaluateAll(dice => dice.map(die => {
     const box = die.getBoundingClientRect();
     return { x:box.x + box.width/2, y:box.y + box.height/2, width:box.width };
   }));
   for (const box of origins) assert.ok(box.width >= 48);
   await dice.last().click();
+  await page.locator('#coast-result .ac-die').first().waitFor();
   assert.equal(await roll.count(), 0);
   const result = page.locator('#coast-result .ac-die');
   const throws = await result.evaluateAll(dice => dice.map(die => {
@@ -503,9 +429,10 @@ test('the two large dice tumble once on your roll and land on the recorded faces
     const faces = [...die.querySelectorAll('.ac-die-side')].map(face => face.querySelectorAll('circle').length);
     flight.finish();
     const distance = Math.hypot(airborne.x + airborne.width/2 - x, airborne.y + airborne.height/2 - y);
-    return { x, y, distance, faces };
+    return { x, y, distance, faces, duration:flight.effect.getTiming().duration };
   }));
   for (const [i, flight] of throws.entries()) {
+    assert.equal(flight.duration, [3000,3240][i]);
     assert.ok(Math.abs(flight.x - origins[i].x) < 5 && Math.abs(flight.y - origins[i].y) < 5);
     assert.ok(flight.distance > 100);
     assert.deepEqual(flight.faces.sort(), [1,2,3,4,5,6]);
@@ -513,17 +440,18 @@ test('the two large dice tumble once on your roll and land on the recorded faces
   assert.match(await page.locator('#coast-live').innerText(), /Tirada: 3 \+ 4 = 7/);
   assert.deepEqual(await result.evaluateAll(dice => dice.map(d => d.querySelectorAll(':scope > svg circle').length)), [3,4]);
   assert.equal(await page.locator('#coast-command').isVisible(), false);
-  assert.equal(await advanceTable(page, 'main'), 'main');
+  await resolveSeven(page);
   assert.equal(await result.evaluateAll(dice => dice.flatMap(d => d.getAnimations()).length), 0);
   assert.equal(await page.locator('.ac-dice').count(), 0);
   assert.doesNotMatch(await page.locator('#coast-command').innerText(), /Última tirada/);
 });
 
 test('with reduced motion a click gives both dice a short toss at the seat instead of crossing the board', async t => {
-  const page = await open(t, 320);
-  assert.equal(await advanceTable(page, 'roll'), 'roll');
+  const page = await open(t, 320, 'roll');
+
   await page.locator('.ac-roll .ac-die').first().click();
   const result = page.locator('#coast-result');
+  await result.waitFor();
   const hops = await result.locator('.ac-die').evaluateAll(dice => dice.map(die => {
     const [hop] = die.getAnimations();
     if (!hop) return null;
@@ -540,8 +468,7 @@ test('with reduced motion a click gives both dice a short toss at the seat inste
 });
 
 test('the roll stays put on redraw and rival dice stay still beside their own seat', async t => {
-  const page = await open(t);
-  assert.equal(await advanceTable(page, 'main'), 'main');
+  const page = await open(t, 1280, 'main');
   const result = page.locator('#coast-result');
   assert.equal(await result.count(), 1);
   await result.locator('.is-tossed').first().waitFor({ state:'detached' });
@@ -557,27 +484,30 @@ test('the roll stays put on redraw and rival dice stay still beside their own se
   await page.setViewportSize({width:1280,height:840});
   await page.emulateMedia({ reducedMotion:'no-preference' });
   await page.getByRole('button', { name:/Terminar turno/ }).click();
+  await result.waitFor({ state:'detached' });
   assert.equal(await result.count(), 0);
   assert.equal(await page.locator('#coast-command button').count(), 0);
-  await page.clock.fastForward(600);
-  assert.match(await page.locator('#coast-live').innerText(), /Alba · Tirada: 2 \+ 2 = 4/);
+  moves.get(page)(1, { type:'roll' });
+  await page.clock.fastForward(1500);
+  await result.waitFor();
+  assert.match(await page.locator('#coast-live').innerText(), /Mar · Tirada: 2 \+ 2 = 4/);
   assert.deepEqual(await result.locator('.ac-die').evaluateAll(dice => dice.map(d => d.querySelectorAll('circle').length)), [2,2]);
   assert.equal(await result.evaluate(el => el.getAnimations({ subtree:true }).length), 0);
-  const seat = await page.locator('#coast-seats li').filter({ hasText:'Alba' }).boundingBox();
+  const seat = await page.locator('#coast-seats li').filter({ hasText:'Mar' }).boundingBox();
   const box = await result.boundingBox();
   assert.ok(box.x > seat.x + seat.width && Math.abs(box.y + box.height/2 - seat.y - seat.height/2) < 2);
   assert.equal(await page.locator('#coast-command').isVisible(), false);
 });
 
 test('an incoming trade follows its sender, switches sides and stays actionable on a phone', async t => {
-  const page = await open(t);
-  assert.equal(await advanceTable(page, 'offer', {}), 'offer');
+  const page = await open(t, 1280, 'offer');
+  assert.equal(await page.locator('#coast-turn-title').textContent(), 'Responde a la oferta');
   const offer = page.locator('#coast-incoming');
   const players = page.locator('.ac-players');
-  const sender = players.locator('li').filter({ hasText: 'Bruno' });
+  const sender = players.locator('li').filter({ hasText: 'Sol' });
   assert.doesNotMatch(await page.locator('#coast-command').innerText(), /Oferta de|Recibes|Rechazar/);
   assert.equal(await offer.locator('.ac-lot .ac-icon').count(), 2);
-  assert.equal(await offer.locator('bdi').innerText(), 'Bruno');
+  assert.equal(await offer.locator('bdi').innerText(), 'Sol');
   assert.equal(await offer.locator('#coast-result .ac-die').count(), 2);
   const terms = await offer.locator('.ac-bundle').allInnerTexts();
   assert.deepEqual(terms.map(text => text.replace(/\s+/g, ' ').trim()), ['Recibes 1 Lana', 'Entregas 1 Ladrillo']);
@@ -601,7 +531,7 @@ test('an incoming trade follows its sender, switches sides and stays actionable 
   const mobile = await offer.boundingBox(), table = await players.boundingBox();
   assert.ok(mobile.y >= table.y + table.height || mobile.y + mobile.height <= table.y);
   await offer.getByRole('button', {name:'Aceptar oferta'}).click();
-  assert.equal(await offer.isVisible(), false);
+  await offer.waitFor({ state:'detached' });
   assert.equal(await page.locator('#coast-result').isVisible(), true);
   assert.equal(await sender.getAttribute('aria-details'), 'coast-callout');
   assert.equal(await page.locator('#coast-hand .ac-sheep b').innerText(), '1');
@@ -610,13 +540,11 @@ test('an incoming trade follows its sender, switches sides and stays actionable 
 });
 
 test('Back is a secondary button aligned with the turn actions and cancels placement', async t => {
-  const page = await open(t);
-  await advanceTable(page, 'main');
-  await page.locator('.ac-actions [data-ui=act]').click();
-  await advanceTable(page, 'main');
+  const page = await open(t, 1280, 'build');
   const actions = page.locator('.ac-actions');
   const before = await actions.boundingBox();
   await page.locator('[data-build=city]').click();
+  assert.equal(await page.locator('#coast-turn-title').textContent(), 'Ubica una ciudad');
   const back = page.getByRole('button', { name: 'Volver' });
   assert.equal(await back.getAttribute('data-variant'), 'secondary');
   assert.equal(await back.evaluate(el => getComputedStyle(el).textDecorationLine), 'none');
@@ -627,16 +555,15 @@ test('Back is a secondary button aligned with the turn actions and cancels place
 });
 
 test('turn controls and the trade dialog show game data without instructions', async t => {
-  const page = await open(t, 320);
+  const page = await open(t, 320, 'roll');
+  assert.equal(await page.locator('#coast-turn-title').textContent(), 'Lanza los dados');
   const instructions = page.locator('#coast-command p');
-  const setupText = await instructions.allTextContents();
-  assert.equal(await advanceTable(page, 'roll'), 'roll');
   const rollText = await instructions.allTextContents();
   await page.getByRole('button', { name: 'Lanzar dados' }).click();
-  assert.equal(await advanceTable(page, 'main'), 'main');
-  await t.test('setup, roll and main turn have no instructions or turn heading', async () => {
+  await resolveSeven(page);
+  await t.test('roll and main turn have no instructions or turn heading', async () => {
     assert.equal(await page.locator('#coast-command h2').count(), 0);
-    assert.deepEqual([...setupText, ...rollText, ...await instructions.allTextContents()], []);
+    assert.deepEqual([...rollText, ...await instructions.allTextContents()], []);
   });
   const hand = await page.locator('#coast-hand [data-resource] b').allTextContents();
   await t.test('both actions have a visible contrasting border', async () => {
@@ -668,46 +595,7 @@ test('turn controls and the trade dialog show game data without instructions', a
     assert.equal(await dialog.locator('#coast-exchange').count(), 0);
   });
 });
-
-test('a real local trade gets a response and the visible table plays through to ten points', {timeout:90000}, async t => {
-  const page=await open(t);
-  for(let i=0;i<6;i++) {
-    if(await advanceTable(page,'main')==='main' && await page.locator('#amber-coast').getAttribute('data-actor')==='0') break;
-  }
-  await page.getByRole('button',{name:'Comerciar',exact:true}).click();
-  const button = name => page.getByRole('dialog').getByRole('button',{name,exact:true});
-  const submit = page.getByRole('button',{name:'Enviar oferta',exact:true});
-  assert.ok(await submit.isDisabled());
-  assert.ok(await button('Dar Madera').isDisabled());
-  await button('Dar Lana').click();
-  assert.ok(await button('Dar Lana').isDisabled());
-  assert.ok(await button('Pedir Lana').isDisabled());
-  await button('Pedir Madera').click();
-  await button('Pedir Madera').click();
-  assert.equal(await page.locator('[name=get-wood]').inputValue(), '2');
-  await button('Pedir menos Madera').click();
-  assert.equal(await page.locator('[name=get-wood]').inputValue(), '1');
-  assert.ok(await submit.isDisabled());
-  await button('Alba').click();
-  assert.ok(await submit.isEnabled());
-  await button('Dar menos Lana').click();
-  assert.ok(await submit.isDisabled());
-  assert.ok(await button('Pedir Lana').isEnabled());
-  await button('Dar Lana').press('Enter');
-  await submit.click();
-  await page.waitForFunction(()=>document.querySelector('#coast-log').innerText.includes('Propuesta de intercambio'));
-  await page.waitForFunction(()=>/Intercambio (aceptado|rechazado)/.test(document.querySelector('#coast-log').innerText));
-  let phase;
-  for(let pass=0;pass<90 && phase!=='finished';pass++) phase=await advanceTable(page);
-  assert.equal(phase,'finished');
-  assert.equal(await page.locator('#coast-seats [aria-current=true]').count(), 0);
-  assert.equal(await page.locator('.ac-players h2').innerText(), 'En la mesa');
-  assert.equal(await page.getByRole('progressbar').count(), 0);
-  assert.match(await page.locator('#coast-command').innerText(),/Victoria con (1[0-9]|[2-9][0-9]) puntos/);
-  assert.ok(await page.getByRole('button',{name:'Jugar otra isla',exact:true}).isVisible());
-});
-
-test('turn clock shares 90 seconds across setup actions and passes an expired turn', async t => {
+test('turn clock shares 90 seconds across setup actions and waits for the server at expiry', async t => {
   const page=await open(t,320);
   await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1500));
   await page.reload();
@@ -722,36 +610,35 @@ test('turn clock shares 90 seconds across setup actions and passes an expired tu
     const track=el.getBoundingClientRect(), fill=el.querySelector('[data-slot="progress-indicator"]').getBoundingClientRect();
     return track.width>30 && track.height>0 && Math.abs(fill.right-track.left-track.width/2)<1;
   }));
-  assert.equal(await advanceTable(page,'setup-road'),'setup-road');
+  await page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
+  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
   await page.locator('[data-ui=language]').selectOption('en');
   assert.equal(await page.getByRole('progressbar',{name:'Turn time remaining'}).getAttribute('aria-valuenow'),'50');
   await page.clock.fastForward(44_999);
-  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'0');
   await page.clock.fastForward(1);
-  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'1');
-  await page.locator('#coast-turn-clock [aria-valuenow="100"]').waitFor();
-  assert.equal(await advanceTable(page,'roll'),'roll');
-  await page.clock.fastForward(90_000);
-  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'1');
-  assert.match(await page.locator('#coast-log').textContent(),/Ended the turn.*Rolled/);
+  await page.locator('#coast-turn-clock [aria-valuenow="0"]').waitFor();
+  // No server revision: the client must not submit a move for the next seat.
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'0');
 });
 
 test('harvest resource flight starts at the paid tile and lands on the matching hand card', async t => {
-  const page=await open(t,1440);
+  const page=await open(t,1440,'harvest');
   await page.emulateMedia({reducedMotion:'no-preference'});
-  assert.equal(await advanceTable(page,'setup-road'),'setup-road');
-  assert.equal(await advanceTable(page,'setup-settlement'),'setup-settlement');
+  await page.locator('#coast-map [data-id="54"][data-kind=vertex]').press('Enter');
+  await page.locator('[data-harvest-tile]').first().waitFor({ state:'attached' });
   const result=await page.evaluate(()=>{
-    const target=document.querySelector('#coast-map [data-kind=vertex]');
-    target.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
     return [...document.querySelectorAll('[data-harvest-tile]')].map(token=>{
       const tile=document.querySelector('[data-tile-id="'+token.dataset.harvestTile+'"]').getBoundingClientRect();
       const card=document.querySelector('#coast-hand [data-resource="'+token.dataset.harvestResource+'"]').getBoundingClientRect();
       const animation=token.getAnimations()[0];
       const left=parseFloat(token.style.left), top=parseFloat(token.style.top);
-      if(animation) animation.currentTime=animation.effect.getTiming().duration-0.01;
+      const duration=animation.effect.getTiming().duration;
+      const widths=[0,.25,.5,.75,.99999].map(fraction=>{
+        animation.currentTime=duration*fraction;
+        return token.getBoundingClientRect().width;
+      });
       const landing=token.getBoundingClientRect();
-      return {left,top,tileX:tile.left+tile.width/2,tileY:tile.top+tile.height/2,
+      return {duration,widths,left,top,tileX:tile.left+tile.width/2,tileY:tile.top+tile.height/2,
         cardWidth:card.width,frames:animation?.effect.getKeyframes().length,
         landingX:landing.left+landing.width/2,landingY:landing.top+landing.height/2,
         cardX:card.left+card.width/2,cardY:card.top+card.height/2};
@@ -759,6 +646,9 @@ test('harvest resource flight starts at the paid tile and lands on the matching 
   });
   assert.ok(result.length>0);
   for(const flight of result) {
+    assert.equal(flight.duration,2100);
+    const [a,b,c,d,e]=flight.widths;
+    assert.ok(a<b && b<c && c>d && d>e);
     assert.ok(Math.abs(flight.left-flight.tileX)<1 && Math.abs(flight.top-flight.tileY)<1);
     assert.ok(flight.cardWidth>0 && flight.frames>=2);
     assert.ok(Math.abs(flight.landingX-flight.cardX)<1 && Math.abs(flight.landingY-flight.cardY)<1);
@@ -768,17 +658,14 @@ test('harvest resource flight starts at the paid tile and lands on the matching 
 });
 
 test('harvest with reduced motion updates resources without flight elements', async t => {
-  const page=await open(t,320);
-  assert.equal(await advanceTable(page,'setup-road'),'setup-road');
-  assert.equal(await advanceTable(page,'setup-settlement'),'setup-settlement');
-  const result=await page.evaluate(()=>{
-    const hand=()=>[...document.querySelectorAll('#coast-hand [data-resource] b')].reduce((n,b)=>n+Number(b.textContent),0);
-    const before=hand();
-    document.querySelector('#coast-map [data-kind=vertex]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-    return [before,hand(),document.querySelectorAll('[data-harvest-tile]').length];
-  });
-  assert.ok(result[1]>result[0]);
-  assert.equal(result[2],0);
+  const page=await open(t,320,'harvest');
+  const hand = () => page.locator('#coast-hand [data-resource] b').evaluateAll(
+    cards => cards.reduce((n,b)=>n+Number(b.textContent),0));
+  const before = await hand();
+  await page.locator('#coast-map [data-id="54"][data-kind=vertex]').press('Enter');
+  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
+  assert.ok(await hand() > before);
+  assert.equal(await page.locator('[data-harvest-tile]').count(), 0);
 });
 
 test('audio playback reaches the master output, respects mute and leaves navigation silent', async t => {
@@ -805,7 +692,8 @@ test('audio playback reaches the master output, respects mute and leaves navigat
       return start.apply(this, args);
     };
   });
-  await page.goto(web.origin+'/?lang=en&seed=COBRE-27');
+  await roomFixture(page);
+  await page.goto(web.origin+'/?lang=en');
   await page.locator('[data-ui=zoom-in]').click();
   await page.locator('[data-ui=zoom-out]').click();
   assert.deepEqual(await page.evaluate(()=>mix), { starts:0, peak:0 });
@@ -818,6 +706,7 @@ test('audio playback reaches the master output, respects mute and leaves navigat
   await page.getByRole('button',{name:'Mute',exact:true}).click();
   await page.keyboard.press('Escape');
   await page.locator('#coast-map [data-kind=edge]').first().click();
+  await page.locator('#amber-coast[data-actor="1"]').waitFor();
   assert.equal(await page.evaluate(()=>mix.starts), 1);
   assert.notEqual(await page.locator('#amber-coast').getAttribute('data-actor'), '0');
 });
@@ -841,8 +730,10 @@ test('audio playback keeps the first placement while the device starts', async t
       return start.apply(this, args);
     };
   });
-  await page.goto(web.origin+'/?lang=en&seed=COBRE-27');
+  await roomFixture(page);
+  await page.goto(web.origin+'/?lang=en');
   await page.locator('#coast-map [data-kind=vertex]').first().click();
+  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
   assert.equal(await page.evaluate(()=>plays), 0);
   await page.evaluate(()=>releaseAudio());
   assert.equal(await page.evaluate(()=>plays), 1);

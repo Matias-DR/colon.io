@@ -1,0 +1,65 @@
+const assert = require('node:assert/strict');
+
+// Serve a single seat's projection at a known point in a four-person game.
+// Other seats never take a turn in response to a browser action.
+async function roomFixture(page, stage = 'opening') {
+  const { createOnlineMatch, restoreOnlineMatch } = await import('../server/coast-match.mjs');
+  const { randomStream } = await import('../prototype/coast-shared.mjs');
+  const seed = 'COBRE-27';
+  const random = randomStream('match/v1/' + seed);
+  let game = createOnlineMatch({ players: 4, seed, random });
+  let revision = 1;
+  function move(seat, action) {
+    assert.ok(game.act(seat, action), JSON.stringify({ seat, action }));
+    revision++;
+  }
+  if (stage !== 'opening') {
+    const placements = [[0,31,34], [1,37,41], [2,0,0], [3,43,72], [3,41,46], [2,33,52], [1,6,53], [0,54,67]];
+    if (stage === 'harvest') placements.pop();
+    for (const [seat, vertex, edge] of placements) {
+      move(seat, { type:'settlement', vertex });
+      move(seat, { type:'road', edge });
+    }
+  }
+  if (stage === 'discard') {
+    const saved = game.checkpoint();
+    saved.state.players[0].resources = { wood:8, brick:0, sheep:0, wheat:0, ore:0 };
+    game = restoreOnlineMatch(saved, { random });
+    move(0, { type:'roll' });
+  }
+  if (['main', 'build', 'offer'].includes(stage)) {
+    move(0, { type:'roll' });
+    move(0, { type:'robber', tile:18 });
+    move(0, { type:'steal', player:3 });
+    if (stage === 'build') {
+      const saved = game.checkpoint();
+      Object.assign(saved.state.players[0].resources, { wheat:3, ore:4, sheep:1 });
+      game = restoreOnlineMatch(saved, { random });
+    }
+    if (stage === 'offer') {
+      move(0, { type:'end' });
+      move(1, { type:'roll' });
+      move(1, { type:'end' });
+      move(2, { type:'roll' });
+      const saved = game.checkpoint();
+      Object.assign(saved.state.players[0].resources, { sheep:0, brick:1 });
+      saved.state.players[2].resources.sheep = 1;
+      game = restoreOnlineMatch(saved, { random });
+      move(2, { type:'offer', player:0, give:{ sheep:1 }, get:{ brick:1 } });
+    }
+  }
+  await page.route(url => url.pathname === '/api/v1/private-room', route => {
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      assert.equal(body.type, 'move');
+      assert.equal(body.revision, revision);
+      move(0, body.action);
+    }
+    const room = { id:'fixture', revision, status:'match', seat:0, playerCount:4,
+      nicknames:[null, 'Mar', 'Sol', 'Luz'], turnRemainingMs:90_000, match:game.view(0) };
+    return route.fulfill({ json:{ room, csrf:'fixture' } });
+  });
+  return move;
+}
+
+module.exports = { roomFixture };

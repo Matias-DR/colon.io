@@ -13,6 +13,8 @@ test('confirmed physical actions have distinct cues; one collection per paid bat
     assert.deepEqual(cues([action(type)]), [type]);
   }
   assert.deepEqual(cues([action('roll')], { harvested: true }), ['roll', 'harvest']);
+  const batch = matchSounds({ entries:[action('roll')], viewer:0, state, previousKey:'turn:3', harvested:true, flightDelayMs:2100 });
+  assert.deepEqual(batch, [{ name:'roll' }, { name:'harvest', delay:2.1 }]);
   assert.deepEqual(cues([action('roll', 1)], { harvested: true }), ['harvest']);
   assert.deepEqual(cues([action('road', 1), action('buy', 1)]), []);
   assert.deepEqual(cues([action('steal', 1, 0)]), ['steal']);

@@ -31,12 +31,12 @@ const labels = {
 };
 export function label(id, lang) { return labels[id]?.[Number(lang==='es')] || id; }
 export function seat(id, lang, table) {
-  if (table?.online && Number.isInteger(id) && id >= 0 && id < seatMarks.length) {
+  if (Number.isInteger(id) && id >= 0 && id < seatMarks.length) {
     if (table.nicknames?.[id]) return table.nicknames[id];
     if (id === table.viewer) return lang === 'es' ? 'Tú' : 'You';
     return (lang === 'es' ? 'Puesto ' : 'Seat ') + (id + 1);
   }
-  return [lang==='es'?'Tú':'You','Alba','Bruno','Vega'][id] ?? '—';
+  return '—';
 }
 export const seatMarks = ['◆','●','▲','■'];
 

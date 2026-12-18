@@ -18,7 +18,7 @@ export function tradeRate(board, buildings, owner, give) {
   return best;
 }
 
-// Independent named streams keep a map reproducible even when the bots change.
+// Named streams keep map and match randomness independent.
 export function randomStream(seed) {
   let state = 2166136261;
   for (const char of String(seed)) state = Math.imul(state ^ char.codePointAt(0), 16777619);

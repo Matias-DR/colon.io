@@ -25,7 +25,7 @@ export function createHarvestFlights(root) {
     clear();
     const clip = map.getBoundingClientRect();
     // On your own roll, launch as the dice touch down, not when they take off.
-    const delay = root.querySelector('.ac-die.is-tossed') ? 700 : 0;
+    const delay = root.querySelector('.ac-die.is-tossed') ? 2100 : 0;
     for (const receipt of receipts.slice(0, 24)) {
       const { tile, resource, amount } = receipt;
       if (!Number.isInteger(tile) || !RESOURCES.includes(resource) || !Number.isInteger(amount) || amount < 1) continue;
@@ -53,17 +53,18 @@ export function createHarvestFlights(root) {
         `translate(-50%, -50%) translate(${dx * progress}px, ${dy * progress - height}px) scale(${scale})`;
       const animation = token.animate([
         { transform: pose(0, 0, .7), opacity: 0 },
-        { transform: pose(.04, lift * .4, 1), opacity: 1, offset: .15 },
-        { transform: pose(.65, lift, 1), opacity: 1, offset: .65 },
-        { transform: pose(.97, 0, .82), opacity: 1, offset: .92 },
-        { transform: pose(1, 0, .65), opacity: 0 }
-      ], { duration: 700, easing: 'ease-in-out', delay, fill: 'backwards' });
+        { transform: pose(.08, lift * .3, .9), opacity: 1, offset: .08 },
+        { transform: pose(.5, lift, 1.75), opacity: 1, offset: .5 },
+        { transform: pose(.92, lift * .3, .9), opacity: 1, offset: .92 },
+        { transform: pose(1, 0, .7), opacity: 0 }
+      ], { duration: 2100, easing: 'ease-in-out', delay, fill: 'backwards' });
       running.add(animation);
       animation.finished.catch(() => {}).finally(() => {
         running.delete(animation);
         token.remove();
       });
     }
+    return delay;
   }
   function dispose() {
     clear();

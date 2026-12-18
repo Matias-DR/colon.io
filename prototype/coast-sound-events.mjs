@@ -4,7 +4,7 @@ const physical = new Set(['roll', 'road', 'settlement', 'city', 'buy', 'robber',
 
 // Only confirmed actions, never speculative clicks. A poll can bring multiple
 // entries at once: keep one foreground action and one batch of incoming cards.
-export function matchSounds({ entries, viewer, state, previousKey, harvested }) {
+export function matchSounds({ entries, viewer, state, previousKey, harvested, flightDelayMs }) {
   const sounds = [];
   let foreground;
   for (const { actor, a } of entries) {
@@ -16,7 +16,10 @@ export function matchSounds({ entries, viewer, state, previousKey, harvested }) 
     if (mine && a.type === 'bank') foreground = 'accept';
   }
   if (foreground) sounds.push({ name: foreground });
-  if (harvested) sounds.push({ name: 'harvest', delay: foreground === 'roll' ? .70 : .16 });
+  if (harvested) {
+    const delay = flightDelayMs ? flightDelayMs / 1000 : foreground === 'roll' ? .70 : .16;
+    sounds.push({ name: 'harvest', delay });
+  }
   if (state.winner === viewer) sounds.push({ name: 'victory', delay: .24 });
   else if (state.phase !== 'finished' && state.actor === viewer && previousKey !== turnKey(state)) {
     sounds.push({ name: 'turn', delay: foreground ? .18 : 0 });

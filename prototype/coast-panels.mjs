@@ -2,7 +2,7 @@ import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
 import { languagePicker } from './coast-language.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
-import { button, buttonLink, card } from './ui/primitives.jsx';
+import { button, card } from './ui/primitives.jsx';
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
 const points = (n,t) => t(n===1?'point':'points',n===1?'punto':'puntos');
@@ -27,7 +27,7 @@ function widgetHeading(t, name, target, title = `<h2>${name}</h2>`) {
     })}</div>`;
 }
 
-export function shell(lang, onlineCount = 0, showPrivateLink = false) {
+export function shell(lang) {
   const t=dict(lang);
   const resetLayout=t('Reset layout','Restablecer distribución');
   return `<header class="ac-bar" data-widget="menu">
@@ -36,18 +36,15 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
       <h1>${t('Amber Coast','Costa Ámbar')}</h1></div>
     <nav aria-label="${t('Table controls','Controles de mesa')}">${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav') }
     ${languagePicker(lang, { 'data-ui': 'language' })}
-    ${showPrivateLink ? buttonLink(icon('crew',19)+t('Private multiplayer','Multijugador privado'), {
-      href:'/online?lang='+lang, class:'ac-new ac-private-link', variant:'default',
-    }) : ''}
-    ${onlineCount ? btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new') : '<div id="coast-island-menu"></div>'}</nav></header>
+    ${btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new')}</nav></header>
     <main class="ac-main">
       <div class="ac-mapwrap"><div id="coast-map"></div></div>
       <div class="ac-charthead" data-widget="map">
           ${grip(t,t('Map controls','Controles del mapa'))}
-          ${onlineCount ? `<div class="ac-seed-help">
+          <div class="ac-seed-help">
             ${btn('seed',icon('question',18),'', {size:'icon', 'aria-label':t('Island seed','Semilla de la isla'), 'aria-describedby':'coast-seed'})}
             <span id="coast-seed" role="tooltip" hidden></span>
-          </div>` : ''}
+          </div>
           ${soundControls(lang)}
           <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',{'aria-label':t('Zoom out','Alejar mapa')})}${btn('zoom-in','+','',{'aria-label':t('Zoom in','Acercar mapa')})}</span>
           ${btn('reset-layout',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -61,7 +58,7 @@ export function shell(lang, onlineCount = 0, showPrivateLink = false) {
         <div id="coast-command"></div>
         <section class="ac-players-region ac-players" data-widget="players" aria-label="${t('Standings','Clasificación')}">
           ${widgetHeading(t,t('Players','Jugadores'),'coast-seats',`<div class="ac-turn-heading">
-            <h2 id="coast-turn-title"></h2><div id="coast-turn-clock"></div>
+            <h2 id="coast-turn-title" aria-live="polite"></h2><div id="coast-turn-clock"></div>
           </div>`)}<ol id="coast-seats"></ol>
         </section>
         <div id="coast-callout" aria-live="polite"></div>
@@ -76,22 +73,42 @@ export function journalPanel(lang) {
   return `<section data-widget="log" aria-label="${title}">${card(widgetHeading(t,title,'coast-log')+'<ol id="coast-log"></ol>', { class:'ac-journal' })}</section>`;
 }
 
-export function drawInventory(s,lang,table = {}) {
-  const { viewer = 0, online = false } = table;
+function turnAction(s,mode,t) {
+  switch (mode) {
+    case 'settlement': return t('Place a settlement','Ubica un poblado');
+    case 'road': return t('Place a road','Ubica un camino');
+    case 'city': return t('Place a city','Ubica una ciudad');
+    case 'robber': return t('Place the robber','Ubica el ladrón');
+  }
+  switch (s.phase) {
+    case 'roll': return t('Roll the dice','Lanza los dados');
+    case 'discard': {
+      const n=s.discardRemaining;
+      if (!n) return t('Discard cards','Descarta cartas');
+      return n===1 ? t('Discard 1 card','Descarta 1 carta') : t(`Discard ${n} cards`,`Descarta ${n} cartas`);
+    }
+    case 'steal': return t('Choose whom to rob','Elige a quién robar');
+    case 'offer': return t('Respond to the offer','Responde a la oferta');
+    case 'main': return t('Build, trade or end turn','Construye, comercia o termina el turno');
+  }
+}
+
+export function drawInventory(s,lang,table = {},mode) {
+  const { viewer = 0 } = table;
   const t=dict(lang), cards=s.players[viewer].resources;
   const actor=s.phase==='finished'?null:s.actor;
   let turnTitle=t('At the table','En la mesa');
   if(actor!==null) {
     const name=seat(actor,lang,table);
-    turnTitle=actor===viewer?t('Your turn','Tu turno'):t(`${name}’s turn`,`Turno de ${name}`);
+    turnTitle=actor===viewer?turnAction(s,modeFor(s,mode,viewer),t):t(`${name}’s turn`,`Turno de ${name}`);
   }
   return {
     turnTitle,
     hand: RESOURCES.map(r=>`<div class="ac-resource ac-${r}" data-resource="${r}"><span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b></div>`).join(''),
     seats: s.players.map(p=>{
       const current=actor===p.id;
-      const role=p.id===viewer?t('Your seat','Tu puesto'):online?t('Guest seat','Otro puesto'):t('Local rival','Rival local');
-      const score=p.id===viewer||(!online&&s.phase==='finished')?p.points:p.publicPoints;
+      const role=p.id===viewer?t('Your seat','Tu puesto'):t('Guest seat','Otro puesto');
+      const score=p.id===viewer?p.points:p.publicPoints;
       const player=card(`<span class="ac-marker">${seatMarks[p.id]}</span>
         <div><strong>${esc(seat(p.id,lang,table))}</strong><small>${role}</small></div>
         <span class="ac-seat-score">${score}<small> / 10</small></span>`, { class:'ac-seat ring-0' });
@@ -138,7 +155,7 @@ function incomingTrade(offer, name, lang, actions, result) {
 }
 
 export function commandPanel(match,legal,mode,lang,table = {}) {
-  const { viewer=0, online=false } = table;
+  const { viewer=0 } = table;
   const t=dict(lang), {state:s}=match, p=s.players[viewer];
   const phase=s.actor===viewer || s.phase==='finished' ? s.phase : null;
   const playerName=id=>esc(seat(id,lang,table));
@@ -153,7 +170,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     title=s.winner===viewer?t('You won the island!','¡La isla es tuya!'):t(playerName(s.winner)+' wins', 'Victoria de '+playerName(s.winner));
     const score=s.winnerPoints ?? s.players[s.winner].points;
     details=t('Victory at','Victoria con')+' '+score+' '+points(score,t)+'.';
-    controls=btn('new',icon('islands')+(online?t('Leave room','Salir de la sala'):t('Play another island','Jugar otra isla')),'ac-primary');
+    controls=btn('new',icon('islands')+t('Leave room','Salir de la sala'),'ac-primary');
   } else if(kind && choices.length) {
     if(phase==='main') controls=`<div class="ac-actions">${btn('cancel',t('Back','Volver'),'ac-alt')}</div>`;
   } else if(phase==='roll') {

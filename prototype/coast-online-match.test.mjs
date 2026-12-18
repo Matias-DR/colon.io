@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createOnlineMatch, restoreOnlineMatch } from '../server/coast-match.mjs';
-import { createPilot } from './coast-bot.mjs';
-import { generateIsland } from './coast-map.mjs';
 import { randomStream } from './coast-shared.mjs';
 
 function opening(match, players) {
@@ -158,14 +156,25 @@ test('only offer participants see pending terms and journal never records them',
 test('a complete match exposes the winner total but never the other seats’ hidden scores', () => {
   const seed = 'COBRE-27';
   const players = 4;
-  const board = generateIsland(seed);
   const match = createOnlineMatch({ players, seed, random: randomStream('match/v1/' + seed) });
-  const pilot = createPilot({ offers: false });
-  for (let steps = 0; steps < 2000; steps++) {
+  // Recorded legal action indices for this seed; no automated opponent runs.
+  const actions = [
+    31, 2, 33, 1, 0, 0, 32, 2, 29, 0, 24, 2, 3, 2, 30, 1, 0, 17, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 13, 0,
+    1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 17, 0, 0, 0, 1, 0, 0, 0, 0,
+    28, 1, 0, 0, 1, 0, 0, 0, 0, 37, 1, 0, 0, 1, 40, 1, 0, 0, 37, 4, 0, 0,
+    0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 27, 8, 4, 0, 1, 0,
+    0, 4, 3, 1, 28, 1, 0, 0, 38, 6, 0, 0, 38, 1, 0, 0, 0, 0, 1, 5, 0, 0,
+    0, 5, 0, 0, 0, 0, 39, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 4, 1,
+    28, 1, 0, 0, 1, 5, 0, 0, 0, 37, 5, 0, 0, 13, 0, 0, 0, 1, 0, 0, 0, 0,
+    0, 0, 8, 0, 0, 1, 0, 0, 37, 1, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 0, 0,
+    0, 0, 0, 26, 5, 0, 0, 38, 1, 0, 0, 1, 38, 1,
+  ];
+  for (const index of actions) {
     const { state } = match.view(0);
-    if (state.phase === 'finished') break;
-    const { state: acting, legal } = match.view(state.actor);
-    assert.equal(match.act(state.actor, pilot({ state: acting, board, legalActions: () => legal })), true);
+    const action = match.view(state.actor).legal[index];
+    assert.ok(action);
+    assert.equal(match.act(state.actor, action), true);
   }
   const { state } = match.view(0);
   assert.equal(state.phase, 'finished');

@@ -3,7 +3,7 @@ import { Progress } from './components/ui/progress.jsx';
 import { TURN_MS, turnKey } from './coast-turn.mjs';
 
 // Only repaint this small root, never the map or a form, on a clock tick.
-export function createTurnClock(t, onExpire, onWarning) {
+export function createTurnClock(t, onWarning) {
   let root, timer, key = null, deadline = 0, warned = false;
   const expired = () => key !== null && Date.now() >= deadline;
 
@@ -26,12 +26,7 @@ export function createTurnClock(t, onExpire, onWarning) {
         aria-valuetext={text} />
       <span aria-hidden="true">{text}</span>
     </>);
-    if (remaining || onExpire) {
-      timer = setTimeout(() => {
-        if (onExpire && expired()) onExpire();
-        else tick();
-      }, remaining % 1000 || Math.min(remaining, 1000));
-    }
+    if (remaining) timer = setTimeout(tick, remaining % 1000 || Math.min(remaining, 1000));
   }
 
   function sync(state, remaining = TURN_MS) {
@@ -47,7 +42,6 @@ export function createTurnClock(t, onExpire, onWarning) {
 
   return {
     expired, sync,
-    reset() { key = null; clearTimeout(timer); },
     mount(element) { root = createRoot(element); tick(); },
     unmount() { clearTimeout(timer); root?.unmount(); },
   };

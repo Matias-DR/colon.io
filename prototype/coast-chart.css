@@ -27,8 +27,15 @@
 .coast-chart .chart-icon { pointer-events: none; overflow: visible; }
 .coast-chart .chart-icon > span { display: block; width: 100%; height: 100%; }
 .coast-chart .tile .chart-icon { filter: drop-shadow(0 1px 1px #38221099); }
-.coast-chart .board-mark { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
-.coast-chart .mark-robber { background-position: 100% 0; }
+.coast-chart .board-mark, .ac-robber-pointer { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
+.coast-chart .mark-robber, .ac-robber-pointer { background-position: 100% 0; }
+.ac-robber-pointer {
+  position: fixed; top: -34px; left: 6px;
+  width: 36px; height: 36px;
+  z-index: 9;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px #07151caa);
+}
 .coast-chart .number-token circle { fill: #f5e7c3; stroke: #775d3c; stroke-width: 1.35; }
 .coast-chart .number-token text { fill: #3d392d; font: 700 0.625rem Georgia, serif; text-anchor: middle; }
 .coast-chart .number-token .number-pips circle { fill: #754638; stroke: none; }
