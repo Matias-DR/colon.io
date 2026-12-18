@@ -7,10 +7,9 @@
   },
   "scripts": {
     "build": "vite build",
-    "build:offline": "node scripts/build-coast-offline.mjs",
-    "preview": "vite preview --host 127.0.0.1",
+    "preview": "node server/serve.mjs",
     "test": "node --test \"prototype/*.test.*\"",
-    "test:browser": "node --test --test-concurrency=1 scripts/coast-browser.test.cjs scripts/coast-offline.test.mjs scripts/atlas-browser.test.cjs scripts/browser-check.cjs scripts/dark-ui.test.cjs scripts/*-theme.test.cjs",
+    "test:browser": "node --test --test-concurrency=1 scripts/coast-browser.test.cjs scripts/private-room-browser.test.mjs scripts/atlas-browser.test.cjs scripts/browser-check.cjs scripts/dark-ui.test.cjs scripts/*-theme.test.cjs",
     "measure:cold": "node scripts/measure-cold.cjs"
   },
   "devDependencies": {
