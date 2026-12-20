@@ -64,7 +64,11 @@ export function createCoastWidgets(root) {
     const centerY = clamp(anchor.top + anchor.height / 2, panel.top, panel.bottom);
     const x = lateral ? (side === 'right' ? panel.right + gap : panel.left - gap - w)
       : clamp(centerX - w/2, margin, width - w - margin);
-    const y = lateral ? clamp(centerY - h/2, margin, height - h - margin)
+    // A tall trade at the first seat can otherwise cover the room controls.
+    const bar = lateral && box.querySelector('#coast-incoming') && root.querySelector('.ac-bar')?.getBoundingClientRect();
+    const top = bar && x < bar.right && x + w > bar.left && bar.bottom + gap < centerY - 14
+      ? Math.min(bar.bottom + gap, height - h - margin) : margin;
+    const y = lateral ? clamp(centerY - h/2, top, height - h - margin)
       : (side === 'below' ? panel.bottom + gap : panel.top - gap - h);
     box.style.left = x + 'px';
     box.style.top = y + 'px';

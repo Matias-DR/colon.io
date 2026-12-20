@@ -515,6 +515,47 @@ test('the roll stays put on redraw and rival dice stay still beside their own se
   assert.equal(await page.locator('#coast-command').isVisible(), false);
 });
 
+test('open trade edits cards directly and lets the author pass or confirm beside the dice', async t => {
+  const page = await open(t, 1280, 'trading');
+  const move = moves.get(page);
+  const button = name => page.getByRole('button', { name, exact:true });
+  await button('Comerciar').click();
+  assert.equal(await button('Mar').count(), 0);
+  const add = button('Dar Madera');
+  await add.click();
+  await add.click();
+  assert.ok(await add.isDisabled());
+  await button('Dar menos Madera').click();
+  assert.ok(await add.isEnabled());
+  await button('Pedir Ladrillo').click();
+  await button('Pedir Ladrillo').click({ button:'right' });
+  assert.ok(await button('Enviar oferta').isDisabled());
+  await button('Pedir Ladrillo').click();
+  await button('Enviar oferta').click();
+  const offer = page.locator('#coast-incoming');
+  await offer.waitFor();
+  const row = await page.locator('#coast-seats [aria-current=true]').boundingBox();
+  const box = await offer.boundingBox();
+  assert.ok(box.x > row.x + row.width && box.y < row.y + row.height && box.y + box.height > row.y);
+  const bar = await page.locator('.ac-bar').boundingBox();
+  assert.ok(box.y >= bar.y + bar.height);
+  assert.equal(await offer.locator('#coast-result .ac-die').count(), 2);
+  assert.deepEqual((await offer.locator('.ac-bundle').allInnerTexts()).map(s => s.replace(/\s+/g,' ').trim()),
+    ['Entregas 1 Madera', 'Pides 1 Ladrillo']);
+  move(1, { type:'accept' });
+  move(2, { type:'accept' });
+  move(3, { type:'decline' });
+  await button('Pasar: Mar').waitFor();
+  assert.equal(await page.locator('#coast-hand .ac-wood b').innerText(), '2');
+  await button('Pasar: Mar').click();
+  await button('Pasar: Mar').waitFor({ state:'detached' });
+  await page.setViewportSize({ width:320, height:640 });
+  await button('Confirmar: Sol').click();
+  await offer.waitFor({ state:'detached' });
+  assert.equal(await page.locator('#coast-hand .ac-wood b').innerText(), '1');
+  assert.equal(await page.locator('#coast-hand .ac-brick b').innerText(), '1');
+});
+
 test('an incoming trade follows its sender, switches sides and stays actionable on a phone', async t => {
   const page = await open(t, 1280, 'offer');
   assert.equal(await page.locator('#coast-turn-title').textContent(), 'Responde a la oferta');
@@ -547,12 +588,16 @@ test('an incoming trade follows its sender, switches sides and stays actionable 
   const mobile = await offer.boundingBox(), table = await players.boundingBox();
   assert.ok(mobile.y >= table.y + table.height || mobile.y + mobile.height <= table.y);
   await offer.getByRole('button', {name:'Aceptar oferta'}).click();
+  await offer.getByText('Esperando confirmación').waitFor();
+  assert.equal(await page.locator('#coast-hand .ac-sheep b').innerText(), '0');
+  assert.equal(await page.locator('#coast-hand .ac-brick b').innerText(), '1');
+  moves.get(page)(2, {type:'confirm', player:0});
   await offer.waitFor({ state:'detached' });
   assert.equal(await page.locator('#coast-result').isVisible(), true);
   assert.equal(await sender.getAttribute('aria-details'), 'coast-callout');
   assert.equal(await page.locator('#coast-hand .ac-sheep b').innerText(), '1');
   assert.equal(await page.locator('#coast-hand .ac-brick b').innerText(), '0');
-  assert.match(await page.locator('#coast-log').innerText(), /Intercambio aceptado/);
+  assert.match(await page.locator('#coast-log').innerText(), /Intercambio confirmado/);
 });
 
 test('Back is a secondary button aligned with the turn actions and cancels placement', async t => {

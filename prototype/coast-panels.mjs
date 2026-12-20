@@ -102,6 +102,11 @@ export function drawInventory(s,lang,table = {},mode) {
     const name=seat(actor,lang,table);
     turnTitle=actor===viewer?turnAction(s,modeFor(s,mode,viewer),t):t(`${name}’s turn`,`Turno de ${name}`);
   }
+  if(s.offer?.from===viewer) {
+    turnTitle=s.offer.replies?.includes('accepted') ? t('Choose a trade','Elige un intercambio') : t('Waiting for replies','Esperando respuestas');
+  } else if(s.offer?.replies?.[viewer]==='pending') {
+    turnTitle=t('Respond to the offer','Responde a la oferta');
+  }
   return {
     turnTitle,
     hand: RESOURCES.map(r=>`<div class="ac-resource ac-${r}" data-resource="${r}"><span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b></div>`).join(''),
@@ -135,8 +140,38 @@ function rollResult(dice, name, lang) {
   </span>`;
 }
 
-function incomingTrade(offer, name, lang, actions, result) {
+function tradeCallout(offer, table, lang, legal, result) {
   const t=dict(lang);
+  const { viewer=0 }=table;
+  const playerName=id=>seat(id,lang,table);
+  const mine=offer.from===viewer;
+  const action=(type,text,player,style='ac-alt')=>{
+    const index=legal.findIndex(a=>a.type===type && a.player===player);
+    if(index<0)return '';
+    const attrs={'data-index':index};
+    if(player!==undefined)attrs['aria-label']=text+': '+playerName(player);
+    return btn('act',text,style,attrs);
+  };
+  const status={
+    pending:t('Waiting','Pendiente'), accepted:t('Waiting for confirmation','Esperando confirmación'),
+    declined:t('Declined','Rechazada'), passed:t('Passed','Sin intercambio'),
+  };
+  let replies='', actions='';
+  if(mine) {
+    replies=(offer.replies || []).map((reply,id)=>{
+      if(!reply)return '';
+      const choice=reply==='accepted'
+        ? action('confirm',t('Confirm','Confirmar'),id,'ac-primary')+action('pass',t('Pass','Pasar'),id)
+        : `<small>${status[reply]}</small>`;
+      return `<div class="ac-reply s${id}"><bdi>${esc(playerName(id))}</bdi>${choice}</div>`;
+    }).join('');
+    actions=action('cancel',t('Withdraw offer','Retirar oferta'));
+  } else {
+    actions=action('accept',t('Accept offer','Aceptar oferta'),undefined,'ac-primary')+
+      action('decline',t('Decline','Rechazar'));
+    if(!actions)replies=`<p class="ac-reply-status">${status[offer.replies[viewer]]}</p>`;
+    else if(!legal.some(a=>a.type==='accept'))replies=`<p class="ac-reply-status">${t('Not enough resources','No tienes suficientes recursos')}</p>`;
+  }
   const bundle=(heading, cards)=>`<div class="ac-bundle">
     <span>${heading}</span>
     ${RESOURCES.filter(r=>cards[r]).map(r=>`<div class="ac-lot ac-${r}">
@@ -144,13 +179,14 @@ function incomingTrade(offer, name, lang, actions, result) {
     </div>`).join('')}
   </div>`;
   return `<div id="coast-incoming" class="ac-seat-note s${offer.from}" data-from="${offer.from}">
-    <strong class="ac-trader"><i aria-hidden="true">${seatMarks[offer.from]}</i><bdi>${name}</bdi>${result}</strong>
+    <strong class="ac-trader"><i aria-hidden="true">${seatMarks[offer.from]}</i><bdi>${esc(playerName(offer.from))}</bdi>${result}</strong>
     <div class="ac-terms">
-      ${bundle(t('You receive','Recibes'),offer.give)}
+      ${bundle(mine?t('You give','Entregas'):t('You receive','Recibes'),offer.give)}
       ${icon('trade',22)}
-      ${bundle(t('You give','Entregas'),offer.get)}
+      ${bundle(mine?t('You ask for','Pides'):t('You give','Entregas'),offer.get)}
     </div>
-    <div class="ac-actions">${actions}</div>
+    ${replies}
+    ${actions?`<div class="ac-actions">${actions}</div>`:''}
   </div>`;
 }
 
@@ -179,13 +215,8 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     controls=legal.map(a=>make(a,icon(a.resource)+label(a.resource,lang),'ac-alt')).join('');
   } else if(phase==='steal') {
     controls=legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('');
-  } else if(phase==='offer') {
-    const o=s.offer;
-    const accept=legal.find(a=>a.type==='accept');
-    const canAccept=accept && RESOURCES.every(r=>p.resources[r]>=(o.get[r]||0));
-    callout=incomingTrade(o,playerName(o.from),lang,
-      (canAccept?make(accept,t('Accept offer','Aceptar oferta')):'')+
-      make(legal.find(a=>a.type==='decline'),t('Decline','Rechazar'),'ac-alt'),result);
+  } else if(s.phase==='offer' && s.offer) {
+    callout=tradeCallout(s.offer,table,lang,legal,result);
   } else if(phase==='main') {
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
       <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt',{disabled:!available('offer') && !available('bank')})}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
@@ -209,7 +240,7 @@ export function rulesContent(lang) {
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Turn clock','Tiempo del turno'),t('Each turn lasts up to 1:30. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.','Cada turno dura hasta 1:30. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.')],
     [t('Produce','Producir'),t('Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over seven discard half, and the robber blocks a tile and steals a card.','Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de siete descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.')],
-    [t('Trade and build','Negociar y construir'),t('Pick a rival. Tap cards to add what you give and ask for, or − to remove one. Rivals may decline. The bank trades at 4:1 and ports at 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','Elige un rival. Toca las cartas para sumar lo que entregas y lo que pides, o usa − para restar. El rival puede rechazar la oferta. El banco cambia a 4:1 y los puertos a 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')],
+    [t('Trade and build','Negociar y construir'),t('Tap cards to add and selected quantities to subtract. Offer to everyone, then confirm one acceptance, pass or withdraw. Only confirmation moves cards. The bank trades at 4:1 and ports at 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','Toca cartas para sumar y cantidades para restar. Ofrece a toda la mesa y confirma una respuesta, déjala pasar o retira la oferta. Solo se intercambian cartas al confirmar. El banco cambia a 4:1 y los puertos a 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')],
     [t('Win','Ganar'),t('Reach 10 points on your turn. Settlements count 1, cities 2. The longest route (at least 5) and largest army (at least 3 knights) are worth 2 each. Development cards add tactics or hidden points.','Llega a 10 puntos en tu turno. Cada poblado vale 1 y cada ciudad, 2. La ruta más larga (mínimo 5) y el mayor ejército (mínimo 3 caballeros) valen 2 cada uno. Las cartas de desarrollo aportan acciones o puntos secretos.')],
   ].map(([h,b])=>`<h3>${esc(h)}</h3><p>${esc(b)}</p>`).join('');
 }

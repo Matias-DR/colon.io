@@ -11,7 +11,9 @@ export function matchSounds({ entries, viewer, state, previousKey, harvested, fl
     const mine = actor === viewer;
     if (mine && physical.has(a.type)) foreground = a.type;
     if (a.type === 'steal' && a.player === viewer) foreground = 'steal';
-    if (a.type === 'offer' && (mine || a.player === viewer)) foreground = 'offer';
+    if (a.type === 'offer' && (a.player === undefined || mine || a.player === viewer)) foreground = 'offer';
+    if (a.type === 'confirm' && (mine || a.player === viewer)) foreground = 'accept';
+    if (a.type === 'pass' && (mine || a.player === viewer)) foreground = 'decline';
     if (['accept', 'decline'].includes(a.type) && (mine || state.turn === viewer)) foreground = a.type;
     if (mine && a.type === 'bank') foreground = 'accept';
   }
