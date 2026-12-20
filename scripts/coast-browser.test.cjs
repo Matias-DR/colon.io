@@ -515,6 +515,17 @@ test('the roll stays put on redraw and rival dice stay still beside their own se
   assert.equal(await page.locator('#coast-command').isVisible(), false);
 });
 
+async function tradeIcon(page, name, tone, icon) {
+  const button = page.getByRole('button', { name, exact:true });
+  assert.equal(await button.innerText(), '');
+  assert.equal(await button.getAttribute('title'), name);
+  assert.ok(await button.locator(`svg.lucide.lucide-${icon}[aria-hidden=true]`).isVisible(), name);
+  const [r,g,b] = await button.evaluate(el => getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number));
+  if (tone === 'green') assert.ok(g > r && g > b);
+  if (tone === 'red') assert.ok(r > g && r > b);
+  if (tone === 'gray') assert.ok(Math.max(r,g,b) - Math.min(r,g,b) <= 25);
+}
+
 test('open trade edits cards directly and lets the author pass or confirm beside the dice', async t => {
   const page = await open(t, 1280, 'trading');
   const move = moves.get(page);
@@ -546,6 +557,9 @@ test('open trade edits cards directly and lets the author pass or confirm beside
   move(2, { type:'accept' });
   move(3, { type:'decline' });
   await button('Pasar: Mar').waitFor();
+  await tradeIcon(page, 'Pasar: Mar', 'gray', 'skip-forward');
+  await tradeIcon(page, 'Confirmar: Sol', 'green', 'check');
+  await tradeIcon(page, 'Retirar oferta', 'red', 'undo-2');
   assert.equal(await page.locator('#coast-hand .ac-wood b').innerText(), '2');
   await button('Pasar: Mar').click();
   await button('Pasar: Mar').waitFor({ state:'detached' });
@@ -587,6 +601,8 @@ test('an incoming trade follows its sender, switches sides and stays actionable 
   });
   const mobile = await offer.boundingBox(), table = await players.boundingBox();
   assert.ok(mobile.y >= table.y + table.height || mobile.y + mobile.height <= table.y);
+  await tradeIcon(page, 'Aceptar oferta', 'green', 'check');
+  await tradeIcon(page, 'Rechazar', 'red', 'x');
   await offer.getByRole('button', {name:'Aceptar oferta'}).click();
   await offer.getByText('Esperando confirmación').waitFor();
   assert.equal(await page.locator('#coast-hand .ac-sheep b').innerText(), '0');

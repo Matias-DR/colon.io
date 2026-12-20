@@ -2,7 +2,7 @@ import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
 import { languagePicker } from './coast-language.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
-import { button, card } from './ui/primitives.jsx';
+import { button, card, tradeActionIcon } from './ui/primitives.jsx';
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
 const points = (n,t) => t(n===1?'point':'points',n===1?'punto':'puntos');
@@ -145,12 +145,13 @@ function tradeCallout(offer, table, lang, legal, result) {
   const { viewer=0 }=table;
   const playerName=id=>seat(id,lang,table);
   const mine=offer.from===viewer;
-  const action=(type,text,player,style='ac-alt')=>{
+  const action=(type,text,player)=>{
     const index=legal.findIndex(a=>a.type===type && a.player===player);
     if(index<0)return '';
-    const attrs={'data-index':index};
-    if(player!==undefined)attrs['aria-label']=text+': '+playerName(player);
-    return btn('act',text,style,attrs);
+    const name=player===undefined?text:text+': '+playerName(player);
+    return btn('act',tradeActionIcon(type),'ac-trade-action', {
+      'data-index':index, 'data-trade-action':type, 'aria-label':name, title:name,
+    });
   };
   const status={
     pending:t('Waiting','Pendiente'), accepted:t('Waiting for confirmation','Esperando confirmación'),
@@ -161,13 +162,13 @@ function tradeCallout(offer, table, lang, legal, result) {
     replies=(offer.replies || []).map((reply,id)=>{
       if(!reply)return '';
       const choice=reply==='accepted'
-        ? action('confirm',t('Confirm','Confirmar'),id,'ac-primary')+action('pass',t('Pass','Pasar'),id)
+        ? action('confirm',t('Confirm','Confirmar'),id)+action('pass',t('Pass','Pasar'),id)
         : `<small>${status[reply]}</small>`;
       return `<div class="ac-reply s${id}"><bdi>${esc(playerName(id))}</bdi>${choice}</div>`;
     }).join('');
     actions=action('cancel',t('Withdraw offer','Retirar oferta'));
   } else {
-    actions=action('accept',t('Accept offer','Aceptar oferta'),undefined,'ac-primary')+
+    actions=action('accept',t('Accept offer','Aceptar oferta'))+
       action('decline',t('Decline','Rechazar'));
     if(!actions)replies=`<p class="ac-reply-status">${status[offer.replies[viewer]]}</p>`;
     else if(!legal.some(a=>a.type==='accept'))replies=`<p class="ac-reply-status">${t('Not enough resources','No tienes suficientes recursos')}</p>`;

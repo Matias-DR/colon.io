@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast trade icons · 2026-12-20
+
+The [trade callout](amber-coast.md) uses Lucide React only: green Check for accept/confirm, gray SkipForward for pass, red X for decline and red Undo2 for withdrawal. Removed the hand-drawn paths. The five actions keep localized tooltips and accessible names. See `prototype/ui/primitives.jsx`, `prototype/coast-panels.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs` in the `codex/coast-table-trades` worktree. Build, 108 Node and 94 browser checks passed, including Lucide icon assertions. **Next:** check on a physical phone. No deployment.
+
 ## Coast table trades · 2026-12-19
 
 [Amber Coast](amber-coast.md) now sends one offer to every rival. Accepting is provisional; only the author's confirmation transfers cards. Tap a resource to add it, tap its count or right-click to subtract. See [trade checks](../odd/tasks/coast-open-trades.md) and [room protocol](private-online-rooms.md). On `codex/coast-table-trades`, build, 108 Node and 94 browser checks passed, plus independent 2–4 seat checks. **Next:** try simultaneous replies on separate phones; stale revisions still require retry. No deployment.

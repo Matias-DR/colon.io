@@ -2,7 +2,7 @@ import React from "react";
 import "../theme.css";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Check } from "lucide-react";
+import { Check, SkipForward, Undo2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,7 +29,10 @@ export function toasterHost() {
 // The game controllers own their DOM and delegated events. Materialize each
 // stateless registry variant once, then clone it; never mount a root per move
 // or per map target. Interactive primitives (e.g. Dialog) stay live in React.
-const components = { button: Button, input: Input, card: Card, badge: Badge, label: Label, select: NativeSelect, separator: Separator, check: Check };
+const components = {
+  button: Button, input: Input, card: Card, badge: Badge, label: Label, select: NativeSelect, separator: Separator,
+  check: Check, skipForward: SkipForward, undo: Undo2, x: X,
+};
 const templates = new Map();
 const booleanAttrs = new Set(["autofocus", "checked", "disabled", "hidden", "multiple", "readonly", "required", "selected"]);
 let sandbox;
@@ -74,3 +77,6 @@ export const badge = (html, attrs) => markup("badge", html, attrs);
 export const card = (html, attrs) => markup("card", html, attrs);
 export const separator = () => markup("separator");
 export const checkIcon = () => markup("check", null, { "aria-hidden": true, "data-icon": "inline-end" });
+
+const tradeIcons = { accept: "check", confirm: "check", decline: "x", pass: "skipForward", cancel: "undo" };
+export const tradeActionIcon = type => markup(tradeIcons[type], null, { "aria-hidden": true });

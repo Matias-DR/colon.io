@@ -14,7 +14,9 @@ Two to four people settle an island in a [private room](private-online-rooms.md)
 
 **Collect resources:** when a tile pays your hand, its icon flies to the matching resource card over 2.1 seconds. It grows until halfway and shrinks as it lands. Starting grants use the same effect. Other players cannot see your individual gains; reconnecting does not replay old flights. Reduced-motion settings show the updated hand without flights.
 
-**Trade with the table:** An open offer appears to the right of its author's seat with the dice, switching sides or moving above or below if space is tight. Each rival can **Accept offer** if they have the requested cards, or **Decline**. Acceptance alone moves nothing. The author can **Confirm** one acceptance, **Pass** on it while keeping other replies open, or **Withdraw offer**. The first confirmation closes the offer. If everyone declines, the author passes on all remaining replies, or time runs out, nobody pays.
+**Trade with the table:** An open offer appears to the right of its author's seat with the dice, switching sides or moving above or below if space is tight. Rivals can tap the green check to accept if they have the requested cards, or the red X to decline. Acceptance alone moves nothing.
+
+The author taps the green check beside a name to confirm that trade, the gray skip icon to pass on that reply, or the red return arrow to withdraw the entire offer. The first confirmation closes the offer. If everyone declines, the author passes on all remaining replies, or time runs out, nobody pays.
 
 **Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.
 
