@@ -35,13 +35,13 @@ function validAction(action, vertexCount, edgeCount, tileCount, playerCount) {
       return exact(['type', 'vertex']) && index(action.vertex, vertexCount);
     case 'road':
       return exact(['type', 'edge']) && index(action.edge, edgeCount);
-    case 'roll': case 'buy': case 'knight': case 'road-building': case 'accept': case 'decline': case 'end':
+    case 'roll': case 'buy': case 'knight': case 'road-building': case 'accept': case 'decline': case 'cancel': case 'end':
       return exact(['type']);
     case 'discard':
       return exact(['type', 'resource']) && resource(action.resource);
     case 'robber':
       return exact(['type', 'tile']) && index(action.tile, tileCount);
-    case 'steal':
+    case 'steal': case 'confirm': case 'pass':
       return exact(['type', 'player']) && index(action.player, playerCount);
     case 'plenty':
       return exact(['type', 'first', 'second']) && resource(action.first) && resource(action.second);
@@ -50,12 +50,26 @@ function validAction(action, vertexCount, edgeCount, tileCount, playerCount) {
     case 'bank':
       return exact(['type', 'give', 'get']) && resource(action.give) && resource(action.get);
     case 'offer':
-      return exact(['type', 'player', 'give', 'get'])
-        && index(action.player, playerCount)
+      return (exact(['type', 'give', 'get'])
+        || exact(['type', 'player', 'give', 'get']) && index(action.player, playerCount))
         && validateBundle(action.give) && validateBundle(action.get);
     default:
       return false;
   }
+}
+
+function validOffer(state, owner) {
+  const offer = state.offer;
+  if (state.phase !== 'offer') return offer === null;
+  if (!isRecord(offer) || offer.from !== state.turn
+    || !validateBundle(offer.give) || !validateBundle(offer.get)) return false;
+  const { from, to, replies } = offer;
+  if (to !== undefined && (!owner(to) || to === from)) return false;
+  if (!replies) return to !== undefined && state.actor === to && replies === undefined;
+  return state.actor === from && Array.isArray(replies) && replies.length === state.players.length
+    && replies.every((reply, seat) => seat === from || (to !== undefined && seat !== to)
+      ? reply === null : ['pending', 'accepted', 'declined', 'passed'].includes(reply))
+    && replies.some(reply => reply === 'pending' || reply === 'accepted');
 }
 
 function clone(value) {
@@ -116,8 +130,7 @@ function validCheckpoint(checkpoint) {
     if (state.newDevelopment.some(values => !counts(values, DEVELOPMENT_SET))
       || state.discardQueue.some(entry => !isRecord(entry) || !owner(entry.seat)
         || !Number.isInteger(entry.remaining) || entry.remaining < 1)
-      || state.offer !== null && (!isRecord(state.offer) || !owner(state.offer.from) || !owner(state.offer.to)
-        || state.offer.from === state.offer.to || !validateBundle(state.offer.give) || !validateBundle(state.offer.get))) return false;
+      || !validOffer(state, owner)) return false;
     if (!checkpoint.journal.every(entry => isRecord(entry) && Number.isSafeInteger(entry.number)
       && Number.isInteger(entry.actor) && entry.actor >= 0 && entry.actor < checkpoint.players
       && isRecord(entry.a) && typeof entry.a.type === 'string'
@@ -169,7 +182,7 @@ function createMatchAdapter({ players, seed, random, state, journal: savedJourna
     }
     const offer = validSeat ? visibleOffer(current, seat) : null;
     if (offer) projected.offer = offer;
-    const legal = validSeat && seat === current.actor ? clone(engine.legalActions()) : [];
+    const legal = validSeat ? clone(engine.legalActions(seat)) : [];
     const visibleJournal = journal.map(({ harvest, ...entry }) => {
       const ownHarvest = validSeat ? harvest?.filter(item => item.owner === seat)
         .map(({ tile, resource, amount }) => ({ tile, resource, amount })) : null;
@@ -179,11 +192,10 @@ function createMatchAdapter({ players, seed, random, state, journal: savedJourna
   }
 
   function act(seat, action) {
-    if (!Number.isInteger(seat) || seat < 0 || seat >= players || seat !== engine.state.actor) return false;
+    if (!Number.isInteger(seat) || seat < 0 || seat >= players) return false;
     if (!validAction(action, board.vertices.length, board.edges.length, board.tiles.length, players)) return false;
-    const actor = engine.state.actor;
-    if (!engine.act(clone(action))) return false;
-    const entry = { number: nextEvent++, actor, a: safeEvent(action) };
+    if (!engine.act(clone(action), seat)) return false;
+    const entry = { number: nextEvent++, actor: seat, a: safeEvent(action) };
     if (action.type === 'roll') entry.dice = clone(engine.state.dice);
     const harvest = engine.harvest;
     if (harvest.length) entry.harvest = harvest;
@@ -208,15 +220,18 @@ export function restoreOnlineMatch(checkpoint, { random } = {}) {
 
 function safeEvent(action) {
   const event = { type: action.type };
-  if (action.type === 'steal' || action.type === 'offer') event.player = action.player;
+  if (action.player !== undefined) event.player = action.player;
   return event;
 }
 
 function visibleOffer(state, seat) {
-  if (!state.offer || (state.offer.from !== seat && state.offer.to !== seat)) return null;
+  if (!state.offer) return null;
+  const { from, to, replies } = state.offer;
+  if (to !== undefined && from !== seat && to !== seat) return null;
   return {
-    from: state.offer.from,
-    to: state.offer.to,
+    from,
+    ...(to !== undefined && { to }),
+    ...(replies && { replies: [...replies] }),
     give: clone(state.offer.give),
     get: clone(state.offer.get),
   };
