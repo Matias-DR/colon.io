@@ -366,12 +366,14 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-bar[data-widget] { min-height: 46px; padding: 3px 4px 3px 0; gap: 0; }
   .ac-bar[data-widget] nav { gap: 2px; }
   /* Keep the full option names in the native picker, even on a narrow table. */
-  .ac-language { position: relative; }
-  .ac-language > span { display: block; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); font-size: .69rem; }
-  .ac-language [data-slot="native-select-wrapper"] { width: 40px; }
-  .ac-language [data-slot="native-select-icon"] { right: 2px; }
-  #amber-coast .ac-lang { opacity: 0; padding: 0; font-size: 1rem; }
-  .ac-language:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+  #amber-coast .ac-bar[data-widget] .ac-language {
+    position: relative;
+    > span { display: block; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); font-size: .69rem; }
+    [data-slot="native-select-wrapper"] { width: 40px; }
+    [data-slot="native-select-icon"] { right: 2px; }
+    .ac-lang { opacity: 0; padding: 0; font-size: 1rem; }
+    &:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+  }
   #amber-coast .ac-bar[data-widget] :is(.ac-nav,.ac-new) { padding-inline: 6px; font-size: .69rem; gap: 3px; }
   .ac-identity { margin-right: 5px; padding-left: 0; }
   .ac-identity .ac-icon, .ac-bar[data-widget] nav .ac-icon { display: none; }

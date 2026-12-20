@@ -1,5 +1,9 @@
 # Current handoff
 
+## Lobby controls · 2026-12-19
+
+The lobby's shadcn sound button now uses the same outline and 36px height as the language picker, including on phones. The board keeps its compact controls. See `prototype/coast-{online,sound-controls}.{mjs,css}`, `prototype/coast.css` and `scripts/private-room-browser.test.mjs`. Passed 106 Node, 93 browser and 4 independent focused checks. **Next:** check the header on a physical phone. No deployment.
+
 ## Coast dice flight · 2026-12-18
 
 Own rolls previously skipped the path under reduced motion. They now glide from the clicked pair to the seat in three seconds without bouncing or spinning. Normal throws and rival results are unchanged. See `prototype/coast.css`, `scripts/coast-browser.test.cjs` and [Amber Coast](amber-coast.md). Verified with two simulated room clients, 106 Node and 92/93 browser checks; the concurrent lobby outline test passed after rebuilding. **Next:** confirm on the affected browser after publication.

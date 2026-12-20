@@ -728,6 +728,30 @@ test('room sound effects play on membership and match transitions, not polls or 
   assert.deepEqual(await host.evaluate(()=>sounds), [.43]);
 });
 
+test('lobby sound and language controls share the same visible shadcn outline', async t => {
+  const web = await staticFiles.serveStatic({ '/': webRoot });
+  t.after(() => web.close());
+  const { page } = await open(t);
+  await page.route(url => url.pathname === api, route => route.fulfill({ json: { room: null } }));
+  await page.goto(web.origin + '/?lang=en');
+  const sound = page.getByRole('button', { name: 'Sound settings' });
+  const language = page.getByRole('combobox', { name: 'Language' });
+  await sound.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const appearance = el => {
+    const { backgroundColor, border, borderRadius, opacity } = getComputedStyle(el);
+    const { y, height } = el.getBoundingClientRect();
+    return { backgroundColor, border, borderRadius, opacity, y, height };
+  };
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    const select = await language.evaluate(appearance);
+    assert.deepEqual(await sound.evaluate(appearance), select);
+    assert.equal((await sound.boundingBox()).width, select.height);
+    assert.equal(select.opacity, '1');
+  }
+});
+
 test('sound controls appear in the private lobby and retain the shared preference', async t => {
   const web = await staticFiles.serveStatic({ '/': webRoot });
   const { page } = await open(t, { viewport: { width: 320, height: 700 } });

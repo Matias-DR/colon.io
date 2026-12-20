@@ -19,13 +19,13 @@ export function getSoundLevel() {
 const speaker = muted => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/>${muted ? '<path d="m16 9 5 6m0-6-5 6"/>' : '<path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>'}</svg>`;
 let serial = 0;
 
-export function soundControls(lang) {
+export function soundControls(lang, variant = 'secondary') {
   const t = (en, es) => lang === 'es' ? es : en;
   const id = 'coast-sound-' + (++serial);
   const muted = preference.muted;
   const title = t('Sound settings', 'Configuración de sonido');
   return `<span class="ac-sound" data-sound lang="${lang}">
-    ${button(speaker(muted), { class:'ac-sound-trigger', variant:'secondary', size:'icon',
+    ${button(speaker(muted), { class:'ac-sound-trigger', variant, size:'icon',
       popovertarget:id, 'aria-label':title, title })}
     <span id="${id}" class="ac-sound-panel" popover>
       <strong>${title}</strong>

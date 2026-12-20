@@ -141,7 +141,7 @@ export function mountPrivateRooms() {
       lobby.innerHTML = `<header class="ac-top"><div class="ac-width ac-bar">
         <a class="ac-brand" href="/?lang=${lang}">${icon('rose',31)}<strong>RISKON</strong></a>
         <nav aria-label="${t('Settings', 'Configuración')}">
-        ${soundControls(lang)}
+        ${soundControls(lang, 'outline')}
         ${languagePicker(lang, { 'data-room': 'language', id: 'coast-room-language' })}</nav>
         </div></header><main class="ac-width ac-lobby-main">
         <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
