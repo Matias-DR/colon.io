@@ -25,10 +25,13 @@ function describe(entry,lang,table) {
   const labels={
     settlement:t('Founded a settlement','Fundación de un poblado'),city:t('Upgraded a settlement to a city','Mejora de poblado a ciudad'),
     road:t('Built a road','Construcción de un camino'),end:t('Ended the turn','Fin del turno'),
-    buy:t('Drew a development card','Compra de una carta de desarrollo'),accept:t('Accepted the trade','Intercambio aceptado'),
+    buy:t('Drew a development card','Compra de una carta de desarrollo'),accept:t('Accepted the offer','Oferta aceptada'),
     decline:t('Declined the trade','Intercambio rechazado'),robber:t('Moved the robber','Movimiento del ladrón'),
     discard:t('Discarded one card','Descarte de una carta'),steal:t('Stole a card from ','Robo de una carta a ')+seat(a.player,lang,table),
-    offer:t('Offered a trade to ','Propuesta de intercambio a ')+seat(a.player,lang,table),
+    offer:a.player===undefined?t('Offered a trade to the table','Oferta para toda la mesa'):t('Offered a trade to ','Propuesta de intercambio a ')+seat(a.player,lang,table),
+    confirm:t('Confirmed a trade with ','Intercambio confirmado con ')+seat(a.player,lang,table),
+    pass:t('Passed on ','Dejó pasar a ')+seat(a.player,lang,table),
+    cancel:t('Withdrew the offer','Oferta retirada'),
     bank:t('Traded with the bank','Cambio con el banco')+bankDetail,
   };
   if(a.type==='roll'){
@@ -169,14 +172,14 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const focusKey=focus?.closest?.('#coast-command, #coast-map') ?
       (focus.dataset.ui?['ui',focus.dataset.ui]:focus.dataset.kind?['kind',focus.dataset.kind,focus.dataset.id]:null):null;
     root.dataset.phase=s.phase;root.dataset.actor=s.actor;root.dataset.shape=board.signature;root.dataset.seed=board.seed;
-    legal=s.actor===viewer?match.legalActions():[];
+    legal=match.legalActions();
     panel=commandPanel(match,legal,mode,lang,table);
     $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind])});
     showPlacements(animateNew);
     $('coast-command').innerHTML=panel.html;
     const inv=drawInventory(s,lang,table,mode);
     $('coast-turn-title').textContent=inv.turnTitle;
-    $('coast-turn-title').toggleAttribute('data-action',s.actor===viewer);
+    $('coast-turn-title').toggleAttribute('data-action',legal.length>0);
     $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
     widgets.showCallout(panel.callout);
     if(origins) tossDice($('coast-result'),origins);
@@ -235,7 +238,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const latest=journal.at(-1);
     if(latest && latest.number!==lastEntry) $('coast-live').textContent=seat(latest.actor,lang,table)+' · '+describe(latest,lang,table);
   }
-  const canPlay=()=>match?.state.actor===viewer && !networkLocked && !clock.expired();
+  const canPlay=()=>legal.length>0 && !networkLocked && !clock.expired();
   function play(action) {
     return action && canPlay() ? network.move(action) : Promise.resolve(false);
   }
@@ -300,7 +303,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     let a=legal[Number(data.get('action'))];
     if(form.id==='coast-offer'){
       const bundle=k=>Object.fromEntries(RESOURCES.map(r=>[r,Number(data.get(k+'-'+r))]).filter(([,v])=>v));
-      a={type:'offer',player:Number(data.get('partner')),give:bundle('give'),get:bundle('get')};
+      a={type:'offer',give:bundle('give'),get:bundle('get')};
     }
     void play(a).then(ok => { if (ok) gameDialog?.close(); });
   });

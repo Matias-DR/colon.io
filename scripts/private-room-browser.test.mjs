@@ -160,7 +160,7 @@ test('the trade partner list routes bank and port exchanges to the matching lega
   Object.assign(match.state.players[0].resources, { wood: 2, brick: 4 });
   const wood = { type: 'bank', give: 'wood', get: 'ore' };
   const brick = { type: 'bank', give: 'brick', get: 'wheat' };
-  match.legal = [{ type: 'end' }, wood, brick, { type: 'offer', player: 1, give: { wood: 1 }, get: { ore: 1 } }];
+  match.legal = [{ type: 'end' }, wood, brick, { type: 'offer', give: { wood: 1 }, get: { ore: 1 } }];
   const moves = [];
   await page.route(url => url.pathname === api, route => {
     if (route.request().method() === 'POST') moves.push(route.request().postDataJSON().action);
@@ -181,8 +181,7 @@ test('the trade partner list routes bank and port exchanges to the matching lega
     await page.getByRole('button', { name: 'Trade', exact: true }).click();
     const dialog = page.getByRole('dialog');
     const button = name => dialog.getByRole('button', { name, exact: true });
-    assert.equal(await dialog.locator('[aria-pressed=true]').count(), 0);
-    assert.ok(await button('Sol').isEnabled());
+    assert.equal(await button('All players').getAttribute('aria-pressed'), 'true');
     assert.equal(await button('Bank (4:1)').count(), Number(destination === 'Bank (4:1)'));
     assert.equal(await button('Port (3:1)').count(), Number(destination !== 'Bank (4:1)'));
     assert.equal(await dialog.locator('#coast-partner button:disabled').count(), 0);

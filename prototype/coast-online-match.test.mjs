@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createOnlineMatch, restoreOnlineMatch } from '../server/coast-match.mjs';
 import { randomStream } from './coast-shared.mjs';
+import { expireTurn } from './coast-turn.mjs';
 
 function opening(match, players) {
   const sites = match.view(0).legal.filter(action => action.type === 'settlement');
@@ -126,6 +127,70 @@ test('views isolate seat secrets, pending offers, future randomness, and event d
   assert.equal(match.view(next).journal.length <= 24, true);
 });
 
+function openTrade() {
+  const match = createOnlineMatch({ players: 4, seed: 'open', random: () => 0 });
+  opening(match, 4);
+  assert.ok(match.act(0, { type: 'roll' }));
+  const saved = match.checkpoint();
+  for (const p of saved.state.players) Object.assign(p.resources, { wood: 2, brick: p.id === 3 ? 0 : 1 });
+  const game = restoreOnlineMatch(saved);
+  assert.ok(game.act(0, { type: 'offer', give: { wood: 2 }, get: { brick: 1 } }));
+  return game;
+}
+
+test('the whole table can reply independently; only the author can settle once', () => {
+  const game = openTrade();
+  const before = game.checkpoint().state.players;
+  assert.equal(game.view(null).state.offer, undefined);
+  for (const seat of [0, 1, 2, 3]) {
+    const { state, legal, journal } = game.view(seat);
+    assert.equal(state.actor, 0);
+    assert.equal(state.offer.give.wood, 2);
+    assert.equal(state.offer.get.brick, 1);
+    assert.equal(state.players.filter(p => p.resources).length, 1);
+    assert.equal(legal.some(a => a.type === 'accept'), seat === 1 || seat === 2);
+    assert.deepEqual(journal.at(-1).a, { type: 'offer' });
+  }
+  assert.equal(game.act(3, { type: 'accept' }), false);
+  assert.ok(game.act(3, { type: 'decline' }));
+  assert.ok(game.act(2, { type: 'accept' }));
+  assert.equal(game.act(2, { type: 'accept' }), false);
+  assert.equal(game.act(1, { type: 'confirm', player: 2 }), false);
+  assert.equal(game.act(0, { type: 'confirm', player: 1 }), false);
+  assert.ok(game.act(1, { type: 'accept' }));
+  assert.deepEqual(game.checkpoint().state.players, before);
+  assert.equal(game.view(0).journal.at(-1).actor, 1);
+  const restored = restoreOnlineMatch(JSON.parse(JSON.stringify(game.checkpoint())));
+  assert.deepEqual(restored.view(0), game.view(0));
+  assert.ok(restored.act(0, { type: 'pass', player: 1 }));
+  assert.equal(restored.act(0, { type: 'confirm', player: 1 }), false);
+  assert.ok(restored.act(0, { type: 'confirm', player: 2 }));
+  assert.equal(restored.act(0, { type: 'confirm', player: 2 }), false);
+  const after = restored.checkpoint().state;
+  assert.equal(after.phase, 'main');
+  assert.equal(after.offer, null);
+  Object.assign(before[0].resources, { wood: 0, brick: 2 });
+  Object.assign(before[2].resources, { wood: 4, brick: 0 });
+  assert.deepEqual(after.players, before);
+});
+
+test('cancel, unanimous rejection and expiry never exchange resources', () => {
+  for (const outcome of ['cancel', 'decline', 'expire']) {
+    const game = openTrade();
+    const before = game.checkpoint().state.players;
+    assert.ok(game.act(1, { type: outcome === 'decline' ? 'decline' : 'accept' }));
+    if (outcome === 'expire') {
+      assert.ok(expireTurn(() => game.view(0), (action, seat) => game.act(seat, action)));
+    } else if (outcome === 'decline') {
+      for (const seat of [2, 3]) assert.ok(game.act(seat, { type: 'decline' }));
+    } else assert.ok(game.act(0, { type: 'cancel' }));
+    const { state } = game.checkpoint();
+    assert.equal(state.offer, null);
+    assert.equal(state.phase, outcome === 'expire' ? 'roll' : 'main');
+    assert.deepEqual(state.players, before);
+  }
+});
+
 test('only offer participants see pending terms and journal never records them', () => {
   const match = createOnlineMatch({ players: 3, seed: 'offer', random: () => 0 });
   opening(match, 3);
@@ -162,13 +227,13 @@ test('a complete match exposes the winner total but never the other seats’ hid
     31, 2, 33, 1, 0, 0, 32, 2, 29, 0, 24, 2, 3, 2, 30, 1, 0, 17, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 13, 0,
     1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 17, 0, 0, 0, 1, 0, 0, 0, 0,
-    28, 1, 0, 0, 1, 0, 0, 0, 0, 37, 1, 0, 0, 1, 40, 1, 0, 0, 37, 4, 0, 0,
-    0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 27, 8, 4, 0, 1, 0,
-    0, 4, 3, 1, 28, 1, 0, 0, 38, 6, 0, 0, 38, 1, 0, 0, 0, 0, 1, 5, 0, 0,
-    0, 5, 0, 0, 0, 0, 39, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 4, 1,
-    28, 1, 0, 0, 1, 5, 0, 0, 0, 37, 5, 0, 0, 13, 0, 0, 0, 1, 0, 0, 0, 0,
-    0, 0, 8, 0, 0, 1, 0, 0, 37, 1, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 0, 0,
-    0, 0, 0, 26, 5, 0, 0, 38, 1, 0, 0, 1, 38, 1,
+    12, 1, 0, 0, 1, 0, 0, 0, 0, 13, 1, 0, 0, 1, 16, 1, 0, 0, 13, 4, 0, 0,
+    0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 11, 8, 4, 0, 1, 0,
+    0, 4, 3, 1, 12, 1, 0, 0, 14, 6, 0, 0, 14, 1, 0, 0, 0, 0, 1, 5, 0, 0,
+    0, 5, 0, 0, 0, 0, 15, 1, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 4, 1,
+    12, 1, 0, 0, 1, 5, 0, 0, 0, 13, 5, 0, 0, 13, 0, 0, 0, 1, 0, 0, 0, 0,
+    0, 0, 8, 0, 0, 1, 0, 0, 13, 1, 0, 0, 1, 0, 0, 0, 0, 5, 0, 0, 0, 0,
+    0, 0, 0, 10, 5, 0, 0, 14, 1, 0, 0, 1, 14, 1,
   ];
   for (const index of actions) {
     const { state } = match.view(0);

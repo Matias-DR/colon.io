@@ -22,6 +22,8 @@ test('confirmed physical actions have distinct cues; one collection per paid bat
 });
 
 test('trade notifications concern the participants only', () => {
+  assert.deepEqual(cues([{ actor:0, a:{ type:'offer' } }], { viewer:2 }), ['offer']);
+  assert.deepEqual(cues([action('confirm', 0, 2)], { viewer:2 }), ['accept']);
   assert.deepEqual(cues([action('bank')]), ['accept']);
   for (const type of ['offer', 'accept', 'decline']) {
     const event = type === 'offer' ? action(type, 0, 1) : action(type, 1);
