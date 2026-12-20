@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast 3D pieces · 2026-12-20
+
+[Amber Coast](amber-coast.md) renders settlements, cities, roads and the robber from `scripts/coast-pieces.py` → `prototype/coast-pieces.glb`. The [orthographic layer](../prototype/coast-models.mjs) follows the SVG; failed loading or WebGL loss leaves flat pieces playable. [Evidence](../odd/tasks/coast-3d-pieces.md): build, 107 Node tests, browser suite and independent checks passed. Vite flagged the lazy 564 kB JS chunk (143 kB gzip). **Next:** check readability and frame pacing on a physical phone. Local branch only.
+
 ## Coast piece placement · 2026-12-20
 
 [Amber Coast](amber-coast.md) animates confirmed settlements, roads, cities and robber moves for 1.4 seconds without delaying play. Reduced motion uses a stationary glow. See `prototype/coast-app.mjs`, `prototype/coast-chart.{mjs,css}` and `scripts/coast-browser.test.cjs`. On the trade integration branch, build, 108 Node and 98 browser checks passed. Inspected each placement at three points in Chromium. **Next:** check the pacing on a physical phone. No deployment.

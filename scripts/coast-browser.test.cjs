@@ -13,7 +13,7 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await web?.close(); });
 
-async function open(t, width=1280, stage='opening') {
+async function open(t, width=1280, stage='opening', prepare) {
   const page = await browser.newPage({ viewport: { width, height: 840 }, reducedMotion: 'reduce' });
   page.setDefaultTimeout(4500);
   const errors = [];
@@ -21,10 +21,67 @@ async function open(t, width=1280, stage='opening') {
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   await page.clock.install();
   moves.set(page, await roomFixture(page, stage));
+  await prepare?.(page);
   await page.goto(web.origin + '/?lang=es');
   await page.locator('#amber-coast[data-room-revision]').waitFor();
   return page;
 }
+
+test('3D miniatures follow the chart through upgrades, zoom and phone layout', async t => {
+  const page = await open(t, 1280, 'build', page => page.addInitScript(() => {
+    // Only the test needs to read the previous frame between moves.
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, options) {
+      return get.call(this, type, type === 'webgl2' ? { ...options, preserveDrawingBuffer:true } : options);
+    };
+  }));
+  const layer = page.locator('#coast-map canvas.coast-models');
+  await layer.waitFor();
+  async function check() {
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('.coast-models');
+      return canvas && Math.abs(canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight) < .01;
+    });
+    const result = await layer.evaluate(canvas => {
+      const bounds = canvas.getBoundingClientRect();
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      const ctx = copy.getContext('2d');
+      ctx.drawImage(canvas, 0, 0);
+      return [...document.querySelectorAll('#coast-map [data-piece]')].filter(piece => {
+        const r = piece.getBoundingClientRect();
+        const x = (r.left + r.width / 2 - bounds.left) * canvas.width / bounds.width;
+        const y = (r.top + r.height / 2 - bounds.top) * canvas.height / bounds.height;
+        return getComputedStyle(piece).opacity !== '0' || ctx.getImageData(x, y, 1, 1).data[3] < 128;
+      }).map(piece => piece.dataset.piece);
+    });
+    assert.deepEqual(result, []);
+  }
+  await check();
+  await page.locator('[data-build=city]').click();
+  await page.locator('[data-kind=vertex]').first().press('Enter');
+  await page.locator('.piece-city').waitFor();
+  await page.locator('[data-ui=zoom-in]').click();
+  await page.setViewportSize({ width:390, height:800 });
+  await check();
+  await layer.evaluate(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await layer.waitFor({ state:'detached' });
+  assert.equal(await page.locator('.piece-city [data-piece]').evaluate(el => getComputedStyle(el).opacity), '1');
+});
+
+test('without WebGL the SVG pieces remain playable', async t => {
+  const page = await open(t, 390, 'opening', page => page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : get.call(this, type, ...args);
+    };
+  }));
+  await page.locator('[data-kind=vertex]').first().press('Enter');
+  await page.locator('.piece-settlement').waitFor();
+  assert.equal(await page.locator('.piece-settlement [data-piece]').evaluate(el => getComputedStyle(el).opacity), '1');
+  assert.equal(await page.locator('.coast-models').count(), 0);
+});
 
 async function resolveSeven(page) {
   await page.locator('#coast-map [data-id="18"][data-kind=tile]').press('Enter');

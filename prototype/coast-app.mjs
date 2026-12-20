@@ -56,6 +56,13 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   document.body.replaceChildren(root, toasterHost());
   const widgets = createCoastWidgets(root);
   const flights = createHarvestFlights(root);
+  let models, disposed = false;
+  // A slow asset must never delay joining a room or target a subsequent match.
+  import('./coast-models.mjs').then(module => !disposed ? module.createLayer() : null).then(layer => {
+    if (disposed) return layer?.dispose();
+    models = layer;
+    models?.sync(root.querySelector('#coast-map'));
+  }).catch(error => console.warn('Using SVG pieces:', error));
   const robber = document.createElement('span');
   robber.className='ac-robber-pointer';
   robber.setAttribute('aria-hidden','true');
@@ -173,6 +180,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     panel=commandPanel(match,legal,mode,lang,table);
     $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind])});
     showPlacements(animateNew);
+    models?.sync($('coast-map'));
     $('coast-command').innerHTML=panel.html;
     const inv=drawInventory(s,lang,table,mode);
     $('coast-turn-title').textContent=inv.turnTitle;
@@ -307,6 +315,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   return {
     update,
     dispose() {
+      disposed = true;
+      models?.dispose();
       hideSeed();
       stopSounds();
       widgets.dispose();

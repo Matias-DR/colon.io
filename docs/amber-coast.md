@@ -6,6 +6,10 @@ Two to four people settle an island in a [private room](private-online-rooms.md)
 
 **Language:** open the dropdown in the game or private lobby and choose **English** or **Español**. On small screens, **EN** or **ES** shows the current language. Changing it keeps your place in the game.
 
+**Board pieces:** settlements have a pitched roof, cities have a watchtower and roads have brass bands. Roofs and roads use the owner's color. The hooded robber marks the blocked tile. The chart remains playable with flat pieces while the models load or if 3D is unavailable.
+
+The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a separate [orthographic layer](../prototype/coast-models.mjs). The SVG owns placement, animation timing, zoom and input. To rebuild the four models from the repository root with Blender 5.2, run `blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py`, then `node --test prototype/coast-models.test.mjs`. Rebuild the web app before browser tests.
+
 **Follow your turn:** the heading above the seats tells you what to do, including where to place pieces, how many cards you still need to discard and when to answer an offer. When you need to place the robber, its image follows your pointer. Click or tap a highlighted tile to move it.
 
 **Roll and build:** after setup, the dice bounce until you hover or roll. Click either die directly on the chart (bottom right, or above your resources on phones), or focus the pair and press **Enter** or **Space**. The dice tumble across the chart for about three seconds and settle beside your seat. With reduced motion, they wait without bouncing and glide straight to your seat without spinning. Other players’ rolls appear beside their seats without animation. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.

@@ -8,7 +8,7 @@ const maxBody = 4096;
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
-  '.webp': 'image/webp', '.woff2': 'font/woff2',
+  '.webp': 'image/webp', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary',
 };
 
 export async function startPrivateRoomServer({ port = 0, publicOrigin, webRoot, now = Date.now, matchFactory } = {}) {
@@ -91,7 +91,7 @@ function readBody(req, limit) {
 async function readAsset(root, path) {
   const entry = path === '/' || path === '/online';
   const name = entry ? 'index.html' : path.slice('/assets/'.length);
-  if (!entry && (!path.startsWith('/assets/') || !/^[A-Za-z0-9._-]+\.(?:js|css|svg|png|webp|woff2)$/.test(name))) return null;
+  if (!entry && (!path.startsWith('/assets/') || !/^[A-Za-z0-9._-]+\.(?:js|css|svg|png|webp|woff2|glb)$/.test(name))) return null;
   const target = await realpath(entry ? join(root, name) : join(root, 'assets', name));
   const rel = relative(root, target);
   if (!rel || isAbsolute(rel) || rel === '..' || rel.startsWith('..' + sep) || !(await stat(target)).isFile()) return null;
