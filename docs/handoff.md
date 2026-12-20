@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast table trades · 2026-12-19
+
+[Amber Coast](amber-coast.md) now sends one offer to every rival. Accepting is provisional; only the author's confirmation transfers cards. Tap a resource to add it, tap its count or right-click to subtract. See [trade checks](../odd/tasks/coast-open-trades.md) and [room protocol](private-online-rooms.md). On `codex/coast-table-trades`, build, 108 Node and 94 browser checks passed, plus independent 2–4 seat checks. **Next:** try simultaneous replies on separate phones; stale revisions still require retry. No deployment.
+
 ## Lobby controls · 2026-12-19
 
 The lobby's shadcn sound button now uses the same outline and 36px height as the language picker, including on phones. The board keeps its compact controls. See `prototype/coast-{online,sound-controls}.{mjs,css}`, `prototype/coast.css` and `scripts/private-room-browser.test.mjs`. Passed 106 Node, 93 browser and 4 independent focused checks. **Next:** check the header on a physical phone. No deployment.
