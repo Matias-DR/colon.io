@@ -6,13 +6,14 @@ import bpy
 
 ops = bpy.ops
 ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
 
 
 def finish(name, rgb):
     material = bpy.data.materials.new(name)
-    material.diffuse_color = (*rgb, 1)
-    material.roughness = .66
+    shader = material.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Base Color'].default_value = (*rgb, 1)
+    shader.inputs['Roughness'].default_value = .66
+    material.use_backface_culling = True
     return material
 
 
@@ -67,11 +68,13 @@ def cottage(x, y, size):
             tuple(size*d for d in dims), .025*size, pitch)
 
     block(stone, (0, 0, .34), (1, .96, .68))
-    block(oak, (0, -.49, .23), (.28, .06, .46))
+    block(oak, (0, -.49, .25), (.31, .06, .5))
     block(oak, (.5, 0, .36), (.055, .34, .3))
     block(brass, (.53, 0, .36), (.045, .22, .19))
     # Solid triangular gable with a deep overhanging painted roof.
     for side in [-1, 1]:
+        block(oak, (side*.29, 0, .79), (hypot(.68, .55), 1.22, .09),
+              side*atan2(.55, .68))
         block(paint, (side*.29, 0, .88), (hypot(.68, .55), 1.24, .17),
               side*atan2(.55, .68))
     block(paint, (0, 0, .69), (.69, .99, .69), pi/4)
