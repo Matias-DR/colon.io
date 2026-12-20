@@ -69,6 +69,48 @@
   .coast-chart .port circle { r: 16px; }
   .coast-chart .target-vertex { r: 13px; }
 }
+.coast-chart .is-placing {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: ac-place-glow;
+  animation-timing-function: ease-in-out;
+}
+@keyframes ac-place-glow {
+  0%, 100% { filter: none; }
+  35%, 65% { filter: drop-shadow(0 0 2px #fff9df) drop-shadow(0 0 5px #ffbc3c); }
+}
+@keyframes ac-place-house {
+  0% { transform: translateY(-26px) scale(1.4); }
+  52% { transform: translateY(2px) scale(1.12, .86); }
+  70% { transform: translateY(-4px) scale(.97, 1.08); }
+  92%, 100% { transform: none; }
+}
+@keyframes ac-place-city {
+  0% { transform: scale(.8, .55); }
+  46% { transform: scale(1.16, 1.42); }
+  72% { transform: scale(1.04, .95); }
+  100% { transform: none; }
+}
+@keyframes ac-place-road {
+  0%, 100% { stroke-dasharray: 1 1; }
+  0% { stroke-dashoffset: 1; stroke-width: 6; }
+  65% { stroke-dashoffset: 0; stroke-width: 9; }
+  100% { stroke-dashoffset: 0; stroke-width: 6; }
+}
+@keyframes ac-place-robber {
+  0% { transform: translate(-14px, -22px) rotate(-18deg) scale(1.32); }
+  38% { transform: translate(3px, -15px) rotate(9deg) scale(1.2); }
+  68% { transform: translateY(1px) rotate(-5deg) scale(1.06, .92); }
+  100% { transform: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .coast-chart .piece-settlement .is-placing { animation-name: ac-place-glow, ac-place-house; }
+  .coast-chart .piece-city .is-placing {
+    transform-origin: center bottom;
+    animation-name: ac-place-glow, ac-place-city;
+  }
+  .coast-chart .piece-road.is-placing { animation-name: ac-place-glow, ac-place-road; }
+  .coast-chart .robber.is-placing { animation-name: ac-place-glow, ac-place-robber; }
   .coast-chart .target { transition: fill-opacity 120ms ease, stroke-width 120ms ease; }
 }

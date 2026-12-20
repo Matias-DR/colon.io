@@ -359,8 +359,67 @@ test('the roll shows only loose dice in the turn area, above the hand on phones'
   assert.match(await page.locator('#coast-live').innerText(), /Tirada: 3 \+ 4 = 7/);
 });
 
+async function checkPlacement(piece, motion) {
+  const result = await piece.evaluate((el, motion) => {
+    const animations = el.getAnimations({ subtree: true });
+    const animation = animations.find(a => a.animationName === motion);
+    if (!animation) return animations.map(a => a.animationName);
+    const { duration } = animation.effect.getTiming();
+    const target = animation.effect.target;
+    const sample = progress => {
+      animation.currentTime = progress * duration;
+      const { transform, strokeDashoffset, filter } = getComputedStyle(target);
+      return { transform, strokeDashoffset, filter };
+    };
+    return { duration, midway:sample(.45), landed:sample(1) };
+  }, motion);
+  assert.ok(result.duration >= 1000, `Expected a readable ${motion} animation: ${JSON.stringify(result)}`);
+  const property = motion === 'ac-place-road' ? 'strokeDashoffset' : motion === 'ac-place-glow' ? 'filter' : 'transform';
+  assert.notEqual(result.midway[property], result.landed[property]);
+  assert.equal(result.landed.transform, 'none');
+  if (motion === 'ac-place-glow') assert.equal(result.midway.transform, 'none');
+}
+
+test('placement: a house lands on a phone', async t => {
+  const page = await open(t, 390);
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.locator('[data-kind=vertex]').first().press('Enter');
+  await checkPlacement(page.locator('.piece-settlement'), 'ac-place-house');
+});
+
+test('placement: the road draws in without restarting the house landing', async t => {
+  const page = await open(t);
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1500));
+  await page.locator('[data-kind=vertex]').first().press('Enter');
+  await page.locator('.piece-settlement').waitFor();
+  await page.clock.fastForward(400);
+  await page.locator('[data-kind=edge]').first().press('Enter');
+  await checkPlacement(page.locator('.piece-road'), 'ac-place-road');
+  const delay = await page.locator('.piece-settlement').evaluate(el =>
+    el.getAnimations({ subtree:true })[0]?.effect.getTiming().delay);
+  assert.equal(delay, -400);
+});
+
+test('placement: only the upgraded city rises, not the existing pieces', async t => {
+  const page = await open(t, 1280, 'build');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.locator('[data-build=city]').click();
+  await page.locator('[data-kind=vertex]').first().press('Enter');
+  await checkPlacement(page.locator('.piece-city'), 'ac-place-city');
+  assert.equal(await page.locator('.piece-settlement, .piece-road, .robber').evaluateAll(
+    els => els.flatMap(el => el.getAnimations({ subtree:true })).length), 0);
+});
+
+test('placement: reduced motion highlights the new piece in place', async t => {
+  const page = await open(t);
+  await page.locator('[data-kind=vertex]').first().press('Enter');
+  await checkPlacement(page.locator('.piece-settlement'), 'ac-place-glow');
+});
+
 test('discard, robber placement and theft show the next action without stealing pointer input', async t => {
   const page = await open(t, 1280, 'discard');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
   const title = page.locator('#coast-turn-title');
   for (let left = 4; left; left--) {
     await page.getByRole('heading', { name: left === 1 ? 'Descarta 1 carta' : `Descarta ${left} cartas` }).waitFor();
@@ -382,6 +441,7 @@ test('discard, robber placement and theft show the next action without stealing 
   await page.locator('#amber-coast[data-phase=steal]').waitFor();
   assert.equal(await pointer.isVisible(), false);
   assert.equal(await title.textContent(), 'Elige a quién robar');
+  await checkPlacement(page.locator('[data-tile-id="18"] .robber'), 'ac-place-robber');
   await page.locator('#coast-command [data-ui=act]').first().click();
   await page.locator('#amber-coast[data-phase=main]').waitFor();
   assert.equal(await title.textContent(), 'Construye, comercia o termina el turno');

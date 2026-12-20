@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast piece placement · 2026-12-20
+
+[Amber Coast](amber-coast.md) animates confirmed settlements, roads, cities and robber moves for 1.4 seconds without delaying play. Reduced motion uses a stationary glow. See `prototype/coast-app.mjs`, `prototype/coast-chart.{mjs,css}` and `scripts/coast-browser.test.cjs`. On the trade integration branch, build, 108 Node and 98 browser checks passed. Inspected each placement at three points in Chromium. **Next:** check the pacing on a physical phone. No deployment.
+
 ## Lobby controls · 2026-12-19
 
 The lobby's shadcn sound button now uses the same outline and 36px height as the language picker, including on phones. The board keeps its compact controls. See `prototype/coast-{online,sound-controls}.{mjs,css}`, `prototype/coast.css` and `scripts/private-room-browser.test.mjs`. Passed 106 Node, 93 browser and 4 independent focused checks. **Next:** check the header on a physical phone. No deployment.

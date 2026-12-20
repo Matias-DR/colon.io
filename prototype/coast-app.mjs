@@ -137,7 +137,26 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     root.querySelector('[data-ui="zoom-out"]').disabled=zoom===1;
     root.querySelector('[data-ui="zoom-in"]').disabled=zoom===2.5;
   }
-  function render(remaining) {
+  // Each render replaces the SVG. Keep the original start time across redraws
+  // so a quick second move neither cuts off nor replays the first one.
+  let pieceStarts = new Map();
+  function showPlacements(animateNew) {
+    const duration = 1400;
+    const now = performance.now();
+    const newStart = animateNew ? now : null;
+    const next = new Map();
+    for (const piece of $('coast-map').querySelectorAll('[data-piece]')) {
+      const key = piece.dataset.piece;
+      const start = pieceStarts.has(key) ? pieceStarts.get(key) : newStart;
+      next.set(key, start);
+      if (start === null || now - start >= duration) continue;
+      piece.classList.add('is-placing');
+      piece.style.animationDuration = duration + 'ms';
+      piece.style.animationDelay = (start - now) + 'ms';
+    }
+    pieceStarts = next;
+  }
+  function render(remaining, animateNew = false) {
     const {state:s}=match;
     clock.sync(s,remaining);
     // Animate only the transition from this viewer's roll control to a confirmed result.
@@ -153,6 +172,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     legal=s.actor===viewer?match.legalActions():[];
     panel=commandPanel(match,legal,mode,lang,table);
     $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind])});
+    showPlacements(animateNew);
     $('coast-command').innerHTML=panel.html;
     const inv=drawInventory(s,lang,table,mode);
     $('coast-turn-title').textContent=inv.turnTitle;
@@ -207,7 +227,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(first) frame();
     else if(gameDialog.open && gameDialog.element.querySelector('form')) gameDialog.close();
     root.dataset.roomRevision=revision;
-    render(room.turnRemainingMs);
+    render(room.turnRemainingMs, !first && !quiet);
     if(!first) {
       const fresh=journal.filter(entry=>entry.number>lastEntry);
       feedback(fresh,previousKey,fresh.flatMap(entry=>entry.harvest || []),quiet);

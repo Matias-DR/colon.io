@@ -12,6 +12,8 @@ Two to four people settle an island in a [private room](private-online-rooms.md)
 
 **Watch the turn clock:** the bar under the turn heading empties over **1:30**. Each starting settlement and its road share that time. Later, rolling, trading, responding to offers and resolving a seven all use the same turn budget. At zero, the game declines pending offers, completes mandatory actions using the first legal choice, then passes. It does not buy anything. In [private rooms](private-online-rooms.md), the server keeps the clock even if you reload.
 
+**Place pieces:** A settlement drops into place, a road draws along its edge, a city grows from its base and the robber hops onto the chosen tile. Each confirmed placement takes 1.4 seconds to animate. You can keep playing while it finishes. With reduced motion, the piece glows in place instead.
+
 **Collect resources:** when a tile pays your hand, its icon flies to the matching resource card over 2.1 seconds. It grows until halfway and shrinks as it lands. Starting grants use the same effect. Other players cannot see your individual gains; reconnecting does not replay old flights. Reduced-motion settings show the updated hand without flights.
 
 **Respond to a trade:** An offer points to the player who sent it. Compare the resources and quantities under **You receive** and **You give**, then choose **Accept offer** or **Decline**. You can only accept if you have the requested resources. The offer follows the player panel, switching sides to stay on screen or moving above or below when neither side fits.

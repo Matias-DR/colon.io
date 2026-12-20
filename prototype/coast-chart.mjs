@@ -65,7 +65,7 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
     const y = center.y + (tile.number ? 15 : 0);
     const terrain = chartIcon(resource, center.x - (isRobber ? 14 : 0), y, 32);
     const robber = isRobber
-      ? `<g class="robber" aria-label="${esc(w.robber)}">${chartIcon('robber', center.x + 15, y, 29)}</g>`
+      ? `<g class="robber" data-piece="robber-${tile.id}" aria-label="${esc(w.robber)}">${chartIcon('robber', center.x + 15, y, 29)}</g>`
       : '';
     return `<g class="tile tile-${resource}" data-tile-id="${tile.id}"><polygon points="${poly}" class="tile-ground"/><polygon points="${poly}" class="tile-etch"/>
       ${terrain}${token}${robber}${target ? `<polygon points="${poly}"${target}/>` : ''}</g>`;
@@ -73,7 +73,7 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
   const roads = (board.edges || []).filter(e => numericId(e.id)).map(edge => {
     const a = vertexById.get(edge.a), b = vertexById.get(edge.b); if (!a || !b) return '';
     const owner = Array.isArray(state?.roads) ? state.roads[edge.id] : state?.roads?.[edge.id];
-    const road = Number.isInteger(owner) && owner >= 0 && owner < 4 ? `<path d="M${coord(a)}L${coord(b)}" class="piece-road seat-${owner}"/>` : '';
+    const road = Number.isInteger(owner) && owner >= 0 && owner < 4 ? `<path d="M${coord(a)}L${coord(b)}" pathLength="1" class="piece-road seat-${owner}" data-piece="road-${edge.id}"/>` : '';
     const hit = selectable('edge', edge.id, `${w.road} ${edge.id}`);
     let target = '';
     if (hit) {
@@ -94,7 +94,7 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
       const type = city ? 'city' : 'settlement';
       const base = city ? '<rect x="-14" y="-14" width="28" height="28" rx="6"/>' : '<circle r="12"/>';
       piece = `<g class="piece piece-${type} seat-${building.owner}" transform="translate(${fmt(v.x)} ${fmt(v.y)})" aria-label="${w[type]}">
-        ${base}${chartIcon(type, 0, 0, city ? 23 : 18)}</g>`;
+        <g data-piece="${type}-${v.id}">${base}${chartIcon(type, 0, 0, city ? 23 : 18)}</g></g>`;
     }
     const hit = selectable('vertex', v.id, `${building ? `${building.kind === 'city' ? w.city : w.settlement} ` : ''}${w.site} ${v.id}`);
     return `<g class="vertex"><circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="4.8" class="vertex-dot"/>${piece}${hit ? `<circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="11"${hit}/>` : ''}</g>`;
