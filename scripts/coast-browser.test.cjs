@@ -446,24 +446,40 @@ test('the two large dice tumble once on your roll and land on the recorded faces
   assert.doesNotMatch(await page.locator('#coast-command').innerText(), /Última tirada/);
 });
 
-test('with reduced motion a click gives both dice a short toss at the seat instead of crossing the board', async t => {
+test('with reduced motion both dice travel from the clicked pair to the seat without spinning', async t => {
   const page = await open(t, 320, 'roll');
-
-  await page.locator('.ac-roll .ac-die').first().click();
+  const pair = page.locator('.ac-roll .ac-die');
+  const origins = await pair.evaluateAll(dice => dice.map(die => {
+    const r = die.getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  }));
+  await pair.first().click();
   const result = page.locator('#coast-result');
   await result.waitFor();
-  const hops = await result.locator('.ac-die').evaluateAll(dice => dice.map(die => {
-    const [hop] = die.getAnimations();
-    if (!hop) return null;
-    hop.pause();
-    hop.currentTime = hop.effect.getTiming().duration * .35;
-    const raised = die.getBoundingClientRect();
-    hop.finish();
-    const landed = die.getBoundingClientRect();
-    return Math.hypot(raised.x - landed.x, raised.y - landed.y);
+  const flights = await result.locator('.ac-die').evaluateAll(dice => dice.map(die => {
+    const [flight] = die.getAnimations();
+    const duration = flight.effect.getTiming().duration;
+    flight.pause();
+    const center = fraction => {
+      flight.currentTime = duration * fraction;
+      const r = die.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    };
+    const start = center(0), mid = center(.5);
+    const face = getComputedStyle(die.querySelector('.ac-die-side')).display;
+    const end = center(1);
+    flight.finish();
+    return { start, mid, end, duration, face };
   }));
-  assert.equal(hops.length, 2);
-  for (const distance of hops) assert.ok(distance > 0 && distance < 20);
+  assert.equal(flights.length, 2);
+  for (const [i, {start, mid, end, duration, face}] of flights.entries()) {
+    assert.ok(Math.hypot(start[0]-origins[i][0], start[1]-origins[i][1]) < 2);
+    assert.ok(Math.hypot(end[0]-start[0], end[1]-start[1]) > 100);
+    assert.ok(mid.every((value, axis) => Math.abs(value - (start[axis]+end[axis])/2) < 2));
+    assert.equal(duration, 3000);
+    assert.equal(face, 'none');
+  }
+  await result.locator('.is-tossed').first().waitFor({ state:'detached' });
   assert.match(await result.getAttribute('aria-label'), /3 \+ 4 = 7/);
 });
 

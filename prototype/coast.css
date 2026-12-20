@@ -481,18 +481,15 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #amber-coast .ac-bar nav [data-slot="button"] { padding-inline: 6px; }
 }
 .ac-die-side { display: none; }
-.ac-die.is-tossed { --spin: -1; }
+.ac-die.is-tossed { --spin: -1; animation: ac-glide 3s ease-in-out both; }
 .ac-die.is-tossed:nth-child(2) { --spin: 1; }
-@media (prefers-reduced-motion:reduce) {
-  /* Keep the feedback local to the seat, without travel or spinning. */
-  .ac-die.is-tossed { animation: ac-hop .44s ease-out both; }
-  .ac-die.is-tossed:nth-child(2) { animation-duration: .5s; }
-  @keyframes ac-hop {
-    0%, 100% { transform: translateY(0); }
-    35% { transform: translateY(-9px) rotate(calc(var(--spin) * 9deg)); }
-    65% { transform: translateY(1px) scale(1.04,.96); }
-    82% { transform: translateY(-2px); }
-  }
+#coast-callout:has(.is-tossed) { box-shadow: none; }
+.ac-seat-note:has(.is-tossed) { background: none; border-color: transparent; }
+.ac-seat-note:has(.is-tossed)::before, #coast-result:has(.is-tossed) b { visibility: hidden; }
+/* Keep the path from the roll button to the seat even without the 3D tumble. */
+@keyframes ac-glide {
+  from { transform: translate(var(--dx), var(--dy)) scale(var(--launch-scale)); }
+  to { transform: translate(0, 0) scale(1); }
 }
 @media (prefers-reduced-motion:no-preference) {
   #coast-command[aria-busy=false] .ac-roll:not(:hover,:active) .ac-die {
@@ -524,10 +521,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
     transform: var(--turn) translateZ(calc(var(--ac-icon-size) * .49));
     backface-visibility: hidden;
   }
-  #coast-callout:has(.is-tossed) { box-shadow: none; }
   #coast-result:has(.is-tossed) { filter: drop-shadow(0 5px 3px #07151c55); }
-  .ac-seat-note:has(.is-tossed) { background: none; border-color: transparent; }
-  .ac-seat-note:has(.is-tossed)::before, #coast-result:has(.is-tossed) b { visibility: hidden; }
   @keyframes ac-throw {
     0% {
       translate: var(--dx) var(--dy);

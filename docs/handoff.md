@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast dice flight · 2026-12-18
+
+Own rolls previously skipped the path under reduced motion. They now glide from the clicked pair to the seat in three seconds without bouncing or spinning. Normal throws and rival results are unchanged. See `prototype/coast.css`, `scripts/coast-browser.test.cjs` and [Amber Coast](amber-coast.md). Verified with two simulated room clients, 106 Node and 92/93 browser checks; the concurrent lobby outline test passed after rebuilding. **Next:** confirm on the affected browser after publication.
+
 ## Multiplayer only · 2026-12-18
 
 Both `/` and `/online` now open [private rooms](private-online-rooms.md) for 2–4 people. Coast bots, offline builds and Estuary solo play were removed. Estuary still reads shared saves and leaves old individual data untouched. See [scope and commits](../odd/tasks/multiplayer-only.md). Independent checks passed 16/16 plus player-count and save probes. **Next:** try joining from a second device.
