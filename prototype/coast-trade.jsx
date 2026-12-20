@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RESOURCES, tradeRate } from "./coast-shared.mjs";
-import { icon, label, seat, seatMarks } from "./coast-ui-kit.mjs";
+import { icon, label } from "./coast-ui-kit.mjs";
 
 function ResourceRow({ title, verb, less, side, stock, amounts, limit, change, rate, lang, t }) {
   const selection = RESOURCES.filter(r => amounts[r]).map(r => amounts[r] + " " + label(r, lang));
@@ -18,7 +18,11 @@ function ResourceRow({ title, verb, less, side, stock, amounts, limit, change, r
           const max = limit(r);
           const action = verb + " " + (rate ? rate + " " : "") + name;
           return (
-            <div key={r} className={"ac-trade-card ac-" + r} data-selected={!!count} data-empty={!max}>
+            <div key={r} className={"ac-trade-card ac-" + r} data-selected={!!count} data-empty={!max}
+              onContextMenu={rate ? undefined : event => {
+                event.preventDefault();
+                if (count) change(r, count - 1);
+              }}>
               <Button type="button" variant="ghost" className="ac-trade-add"
                 aria-label={action} aria-pressed={rate ? !!count : undefined}
                 aria-describedby={side + "-" + r}
@@ -27,19 +31,19 @@ function ResourceRow({ title, verb, less, side, stock, amounts, limit, change, r
                 <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon(r, 34) }} />
                 <span>{name}</span>
                 {stock && <small>{t("Have", "Tienes")} <b className="ac-trade-stock">{stock[r]}</b></small>}
-                <span className="ac-trade-step" aria-hidden="true">
-                  {rate ? "×" + rate : <span>+</span>}
-                </span>
+                <span className="ac-trade-step" aria-hidden="true">{rate ? "×" + rate : "+"}</span>
               </Button>
               <span id={side + "-" + r} className="ac-vh">
                 {title}: {count}. {stock && t("Have: ", "Tienes: ") + stock[r]}
               </span>
               {!rate && <>
                 <input type="hidden" name={side + "-" + r} value={count} />
-                <Button type="button" variant="ghost" className="ac-trade-minus"
+                {!!count && <Button type="button" variant="ghost" className="ac-trade-step"
                   aria-label={less + " " + name} aria-describedby={side + "-" + r}
-                  disabled={!count} onClick={() => change(r, count - 1)}>−</Button>
-                <b className="ac-trade-count" aria-hidden="true">{count}</b>
+                  onClick={() => change(r, count - 1)}>
+                  <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon(r, 20) }} />
+                  <b>{count}</b> −
+                </Button>}
               </>}
             </div>
           );
@@ -52,11 +56,10 @@ function ResourceRow({ title, verb, less, side, stock, amounts, limit, change, r
 export function TradeForm({ state, board, legal, lang, table, t }) {
   const { viewer } = table;
   const { resources } = state.players[viewer];
-  const [partner, setPartner] = useState("");
+  const canTrade = legal.some(action => action.type === "offer");
+  const [partner, setPartner] = useState(canTrade ? "players" : "");
   const [give, setGive] = useState({});
   const [get, setGet] = useState({});
-  const rivals = state.players.filter(p => p.id !== viewer &&
-    legal.some(action => action.type === "offer" && action.player === p.id));
   const exchanges = new Map();
   legal.forEach((action, index) => {
     if (action.type !== "bank") return;
@@ -71,39 +74,32 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
   const market = exchanges.get(partner);
   const options = market?.options ?? [];
   const exchange = options.find(a => give[a.give] && get[a.get]);
-  const canOffer = partner !== "" && RESOURCES.some(r => give[r]) && RESOURCES.some(r => get[r]);
+  const canOffer = canTrade && RESOURCES.some(r => give[r]) && RESOURCES.some(r => get[r]);
 
   function choose(value) {
     if (partner === value) return;
-    if (market || exchanges.has(value)) {
-      setGive({});
-      setGet({});
-    }
+    setGive({});
+    setGet({});
     setPartner(value);
   }
 
   return (
     <form id={market ? "coast-bank" : "coast-offer"} method="post" className="ac-trade">
-      <div id="coast-partner" role="group" aria-label={t("Trade with", "Negociar con")}>
+      {exchanges.size > 0 && <div id="coast-partner" role="group" aria-label={t("Trade with", "Negociar con")}>
         <div className="ac-trade-heading"><strong>{t("Trade with", "Negociar con")}</strong></div>
-        {rivals.length > 0 && <div className="ac-trade-partners">
-          {rivals.map(({ id }) => (
-            <Button key={id} type="button" variant="secondary" className={"s" + id}
-              aria-pressed={partner === id} onClick={() => choose(id)}>
-              <span aria-hidden="true">{partner === id ? "✓" : seatMarks[id]}</span><bdi>{seat(id, lang, table)}</bdi>
-            </Button>
-          ))}
-        </div>}
-        {exchanges.size > 0 && <div className="ac-trade-partners ac-markets">
+        <div className="ac-trade-partners ac-markets">
+          {canTrade && <Button type="button" variant="outline"
+            aria-pressed={!market} onClick={() => choose("players")}>
+            {t("All players", "Toda la mesa")}
+          </Button>}
           {[...exchanges.values()].map(({ value, name, rate }) => (
             <Button key={value} type="button" variant="outline"
               aria-label={name + " (" + rate + ":1)"} aria-pressed={partner === value} onClick={() => choose(value)}>
               {name}<b>{rate}:1</b>
             </Button>
           ))}
-        </div>}
-        <input type="hidden" name="partner" value={partner} />
-      </div>
+        </div>
+      </div>}
       <ResourceRow side="give" title={t("You give", "Entregas")} verb={t("Give", "Dar")} less={t("Give less", "Dar menos")}
         stock={resources} amounts={give} lang={lang} t={t} rate={market?.rate}
         limit={r => market ? options.some(a => a.give === r) : get[r] ? 0 : resources[r]}
@@ -119,6 +115,10 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
         limit={r => market ? options.some(a => give[a.give] && a.get === r) : give[r] ? 0 : 19}
         change={(r, n) => setGet(market ? { [r]: n } : { ...get, [r]: n })} />
       {market && <input type="hidden" name="action" value={exchange?.index ?? ""} />}
+      {!market && <small className="ac-trade-hint">{t(
+        "Tap a card to add. Tap its count or right-click to remove.",
+        "Toca la carta para sumar y la cantidad para restar."
+      )}</small>}
       <Button type="submit" disabled={market ? !exchange : !canOffer}>
         {market ? t("Make exchange", "Cambiar") : t("Send offer", "Enviar oferta")}
       </Button>

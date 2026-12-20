@@ -20,7 +20,9 @@ The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a s
 
 **Collect resources:** when a tile pays your hand, its icon flies to the matching resource card over 2.1 seconds. It grows until halfway and shrinks as it lands. Starting grants use the same effect. Other players cannot see your individual gains; reconnecting does not replay old flights. Reduced-motion settings show the updated hand without flights.
 
-**Respond to a trade:** An offer points to the player who sent it. Compare the resources and quantities under **You receive** and **You give**, then choose **Accept offer** or **Decline**. You can only accept if you have the requested resources. The offer follows the player panel, switching sides to stay on screen or moving above or below when neither side fits.
+**Trade with the table:** An open offer appears to the right of its author's seat with the dice, switching sides or moving above or below if space is tight. Rivals can tap the green check to accept if they have the requested cards, or the red X to decline. Acceptance alone moves nothing.
+
+The author taps the green check beside a name to confirm that trade, the gray skip icon to pass on that reply, or the red return arrow to withdraw the entire offer. The first confirmation closes the offer. If everyone declines, the author passes on all remaining replies, or time runs out, nobody pays.
 
 **Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.
 
@@ -39,7 +41,7 @@ This browser saves panel positions and which panels you fold, even across reload
 | Where to settle | Leave one empty junction between settlements. After setup, build onto your road network. The second setup settlement supplies one starting card per neighboring productive tile. |
 | When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the robber. Then trade and build in any order. |
 | What to pay | Road: timber + brick. Settlement: timber + brick + wool + grain. City: two grain + three ore. Development card: wool + grain + ore. |
-| Whom to trade with | Open **Trade** and pick a rival. Tap a card under **You give** or **You ask for** to add one, or use **−** to remove one. **Have** shows your stock. Check the quantities beside each heading, then **Send offer**. The rival can accept or decline. |
+| Whom to trade with | Open **Trade** to offer to all other players. Tap a card under **You give** or **You ask for** to add one. Tap its selected quantity or right-click the card to remove one. **Have** shows your stock. Check both quantities, then **Send offer**. |
 | Bank and ports | **Trade with** shows only available exchanges at your best rate. Look for the bank (4:1), a generic port (3:1) or a separate 2:1 choice for each eligible resource, such as **Timber 2:1**. Select what you give, then what you receive, and confirm with **Make exchange**. |
 | When seven appears | A hand over seven cards discards half, rounded down. Move the robber to another tile and, if possible, take one random card from an adjacent rival. |
 | What earns points | Settlements count one and cities two. The longest uninterrupted road (at least five) and largest army (at least three played knights) each count two. Victory cards count for their owner without announcing them to rivals during play. |

@@ -166,17 +166,53 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     return tradeRate(board, state.buildings, playerId, resource);
   }
 
-  function canAcceptOffer() {
-    if (!state.offer) return false;
+  function canAcceptOffer(seat) {
     const proposer = playerStates[state.offer.from];
-    const recipient = playerStates[state.offer.to];
+    const recipient = playerStates[seat];
     return RESOURCES.every(resource =>
       proposer.resources[resource] >= state.offer.give[resource]
       && recipient.resources[resource] >= state.offer.get[resource]);
   }
 
-  function legalActions() {
-    const playerId = state.actor;
+  function tradeActions(seat) {
+    const { from, to, replies } = state.offer;
+    if (seat === from && replies) {
+      const actions = [{ type: 'cancel' }];
+      replies.forEach((reply, player) => {
+        if (reply !== 'accepted') return;
+        if (canAcceptOffer(player)) actions.push({ type: 'confirm', player });
+        actions.push({ type: 'pass', player });
+      });
+      return actions;
+    }
+    // Older directed offers name one recipient instead of a reply list.
+    if (replies ? replies[seat] !== 'pending' : seat !== to) return [];
+    return [...(canAcceptOffer(seat) ? [{ type: 'accept' }] : []), { type: 'decline' }];
+  }
+
+  function respond(seat, action) {
+    if (!tradeActions(seat).some(a => a.type === action.type && a.player === action.player)) return false;
+    const offer = state.offer;
+    if (action.type === 'confirm') {
+      const sender = playerStates[offer.from].resources;
+      const receiver = playerStates[action.player].resources;
+      transferResources(sender, receiver, offer.give);
+      transferResources(receiver, sender, offer.get);
+    } else if (action.type !== 'cancel') {
+      offer.replies ??= Array(players).fill(null);
+      if (action.type === 'pass') offer.replies[action.player] = 'passed';
+      else offer.replies[seat] = action.type === 'accept' ? 'accepted' : 'declined';
+      state.actor = state.turn;
+      if (offer.replies.some(reply => reply === 'pending' || reply === 'accepted')) return true;
+    }
+    state.offer = null;
+    state.phase = 'main';
+    return true;
+  }
+
+  function legalActions(playerId = state.actor) {
+    if (state.phase === 'offer') return tradeActions(playerId);
+    if (playerId !== state.actor) return [];
     const player = playerStates[playerId];
 
     switch (state.phase) {
@@ -229,8 +265,6 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
       }
       case 'free-road':
         return roadChoices(playerId).map(edge => ({ type: 'road', edge }));
-      case 'offer':
-        return [ ...(canAcceptOffer() ? [{ type: 'accept' }] : []), { type: 'decline' } ];
       case 'main':
         return mainActions(playerId, player);
       default:
@@ -282,10 +316,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     for (const give of RESOURCES) {
       for (const get of RESOURCES) {
         if (give === get || player.resources[give] < 1) continue;
-        for (let opponent = 0; opponent < playerStates.length; opponent++) {
-          if (opponent === playerId) continue;
-          actions.push({ type: 'offer', player: opponent, give: { [give]: 1 }, get: { [get]: 1 } });
-        }
+        actions.push({ type: 'offer', give: { [give]: 1 }, get: { [get]: 1 } });
       }
     }
 
@@ -409,12 +440,14 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     }
   }
 
-  function act(action) {
+  function act(action, playerId = state.actor) {
     if (action === null || typeof action !== 'object' || Array.isArray(action)
       || typeof action.type !== 'string' || state.phase === 'finished') return false;
 
     harvest = [];
-    const playerId = state.actor;
+    if (!Number.isInteger(playerId) || playerId < 0 || playerId >= players) return false;
+    if (state.phase === 'offer') return respond(playerId, action);
+    if (playerId !== state.actor) return false;
     const player = playerStates[playerId];
     switch (action.type) {
       case 'settlement': {
@@ -602,36 +635,25 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
         return true;
       }
       case 'offer': {
-        if (state.phase !== 'main' || !Number.isInteger(action.player)
-          || action.player < 0 || action.player >= players || action.player === playerId
+        const directed = Object.hasOwn(action, 'player');
+        if (state.phase !== 'main' || directed && (!Number.isInteger(action.player)
+          || action.player < 0 || action.player >= players || action.player === playerId)
           || !validBundle(action.give) || !validBundle(action.get)) return false;
         if (RESOURCES.some(resource =>
           (action.give[resource] ?? 0) > player.resources[resource]
           || ((action.give[resource] ?? 0) > 0 && (action.get[resource] ?? 0) > 0))) return false;
         state.offer = {
           from: playerId,
-          to: action.player,
+          ...(directed ? { to: action.player } : {
+            replies: playerStates.map(p => p.id === playerId ? null : 'pending'),
+          }),
           give: copyBundle(action.give),
           get: copyBundle(action.get),
         };
-        state.actor = action.player;
+        if (directed) state.actor = action.player;
         state.phase = 'offer';
         return true;
       }
-      case 'accept':
-        if (state.phase !== 'offer' || playerId !== state.offer.to || !canAcceptOffer()) return false;
-        transferResources(playerStates[state.offer.from].resources, player.resources, state.offer.give);
-        transferResources(player.resources, playerStates[state.offer.from].resources, state.offer.get);
-        state.offer = null;
-        state.actor = state.turn;
-        state.phase = 'main';
-        return true;
-      case 'decline':
-        if (state.phase !== 'offer' || playerId !== state.offer.to) return false;
-        state.offer = null;
-        state.actor = state.turn;
-        state.phase = 'main';
-        return true;
       case 'end':
         if (state.phase !== 'main' || playerId !== state.turn) return false;
         endTurn();

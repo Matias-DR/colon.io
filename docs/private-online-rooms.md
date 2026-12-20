@@ -21,7 +21,7 @@ Use same-origin HTTP and short polling for a turn-based game. A single in-memory
 | Seat numbers and optional nicknames, island seed and layout, roads and buildings, dice, phase, actor, public score, outcome, abbreviated move journal | Current room members |
 | Exact resources, development-card holdings, score before public reveal, and available moves | Their seat only; moves only when acting |
 | Remaining discards (`match.state.discardRemaining`) | Active discarder only, during the discard phase. The queue is never sent. |
-| Pending trade terms | The two participants only; never in the journal |
+| Pending trade terms | All seated players for open offers; only the two participants for legacy directed offers. Never in the journal |
 | Unplayed deck, bank inventory, random source, other players' session credentials, internal engine state | Server only |
 
 A player may infer some information from public play. The server does not promise anonymity from the service operator, end-to-end encryption, or privacy if a participant shares their screen or code.
@@ -54,7 +54,9 @@ Create and join also accept an optional `nickname` string (up to 20 UTF-16 code 
 
 Success is `{room,csrf}` (only `create` and `invite` add the plaintext `invite`; leave returns `{room:null}`). A room view is `{id,revision,status,host,seat,playerCount,inviteRevision,match}`. Only the host sees an active code's issuance revision and the optional `inviteRemainingMs` used to sync the countdown. Otherwise `inviteRevision` is `null` and the remaining time is omitted.
 
-`status` is `lobby` or `match`; `host` indicates the viewer, and `match` is null until start. The match view is `{seed,state,legal,journal}`; `state` contains public engine rendering fields and only the viewer's `resources`, `development`, and `points`. `winnerPoints` is public when the game ends. Legal commands are scoped to the acting seat. Journal entries contain `{number,actor,a}` and `dice` for a roll; `a` contains a type and a public target seat only when applicable. Offers have no terms in the journal.
+`status` is `lobby` or `match`; `host` indicates the viewer, and `match` is null until start. The match view is `{seed,state,legal,journal}`; `state` contains public engine rendering fields and only the viewer's `resources`, `development`, and `points`. `winnerPoints` is public when the game ends. Legal commands are scoped to the viewer. During an open offer, the turn owner remains the actor while each other seat may reply once. Journal entries contain `{number,actor,a}` and `dice` for a roll; `a` contains a type and a public target seat only when applicable. Offers have no terms in the journal.
+
+A move with `{type:"offer",give,get}` opens one trade for the table. Each rival can `decline` or, with enough cards, `accept`. No cards move until the author sends `{type:"confirm",player}` for an accepting seat. The author can instead `pass` with that player number or `cancel` the entire offer. No remaining candidates or turn expiry closes it without payment. The usual revision check applies to every reply. Old directed requests and saved offers remain private and also require confirmation.
 
 An active match also includes `turnRemainingMs`, the server's remaining 90-second turn budget. The deadline survives reconnects and serverless restores; polling does not reset it. A setup settlement and its road share one budget, including when the next setup turn belongs to the same seat. Actor changes, discards, robber actions, free roads and offers do not restart the clock. At expiry the next authorized poll or mutation resolves only required legal actions, declines pending offers and ends the turn; it never purchases optional items. A late move receives `stale_room`. Concurrent expiry attempts use the same revision/CAS protection as moves. Automatic turns do not renew the room's idle lifetime.
 

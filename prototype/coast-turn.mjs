@@ -24,7 +24,8 @@ export function expireTurn(read, play) {
   };
   // A finite bank bounds discard actions; guard against a broken adapter.
   for (let count = 0; count < 128 && turnKey(current.state) === key; count++) {
-    const type = required[current.state.phase];
+    const type = current.state.phase === 'offer' && current.state.offer?.replies
+      ? 'cancel' : required[current.state.phase];
     const action = current.legal.find(candidate => candidate.type === type);
     if (!action || !play(action, current.state.actor)) break;
     changed = true;
