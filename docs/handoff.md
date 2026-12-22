@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast bank and port trades · 2026-12-22
+
+[Trade](amber-coast.md) shows the best rates even when the hand is short. Only legal exchanges can be submitted. See `prototype/coast-trade.jsx` and `scripts/private-room-browser.test.mjs`. Build and 115 Node checks passed. Chromium: 113 passed before interruption; the failed player-offer check and both remaining checks passed separately. Touch emulation confirmed four ore for one timber. **Next:** check a mixed-port hand on a physical phone.
+
 ## Coast player list · 2026-12-22
 
 Standings keep one row per player before and after a roll. Phone map tools follow the measured panel height. See `prototype/coast.css`, `prototype/coast-widgets.mjs` and `scripts/coast-browser.test.cjs`. Isolated build, 115 Node and 115 Chromium tests passed. Verified two players at 320 and 840 px through a roll and four players across five layouts. **Next:** check the list and dice on a physical phone.
