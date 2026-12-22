@@ -691,6 +691,49 @@ test('private harvest flights reveal only your own grants and never replay on re
   assert.equal(await guest.evaluate(()=>window.harvestFlights.length),0);
 });
 
+test('leave dialog keeps both actions on one row without clipping in either language', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page: host } = await open(t, { reducedMotion: 'reduce' });
+  const { page: guest } = await open(t, { reducedMotion: 'reduce' });
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  await host.goto(web.origin + '/online?lang=en');
+  await host.locator('#coast-create').click();
+  await guest.goto(web.origin + '/online?lang=es');
+  await guest.getByLabel('Código de invitación').fill(await host.locator('#coast-copy').textContent());
+  await guest.getByRole('button', { name: 'Unirse a la sala' }).click();
+  await host.locator('#coast-start:enabled').click();
+
+  for (const [page, leave, confirm, close] of [
+    [host, 'Leave room', 'Leave and close room', 'Close'],
+    [guest, 'Salir de la sala', 'Salir y cerrar la sala', 'Cerrar'],
+  ]) {
+    await page.locator('#coast-map').waitFor();
+    await page.getByRole('button', { name: leave, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    const cancel = dialog.getByRole('button', { name: close, exact: true });
+    await cancel.waitFor();
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      const [first, second] = await dialog.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+        const { top, bottom, left, right } = button.getBoundingClientRect();
+        return { top, bottom, left, right, fits: button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight };
+      }));
+      assert.equal(first.top, second.top, leave + ' at ' + width);
+      assert.equal(first.bottom, second.bottom);
+      assert.ok(first.right - first.left > second.right - second.left);
+      assert.ok(first.left >= 0 && first.right < second.left && second.right <= width);
+      assert.ok(first.fits && second.fits);
+    }
+    assert.equal(await dialog.getByRole('button', { name: confirm }).getAttribute('data-variant'), 'destructive');
+    assert.equal(await cancel.getAttribute('data-variant'), 'outline');
+    await cancel.click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok(await page.locator('#coast-map').isVisible());
+  }
+});
+
 test('room sound effects play on membership and match transitions, not polls or reloads', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');

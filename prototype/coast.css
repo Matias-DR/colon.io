@@ -321,6 +321,20 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #coast-dialog p { font-size: 0.8125rem; line-height: 1.5; color: var(--muted-foreground); }
 #coast-dialog label { display: block; font-size: 0.8125rem; font-weight: 600; margin: 12px 0 7px; }
 #coast-dialog [data-slot="select-trigger"] { width: 100%; margin-top: 3px; }
+#coast-dialog:has([data-ui="leave-room"]) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  column-gap: 10px;
+}
+/* Place the confirmation alongside the dialog's own Close button. */
+#coast-dialog [data-dialog-body]:has([data-ui="leave-room"]) { display: contents; }
+#coast-dialog:has([data-ui="leave-room"]) :is([data-slot="dialog-header"], p) { grid-column: 1 / -1; }
+#coast-dialog:has([data-ui="leave-room"]) button {
+  height: auto;
+  min-height: 44px;
+  padding-block: 6px;
+  white-space: normal;
+  text-wrap: balance;
+}
 #coast-dialog:has(.ac-trade) { gap: 12px; width: min(492px, 100vw - 20px); max-width: none; max-height: 96dvh; }
 #coast-dialog:has(.ac-trade) h2 { margin: 0; }
 .ac-trade { display: grid; gap: 14px; min-width: 0; }
