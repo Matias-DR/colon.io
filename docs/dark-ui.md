@@ -44,6 +44,10 @@ The maritime palette above replaces the **rendered** base, theme and chart;
 - Use shadcn `Select` for dropdown choices. Keep it mounted in React, as in
   the [language picker](../prototype/ui/language-picker.jsx), so keyboard
   navigation, focus and the popup survive interaction. Do not clone it as HTML.
+- On entry, the lobby and boards use the first supported language in the
+  browser's preference list. Regional variants such as `es-MX` use Spanish.
+  If no language matches, use English. An explicit `?lang=en` or `?lang=es`
+  takes precedence over the browser.
 - The [DOM adapter](../prototype/ui/primitives.jsx) lets existing game
   controllers render the same stateless components without replacing the game
   engines or mounting React on every board target. It caches empty registry

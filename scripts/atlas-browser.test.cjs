@@ -27,7 +27,7 @@ const save = (page, key) => page.evaluate((key) => localStorage.getItem(key), ke
 const player = (page, seat) => page.locator('[data-caravan="' + seat + '"]');
 
 async function open(t, { url = "?board=atlas", width = 1280, height = 850, mobile = false } = {}) {
-  const page = await browser.newPage({ viewport: { width, height }, hasTouch: mobile, reducedMotion: "reduce" });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width, height }, hasTouch: mobile, reducedMotion: "reduce" });
   page.setDefaultTimeout(5500);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));

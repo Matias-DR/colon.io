@@ -26,7 +26,7 @@ after(async () => {
 async function openMatch(t, draws, viewport, reducedMotion, {
   origin = server.origin, keepDrawsOnReload = false,
 } = {}) {
-  const page = await browser.newPage({ viewport, reducedMotion: reducedMotion ?? "reduce" });
+  const page = await browser.newPage({ locale: "en-US", viewport, reducedMotion: reducedMotion ?? "reduce" });
   page.setDefaultTimeout(3500);
   t.after(() => page.close());
   const errors = [];

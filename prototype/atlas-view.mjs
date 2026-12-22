@@ -19,7 +19,7 @@ function loadAtlas() {
 }
 
 export function mountAtlas() {
-  let language = Number(new URLSearchParams(window.location.search).get("lang") === "es");
+  let language = Number(document.documentElement.lang === "es");
   const t = (key, values) => translateAtlas(language, key, values);
   const place = (id, qualified = false) => {
     const site = sites[id];
@@ -298,7 +298,7 @@ export function mountAtlas() {
     if (command === "language") {
       language = 1 - language;
       const url = new URL(window.location.href);
-      if (language) url.searchParams.set("lang", "es"); else url.searchParams.delete("lang");
+      url.searchParams.set("lang", language ? "es" : "en");
       window.history.replaceState(null, "", url);
       localize();
       render();

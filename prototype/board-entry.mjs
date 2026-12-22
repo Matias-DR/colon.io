@@ -1,6 +1,8 @@
+import { coastLanguage } from "./coast-language.mjs";
+
 const query = new URLSearchParams(location.search);
 const board = query.get("board");
-const spanish = (query.get("lang") || navigator.language).startsWith("es");
+document.documentElement.lang = coastLanguage(query.get("lang"));
 const online = location.pathname === "/online" || !["atlas", "estuary", "ports"].includes(board);
 
 async function openBoard() {
@@ -21,6 +23,7 @@ async function openBoard() {
 
 document.body.setAttribute("aria-busy", "true");
 openBoard().catch(error => {
+  const spanish = document.documentElement.lang === "es";
   const failure = document.createElement("main");
   failure.textContent = online
     ? (spanish ? "No se pudo abrir la sala privada. Recarga la página." : "The private room could not open. Reload this page.")

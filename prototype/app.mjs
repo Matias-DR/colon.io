@@ -50,7 +50,8 @@ import { mountLanguagePicker } from "./ui/language-picker.jsx";
   skipPlayback.id = "skip-playback";
   skipPlayback.type = "button";
   skipPlayback.addEventListener("click", playback.skip);
-  let t = translator("en");
+  const initialLanguage = document.documentElement.lang;
+  let t = translator(initialLanguage);
   let game = createGame();
   let seats = [];
   let screen = { type: "setup" };
@@ -570,7 +571,7 @@ import { mountLanguagePicker } from "./ui/language-picker.jsx";
     render();
   }
 
-  mountLanguagePicker(document, "en", updateLanguage, { id: "language" });
+  mountLanguagePicker(document, initialLanguage, updateLanguage, { id: "language" });
   byId("open-help").addEventListener("click", () => {
     helpDialog.show({ title: t("rules"), html: byId("help-copy").innerHTML, closeLabel: t("closeHelp") });
   });
@@ -586,7 +587,7 @@ import { mountLanguagePicker } from "./ui/language-picker.jsx";
     startNewMatch(next.board, next.raw);
     if (!replaceDialog.open && !playback.start()) render(true);
   }
-  updateLanguage("en");
+  updateLanguage(initialLanguage);
   byId("startup").hidden = true;
   byId("match").hidden = false;
   byId("masthead-controls").hidden = false;

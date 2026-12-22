@@ -1,5 +1,9 @@
 # Current handoff
 
+## Browser language · 2026-12-22
+
+The lobby and boards now follow the [browser language order](dark-ui.md) unless the URL specifies English or Spanish. See `prototype/{coast-language,board-entry,app,atlas-view}.mjs`, `prototype/index.html` and `scripts/private-room-browser.test.mjs`. Isolated build and 115 Node checks passed. Chromium: 81/112 initially; all 35 Atlas and legacy checks passed on rerun after fixing the English fixtures, including all 31 failures. **Next:** verify the default language on a multilingual phone.
+
 ## Coast resource flights · 2026-12-22
 
 [Amber Coast](amber-coast.md) sends paid icons from each hex to the recipient’s player card using the first die’s 1.5-second throw or reduced-motion glide. Only the receiving seat sees them. See `prototype/coast-{app,harvest}.mjs`, `coast{,-harvest}.css` and the Coast and private-room browser tests. Build and 115 Node checks passed. Browser: 108/113 initially; all five failures passed on rerun after updating the private flight test to observe tokens rather than JavaScript animation calls. **Next:** check simultaneous payouts on a physical phone.

@@ -11,7 +11,7 @@ test("the shared control layer survives language changes and starting Three Port
     try { await browser?.close(); } finally { await web.close(); }
   });
   browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 320, height: 740 }, colorScheme: "light" });
+  const page = await browser.newPage({ locale: "en-US", viewport: { width: 320, height: 740 }, colorScheme: "light" });
   page.setDefaultTimeout(5000);
   await page.goto(web.origin + "/?board=estuary");
   await require("./select-language.cjs").chooseLanguage(page, "es");

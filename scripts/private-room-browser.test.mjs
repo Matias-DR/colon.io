@@ -23,6 +23,49 @@ async function open(t, options = {}) {
   return { page, context };
 }
 
+test('the lobby and each board open in the browser language unless explicitly overridden', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
+  const { page } = await open(t, { locale: 'es-MX' });
+  for (const path of ['/', '/online', '/?board=estuary', '/?board=ports', '/?board=atlas']) {
+    await page.goto(web.origin + path);
+    const atlas = path.includes('atlas');
+    const language = atlas ? page.locator('[data-language-label]') : page.getByRole('combobox');
+    await language.waitFor();
+    assert.equal(await language.textContent(), atlas ? 'EN' : 'Español', path);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'es', path);
+  }
+  await page.locator('[data-command="language"]').click();
+  await page.reload();
+  await page.locator('[data-language-label]').waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+
+  await page.goto(web.origin + '/?board=estuary');
+  await chooseLanguage(page, 'en');
+  await page.locator('.atlas-launch:visible').click();
+  await page.locator('[data-language-label]').waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+});
+
+test('the lobby uses the first supported browser language, then falls back to English', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
+  const { page } = await open(t, { locale: 'fr-FR' });
+  await page.goto(web.origin);
+  await page.getByRole('combobox', { name: 'Language' }).waitFor();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { value: ['fr-FR', 'es-AR', 'en-US'] });
+  });
+  await page.reload();
+  await page.getByRole('combobox').waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'es');
+  await page.goto(web.origin + '/?lang=en');
+  await page.getByRole('combobox', { name: 'Language' }).waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+});
+
 test('the root and old seed URLs open the private lobby and a lone host cannot start', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });

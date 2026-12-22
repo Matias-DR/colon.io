@@ -5,6 +5,10 @@ export const languages = {
 
 export function coastLanguage(preference) {
   if (Object.hasOwn(languages, preference)) return preference;
-  const [browser] = navigator.language.split('-');
-  return Object.hasOwn(languages, browser) ? browser : 'en';
+  const locales = navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const locale of locales) {
+    const language = locale.toLowerCase().split('-')[0];
+    if (Object.hasOwn(languages, language)) return language;
+  }
+  return 'en';
 }
