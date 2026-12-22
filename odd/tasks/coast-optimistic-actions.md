@@ -7,7 +7,7 @@ S1. “analizá, diseñá e implementá modelo de optimistic update en las accio
 S2. “que tecnologia usas para administrar hoy y ahora esto? react-query de tanstack? o algo manual?” — verify against manifest and live client path; document the choice.
 
 ## Tasks
-- [x] T1 S1–S2 · implementation verified, aggregate run incomplete · inline: one coupled move/render lifecycle, no parallel writer; mapping and long suite delegated. Risk: item 4 (async ordering). RED/GREEN below.
+- [x] T1 S1–S2 · e0bdbef (323 authored lines) · implementation verified, aggregate run incomplete · inline: one coupled move/render lifecycle, no parallel writer; mapping and long suite delegated. Risk: item 4 (async ordering). RED/GREEN below.
 
 ## Log
 L1. hola, analizá, diseñá e implementá modelo de optimistic update en las acciones del cliente sobre el tablero; que tecnologia usas para administrar hoy y ahora esto? react-query de tanstack? o algo manual?
