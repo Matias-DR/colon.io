@@ -255,14 +255,8 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
         return board.tiles
           .filter(tile => tile.id !== state.robber)
           .map(tile => ({ type: 'robber', tile: tile.id }));
-      case 'steal': {
-        const robberTile = board.tiles.find(tile => tile.id === state.robber);
-        const victims = new Set((robberTile?.vertices ?? [])
-          .map(vertexId => state.buildings[vertexId]?.owner)
-          .filter(owner => owner !== undefined && owner !== playerId
-            && resourceTotal(playerStates[owner].resources) > 0));
-        return [...victims].map(victim => ({ type: 'steal', player: victim }));
-      }
+      case 'steal':
+        return robberTargets(playerId).map(player => ({ type: 'steal', player }));
       case 'free-road':
         return roadChoices(playerId).map(edge => ({ type: 'road', edge }));
       case 'main':
@@ -398,17 +392,21 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     state.robberReturnPhase = null;
   }
 
-  function moveRobber(tileId) {
-    state.robber = tileId;
-    const tile = board.tiles.find(candidate => candidate.id === tileId);
-    const victims = new Set((tile?.vertices ?? [])
+  function robberTargets(playerId) {
+    const tile = board.tiles.find(candidate => candidate.id === state.robber);
+    return [...new Set((tile?.vertices ?? [])
       .map(vertexId => state.buildings[vertexId]?.owner)
-      .filter(owner => owner !== undefined && owner !== state.turn
-        && resourceTotal(playerStates[owner].resources) > 0));
-    if (victims.size > 0) {
-      state.phase = 'steal';
-      return;
-    }
+      .filter(owner => owner !== undefined && owner !== playerId
+        && resourceTotal(playerStates[owner].resources) > 0))];
+  }
+
+  function stealFrom(player, victimId) {
+    const victim = playerStates[victimId];
+    const cards = RESOURCES.flatMap(resource =>
+      Array(victim.resources[resource]).fill(resource));
+    const stolenResource = cards[Math.floor(validRandom(random) * cards.length)];
+    victim.resources[stolenResource] -= 1;
+    player.resources[stolenResource] += 1;
     returnAfterRobber();
   }
 
@@ -547,27 +545,21 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
         }
         return true;
       }
-      case 'robber':
+      case 'robber': {
         if (state.phase !== 'robber'
           || !board.tiles.some(tile => tile.id === action.tile)
           || action.tile === state.robber) return false;
-        moveRobber(action.tile);
+        state.robber = action.tile;
+        const targets = robberTargets(playerId);
+        if (targets.length === 0) returnAfterRobber();
+        else if (targets.length === 1) stealFrom(player, targets[0]);
+        else state.phase = 'steal';
         checkVictory();
         return true;
+      }
       case 'steal': {
-        if (state.phase !== 'steal' || !Number.isInteger(action.player)
-          || action.player === playerId || !playerStates[action.player]) return false;
-        const tile = board.tiles.find(candidate => candidate.id === state.robber);
-        const isVictim = (tile?.vertices ?? []).some(vertexId =>
-          state.buildings[vertexId]?.owner === action.player);
-        const victim = playerStates[action.player];
-        const cards = RESOURCES.flatMap(resource =>
-          Array(victim.resources[resource]).fill(resource));
-        if (!isVictim || cards.length === 0) return false;
-        const stolenResource = cards[Math.floor(validRandom(random) * cards.length)];
-        victim.resources[stolenResource] -= 1;
-        player.resources[stolenResource] += 1;
-        returnAfterRobber();
+        if (state.phase !== 'steal' || !robberTargets(playerId).includes(action.player)) return false;
+        stealFrom(player, action.player);
         checkVictory();
         return true;
       }

@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast robber targets · 2026-12-22
+
+[Amber Coast](amber-coast.md) now steals a random resource immediately from a sole eligible rival. Multiple rivals keep the choice with Trade's outline and shadow. See `prototype/coast-{rules,panels}.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Build and 115 Node checks passed. The recorded match reached the same final state with five fewer actions. The browser run was interrupted; all three failures and the two remaining cases passed in focused reruns. **Next:** check long rival names on a narrow phone.
+
 ## Coast dice speed · 2026-12-22
 
 Own rolls now take half the time: 1.5/1.62 s for the tumble, 1.5 s for both reduced-motion glides. See [Amber Coast](amber-coast.md), `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Build, both timing tests and 112 Node checks passed. Browser run: 86 passed before stopping a stalled private-room group; all 21 in that group passed separately. **Next:** check the pace on a phone.

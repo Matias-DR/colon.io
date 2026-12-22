@@ -138,6 +138,45 @@ test('end checks the arriving player for victory and reveals victory points', ()
  assert.equal(m.act({type:'end'}),true); assert.equal(m.state.winner,1); assert.equal(m.state.phase,'finished'); assert.equal(m.state.players[1].publicPoints,10);
 });
 
+test('a knight steals once from the only eligible rival and returns to the roll', () => {
+ const m = createMatch(fixture(), {random:()=>0});
+ m.state.phase = 'roll';
+ const [actor, rival, empty] = m.state.players;
+ actor.development.knight = 1;
+ actor.resources.ore = 1;
+ rival.resources.wood = 2;
+ m.state.buildings[0] = {owner:1, kind:'settlement'};
+ m.state.buildings[2] = {owner:1, kind:'city'};
+ m.state.buildings[4] = {owner:2, kind:'settlement'};
+ m.state.buildings[5] = {owner:0, kind:'settlement'};
+ assert.equal(m.act({type:'knight'}), true);
+ assert.equal(m.act({type:'robber', tile:0}), true);
+ assert.equal(m.state.robber, 0);
+ assert.equal(m.state.phase, 'roll');
+ assert.equal(m.act({type:'steal', player:1}), false);
+ assert.equal(actor.resources.wood, 1);
+ assert.equal(rival.resources.wood, 1);
+ assert.equal(empty.resources.wood, 0);
+});
+
+test('two eligible rivals require a choice and only the selected rival loses a card', () => {
+ const m = createMatch(fixture(), {random:()=>0});
+ m.state.phase = 'robber';
+ const [actor, first, second] = m.state.players;
+ first.resources.wood = second.resources.wood = 1;
+ m.state.buildings[0] = {owner:1, kind:'settlement'};
+ m.state.buildings[2] = {owner:2, kind:'settlement'};
+ assert.equal(m.act({type:'robber', tile:0}), true);
+ assert.equal(m.state.phase, 'steal');
+ assert.deepEqual(m.legalActions(), [{type:'steal', player:1}, {type:'steal', player:2}]);
+ assert.equal(actor.resources.wood, 0);
+ assert.equal(m.act({type:'steal', player:2}), true);
+ assert.equal(m.state.phase, 'main');
+ assert.equal(actor.resources.wood, 1);
+ assert.equal(first.resources.wood, 1);
+ assert.equal(second.resources.wood, 0);
+});
+
 test('steal cannot overwrite a victory reached by award scoring', () => {
  const m=createMatch(fixture(),{random:()=>0}); m.state.turn=0; m.state.actor=0; m.state.phase='steal'; m.state.robber=0;
  m.state.buildings[0]={owner:1,kind:'settlement'}; m.state.players[1].resources.wood=1; m.state.players[0].development.vp=10;

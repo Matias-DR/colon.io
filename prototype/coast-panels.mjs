@@ -214,7 +214,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   } else if(phase==='discard') {
     controls=legal.map(a=>make(a,icon(a.resource)+label(a.resource,lang),'ac-alt')).join('');
   } else if(phase==='steal') {
-    controls=legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('');
+    controls=`<div class="ac-actions ac-robber-targets">${legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('')}</div>`;
   } else if(s.offer) {
     callout=tradeCallout(s.offer,table,lang,legal,result);
   } else if(phase==='main') {

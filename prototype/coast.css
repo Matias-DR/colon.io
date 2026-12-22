@@ -201,6 +201,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 .ac-actions .ac-primary { border-color: color-mix(in srgb, var(--primary) 50%, white); }
 .ac-actions button:hover { border-color: var(--foreground); }
+.ac-robber-targets button { overflow-wrap: anywhere; }
 #amber-coast .ac-roll {
   height: auto;
   margin-inline: auto;

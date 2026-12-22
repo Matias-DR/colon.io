@@ -86,7 +86,6 @@ test('without WebGL the SVG pieces remain playable', async t => {
 
 async function resolveSeven(page) {
   await page.locator('#coast-map [data-id="18"][data-kind=tile]').press('Enter');
-  await page.locator('#coast-command [data-ui=act]').first().click();
   await page.locator('#amber-coast[data-phase=main]').waitFor();
 }
 
@@ -636,13 +635,40 @@ test('discard, robber placement and theft show the next action without stealing 
     await page.locator('.mark-robber').first().evaluate(el => getComputedStyle(el).backgroundImage));
   await freezePlacement(page);
   await tile.click();
-  await page.locator('#amber-coast[data-phase=steal]').waitFor();
-  assert.equal(await pointer.isVisible(), false);
-  assert.equal(await title.textContent(), 'Elige a quién robar');
-  await checkPlacement(page.locator('[data-tile-id="18"] .robber'), 'ac-place-robber');
-  await page.locator('#coast-command [data-ui=act]').first().click();
   await page.locator('#amber-coast[data-phase=main]').waitFor();
+  assert.equal(await pointer.isVisible(), false);
+  await checkPlacement(page.locator('[data-tile-id="18"] .robber'), 'ac-place-robber');
   assert.equal(await title.textContent(), 'Construye, comercia o termina el turno');
+});
+
+test('placing the robber with one target completes the theft in one move', async t => {
+  const page = await open(t, 1280, 'roll');
+  await page.locator('.ac-roll').click();
+  const board = page.locator('#amber-coast');
+  await page.locator('#amber-coast[data-phase=robber]').waitFor();
+  const before = Number(await board.getAttribute('data-room-revision'));
+  await page.locator('#coast-map [data-id="18"][data-kind=tile]').click();
+  await page.locator('#amber-coast[data-phase=main]').waitFor();
+  assert.equal(Number(await board.getAttribute('data-room-revision')), before + 1);
+});
+
+test('two robber targets have the same outline and shadow as Trade', async t => {
+  const page = await open(t, 1280, 'roll');
+  await page.locator('.ac-roll').click();
+  await page.locator('#coast-map [data-id="8"][data-kind=tile]').click();
+  await page.locator('#amber-coast[data-phase=steal]').waitFor();
+  assert.equal(await page.locator('#coast-turn-title').textContent(), 'Elige a quién robar');
+  const targets = page.locator('#coast-command [data-ui=act]');
+  assert.deepEqual(await targets.allTextContents(), ['Mar', 'Luz']);
+  const outline = button => {
+    const style = getComputedStyle(button);
+    return [style.border, style.boxShadow];
+  };
+  const borders = await Promise.all([targets.first().evaluate(outline), targets.last().evaluate(outline)]);
+  await targets.last().press('Enter');
+  await page.locator('#amber-coast[data-phase=main]').waitFor();
+  const trade = await page.locator('#coast-command [data-ui=trade]').evaluate(outline);
+  assert.deepEqual(borders, [trade, trade]);
 });
 
 test('ready dice bounce until hover and resume on leaving unless motion is reduced', async t => {

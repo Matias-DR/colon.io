@@ -30,7 +30,6 @@ async function roomFixture(page, stage = 'opening') {
   if (['main', 'build', 'monopoly', 'offer', 'trading'].includes(stage)) {
     move(0, { type:'roll' });
     move(0, { type:'robber', tile:18 });
-    move(0, { type:'steal', player:3 });
     if (stage === 'monopoly') {
       const saved = game.checkpoint();
       saved.state.players[0].development.monopoly = 1;
