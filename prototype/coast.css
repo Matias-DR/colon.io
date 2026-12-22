@@ -26,7 +26,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-bar nav { margin-left: auto; gap: 8px; }
 #amber-coast .ac-nav,#amber-coast .ac-new { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; }
 #amber-coast .ac-lang { height: 36px; cursor: pointer; }
-.ac-language > span { display: none; }
 .ac-bar .ac-new { min-height: 36px; text-decoration: none; }
 .ac-kicker { font: 700 0.625rem/1.4 "Space Grotesk Variable", system-ui, sans-serif; letter-spacing: .13em; }
 #amber-coast h1 { margin: 2px 0 4px; font-size: clamp(2.4375rem,4.5vw,3.875rem); font-weight: 600; line-height: 1.04; letter-spacing: -.057em; }
@@ -321,7 +320,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #coast-dialog h3 { font-size: 1.1875rem; margin: 12px 0 4px; }
 #coast-dialog p { font-size: 0.8125rem; line-height: 1.5; color: var(--muted-foreground); }
 #coast-dialog label { display: block; font-size: 0.8125rem; font-weight: 600; margin: 12px 0 7px; }
-#coast-dialog select { width: 100%; margin-top: 3px; }
+#coast-dialog [data-slot="select-trigger"] { width: 100%; margin-top: 3px; }
 #coast-dialog:has(.ac-trade) { gap: 12px; width: min(492px, 100vw - 20px); max-width: none; max-height: 96dvh; }
 #coast-dialog:has(.ac-trade) h2 { margin: 0; }
 .ac-trade { display: grid; gap: 14px; min-width: 0; }
@@ -379,14 +378,11 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #amber-coast:not(.ac-lobby) { --inset: 6px; --second-row: 60px; }
   .ac-bar[data-widget] { min-height: 46px; padding: 3px 4px 3px 0; gap: 0; }
   .ac-bar[data-widget] nav { gap: 2px; }
-  /* Keep the full option names in the native picker, even on a narrow table. */
-  #amber-coast .ac-bar[data-widget] .ac-language {
-    position: relative;
-    > span { display: block; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); font-size: .69rem; }
-    [data-slot="native-select-wrapper"] { width: 40px; }
-    [data-slot="native-select-icon"] { right: 2px; }
-    .ac-lang { opacity: 0; padding: 0; font-size: 1rem; }
-    &:focus-within { outline: 2px solid var(--ring); outline-offset: 1px; }
+  /* Only abbreviate the trigger. The menu always shows full language names. */
+  #amber-coast .ac-bar[data-widget] .ac-lang {
+    width: 40px; padding-inline: 3px; gap: 0; font-size: .69rem;
+    &::before { content: attr(data-code); }
+    [data-slot="select-value"] { display: none; }
   }
   #amber-coast .ac-bar[data-widget] :is(.ac-nav,.ac-new) { padding-inline: 6px; font-size: .69rem; gap: 3px; }
   .ac-identity { margin-right: 5px; padding-left: 0; }

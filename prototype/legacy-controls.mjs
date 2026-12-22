@@ -4,10 +4,9 @@ import {
   buttonLink,
   card,
   label as labelMarkup,
-  nativeSelect,
 } from "./ui/primitives.jsx";
 
-const builders = { badge, button: buttonMarkup, link: buttonLink, card, label: labelMarkup, select: nativeSelect };
+const builders = { badge, button: buttonMarkup, link: buttonLink, card, label: labelMarkup };
 
 function attributesFor(element) {
   const attrs = Object.fromEntries([...element.attributes]

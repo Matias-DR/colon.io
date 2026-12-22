@@ -1,5 +1,9 @@
 # Current handoff
 
+## shadcn Select · 2026-12-22
+
+All language pickers, Coast development cards and Atlas commitments now use live shadcn `Select` instead of native dropdowns. See [UI guidance](dark-ui.md), `prototype/ui/language-picker.jsx`, `coast-card-choice.jsx` and `atlas-commitment.jsx`. Build and 112 Node checks passed. Browser: 103/106 initially; corrected the legacy tests for popup timing and the paused clock. All 29 legacy tests passed together on rerun, including a transient terrain failure. Independent keyboard/mouse checks and 320 px touch emulation passed. **Next:** check on a physical phone.
+
 ## Optimistic board actions · 2026-12-22
 
 [Amber Coast](amber-coast.md) now previews one local move at a time without changing the confirmed room. See [design](private-online-rooms.md), [evidence](../odd/tasks/coast-optimistic-actions.md) and `prototype/coast-{online,app,preview}.mjs`. Build, 112 Node tests, five delayed-response browser tests and independent rollback/duplicate checks passed. The combined browser run stalled during private rooms; isolated retries passed. **Next:** isolate the browser runner stall before release. Local only.
@@ -61,12 +65,6 @@ Passed 104 Node, 81 browser (including offline), 16 private-room and one simulat
 Removed the **Actions** widget in [Amber Coast](amber-coast.md). The dice sit directly on the chart in the same spot. Click either die or use Enter/Space to throw the pair. Other turn controls keep the same mount without a folding panel. See `prototype/coast-panels.mjs`, `coast.css` and the Coast and private-room browser tests.
 
 Two concurrent animation tests initially ran against an older build. After rebuilding, all 78 browser and 14 room checks passed; 97 Node and 1 simulated production check also passed. In Chromium, WebKit and Firefox the dice stayed within 1 px of the original position at seven sizes. **Next:** check tap feel on a physical phone if available.
-
-## Coast language dropdown · 2026-12-16
-
-[Amber Coast](amber-coast.md) and private rooms now share a native dropdown. It shows the active language (EN/ES on small screens) and lists **English** and **Español**. Register future options in `prototype/coast-language.mjs` once their translations are available. See `coast-{panels,app,online}.mjs`, `coast.css` and both browser test files.
-
-Isolated on `c9ac7ff`: web build, 97 Node and 13 focused browser checks passed, including offline and private rooms. With parallel edits, 76 browser (three timeouts passed on retry), 14 room and 1 simulated production checks passed. Verified 216 layouts in Chromium, Firefox and WebKit after fixing the 320 px Spanish room header overlap. **Next:** check the native picker on a physical phone when available.
 
 ## Coast island menu · 2026-12-16
 

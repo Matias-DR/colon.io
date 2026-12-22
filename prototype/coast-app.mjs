@@ -12,9 +12,11 @@ import { playSound, stopSounds } from './coast-audio.mjs';
 import { matchSounds } from './coast-sound-events.mjs';
 import { createCoastWidgets } from './coast-widgets.mjs';
 import { coastLanguage } from './coast-language.mjs';
+import { mountCoastLanguage } from './ui/language-picker.jsx';
 import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks, tossDice } from './coast-ui-kit.mjs';
-import { button, label as uiLabel, nativeSelect, toasterHost } from './ui/primitives.jsx';
+import { button, toasterHost } from './ui/primitives.jsx';
+import { CardChoiceForm } from './coast-card-choice.jsx';
 import { createElement } from 'react';
 import { TradeForm } from './coast-trade.jsx';
 import { createGameDialog } from './ui/game-dialog.jsx';
@@ -120,12 +122,15 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       showSeed();
     });
   }
+  let languageRoot;
   function frame() {
+    languageRoot?.unmount();
     clock.unmount();
     hideSeed();
     document.documentElement.lang=lang;
     document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
     root.innerHTML=shell(lang);
+    languageRoot = mountCoastLanguage(root, lang, changeLanguage, { 'data-ui': 'language' });
     root.append(robber);
     clock.mount($('coast-turn-clock'));
     bindRoomSeed();
@@ -276,7 +281,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const choices=legal.filter(a=>a.type===kind);
     if(!choices.length)return;
     if(choices.length===1 && !['plenty','monopoly'].includes(kind)){play(choices[0]);return;}
-    popup(label(kind,lang),`<form id="coast-card" method="post">${uiLabel(t('Choose resources','Elige recursos'),{class:'ac-form-label',for:'coast-choices-choice'})}${nativeSelect(`<option disabled selected value="">${t('Choose resources','Elige recursos')}</option>`+choices.map(a=>`<option value="${legal.indexOf(a)}">${a.first?label(a.first,lang)+' + '+label(a.second,lang):label(a.resource||a.type,lang)}</option>`).join(''),{id:'coast-choices-choice',name:'action',required:true})}${button(t('Play card','Jugar carta'),{class:'ac-primary',type:'submit',variant:'default'})}</form>`);
+    popup(label(kind,lang), createElement(CardChoiceForm, { choices, legal, lang, t }));
   }
   function pick(id) { return play(panel.choices.find(a=>a[panel.kind]===Number(id))); }
   root.addEventListener('click',event=>{
@@ -305,12 +310,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     else if(ui==='trade')trade();
     else if(ui==='dev')card(target.dataset.card);
   });
-  root.addEventListener('change', event => {
-    if (event.target.dataset.ui !== 'language' || event.target.value === lang) return;
-    lang = event.target.value;
+  function changeLanguage(next) {
+    lang = next;
     frame(); network.changeLanguage(lang); render();
     root.querySelector('[data-ui="language"]').focus({preventScroll:true});
-  });
+  }
   root.addEventListener('keydown',e=>{
     const site=e.target.closest?.('#coast-map [data-kind][data-id]');
     if(site && ['Enter',' '].includes(e.key)){e.preventDefault();if(canPlay() && !suspended && site.dataset.kind===panel.kind)pick(site.dataset.id);}
@@ -331,6 +335,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     update,
     dispose() {
       disposed = true;
+      languageRoot?.unmount();
       models?.dispose();
       hideSeed();
       stopSounds();

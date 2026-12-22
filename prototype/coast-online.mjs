@@ -6,7 +6,8 @@ import { mountCoast } from './coast-app.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
 import { playSound, stopSounds } from './coast-audio.mjs';
 import { roomSound } from './coast-sound-events.mjs';
-import { coastLanguage, languagePicker } from './coast-language.mjs';
+import { coastLanguage } from './coast-language.mjs';
+import { mountCoastLanguage } from './ui/language-picker.jsx';
 import { escapeText, icon, seatMarks } from './coast-ui-kit.mjs';
 import { toast } from 'sonner';
 import { button, card, badge, checkIcon, input, label as uiLabel, separator, toasterHost } from './ui/primitives.jsx';
@@ -73,14 +74,17 @@ export function mountPrivateRooms() {
   let current = { room: null }, invite, draft = '', nickname = savedNickname(), notice = '', connection = 'connecting';
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
   let pendingMove = null;
-  let progressRoot, progressTimer;
+  let progressRoot, progressTimer, languageRoot;
   let lastMessage = '', roomToast;
   const canJoin = () => /^[A-Za-z0-9_-]{24}$/.test(draft.trim()) && notice !== 'invite_unavailable';
 
   function changeLanguage(next) {
     lang = next;
     history.replaceState(null, '', '/online?lang=' + lang);
-    if (!table) paint();
+    if (!table) {
+      paint();
+      lobby.querySelector('#coast-room-language').focus({ preventScroll: true });
+    }
   }
 
   function clearProgress() {
@@ -118,6 +122,8 @@ export function mountPrivateRooms() {
       lastMessage = message;
     }
     if (room?.status === 'match') {
+      languageRoot?.unmount();
+      languageRoot = null;
       clearProgress();
       const key = room.id + ':' + room.seat;
       if (tableKey !== key) {
@@ -136,6 +142,7 @@ export function mountPrivateRooms() {
       const focus = lobby.contains(document.activeElement) ? document.activeElement.id : null;
       const changedStage = Boolean(lobby.querySelector('.ac-lobby-table')) !== Boolean(room);
       lobbyKey = key;
+      languageRoot?.unmount();
       clearProgress();
       document.documentElement.lang = lang;
       document.title = t('Private room', 'Sala privada') + ' — Riskon';
@@ -143,7 +150,7 @@ export function mountPrivateRooms() {
         <a class="ac-brand" href="/?lang=${lang}">${icon('rose',31)}<strong>RISKON</strong></a>
         <nav aria-label="${t('Settings', 'Configuración')}">
         ${soundControls(lang, 'outline')}
-        ${languagePicker(lang, { 'data-room': 'language', id: 'coast-room-language' })}</nav>
+        <div data-language-picker></div></nav>
         </div></header><main class="ac-width ac-lobby-main">
         <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
         <p role="status" hidden>${t('Cannot reach the room server. Retrying…', 'No se pudo conectar con el servidor de salas. Reintentando…')}</p>
@@ -161,6 +168,7 @@ export function mountPrivateRooms() {
             ${button(t('Join room','Unirse a la sala'),{id:'coast-join-submit',class:'ac-alt',type:'submit','data-room':'join',variant:'secondary',disabled:true})}
           </form>`,{class:'ac-lobby-card'})}</main>`;
       if (!lobby.isConnected) document.body.replaceChildren(lobby, toasterHost());
+      languageRoot = mountCoastLanguage(lobby, lang, changeLanguage, { id: 'coast-room-language' });
       const code = lobby.querySelector('#coast-join-code');
       if (code) code.value = draft;
       const share = lobby.querySelector('#coast-invite-code');
@@ -319,9 +327,6 @@ export function mountPrivateRooms() {
     if (!await send('join', { invite: draft.trim() }) && notice === 'invite_unavailable') {
       lobby.querySelector('#coast-join-code')?.focus();
     }
-  });
-  lobby.addEventListener('change', event => {
-    if (event.target.dataset.room === 'language') changeLanguage(event.target.value);
   });
   lobby.addEventListener('click', async event => {
     const control = event.target.closest('[data-room]');

@@ -43,7 +43,7 @@ npm run build
 npm run test:browser
 ```
 
-The first command checks the rules engines, private rooms and save codecs without starting a browser. The browser checks check two- and four-person rooms, reconnect after reload, cover interrupted disputes and invalid saves, and exercise the bilingual interface and final results. They also check direct-file instructions and the native language picker. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`).
+The first command checks the rules engines, private rooms and save codecs without starting a browser. The browser checks check two- and four-person rooms, reconnect after reload, cover interrupted disputes and invalid saves, and exercise the bilingual interface and final results. They also check direct-file instructions and the shadcn Select language picker. Set `COLON_HEADED=1` for a visible Chromium window (PowerShell: `$env:COLON_HEADED='1'; npm run test:browser`).
 
 For a local 3D die demonstration, build with `npm run build -- --mode tide-die-preview --outDir <separate-directory>` and serve that output on loopback. Only this opt-in build shows the full throw when the browser requests reduced motion. The browser suite builds it separately and checks travel, tumble, rebounds, and the correct face and number at rest.
 

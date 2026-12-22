@@ -1,3 +1,4 @@
+import { chooseLanguage } from './select-language.cjs';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -243,7 +244,7 @@ test('both players see their nicknames as text in the lobby and after a match re
   const names = ['Mar <b>&</b>', 'W'.repeat(20)];
   await host.goto(web.origin + '/online?lang=es');
   await host.getByLabel('Apodo').fill(names[0]);
-  await host.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+  await chooseLanguage(host, 'en');
   assert.equal(await host.getByLabel('Nickname').inputValue(), names[0]);
   await host.getByRole('button', { name: 'Create private room' }).click();
   await guest.goto(web.origin + '/online?lang=es');
@@ -328,7 +329,7 @@ test('the room code has one localized instruction and counts down from issuance 
   assert.equal(await bar.getAttribute('data-slot'), 'progress');
   await page.clock.setFixedTime(now + 7.5 * 60_000);
   await page.waitForFunction(() => document.querySelector('[role=progressbar]')?.ariaValueNow === '50');
-  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+  await chooseLanguage(page, 'en');
   assert.equal(await page.getByText('Room code. Click to copy.', { exact: true }).count(), 1);
   assert.doesNotMatch(await page.locator('main').innerText(), /Share the same code|Share this code|Copy code/);
   assert.equal(await copy.textContent(), original);
@@ -428,7 +429,7 @@ test('guest lobby actions', async t => {
     await guest.reload();
     await leave.waitFor();
     assert.doesNotMatch(await guest.locator('main').innerText(), /Puedes recargar esta página/);
-    await guest.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+    await chooseLanguage(guest, 'en');
     await guest.getByRole('button', { name: 'Leave room' }).waitFor();
     assert.doesNotMatch(await guest.locator('main').innerText(), /You can reload this page/);
   });
@@ -617,7 +618,7 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   assert.equal(await guest.locator(board).count(), 0);
   assert.equal(await guest.getByRole('dialog').count(), 0);
   await guest.getByRole('button', { name: 'Create private room' }).click({ trial: true });
-  await guest.getByRole('combobox', { name: 'Language' }).selectOption('es');
+  await chooseLanguage(guest, 'es');
   await notifications(guest).filter({ hasText: 'La sala se cerró o caducó.' }).waitFor();
   await notifications(guest).filter({ hasText: 'This room closed or expired' }).waitFor({ state: 'detached' });
   assert.equal(await notifications(guest).count(), 1);
@@ -736,6 +737,7 @@ test('lobby sound and language controls share the same visible shadcn outline', 
   const sound = page.getByRole('button', { name: 'Sound settings' });
   const language = page.getByRole('combobox', { name: 'Language' });
   await sound.waitFor();
+  assert.equal(await language.getAttribute('data-slot'), 'select-trigger');
   await page.evaluate(() => document.fonts.ready);
   const appearance = el => {
     const { backgroundColor, border, borderRadius, opacity } = getComputedStyle(el);

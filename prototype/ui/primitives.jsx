@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
@@ -30,7 +29,7 @@ export function toasterHost() {
 // stateless registry variant once, then clone it; never mount a root per move
 // or per map target. Interactive primitives (e.g. Dialog) stay live in React.
 const components = {
-  button: Button, input: Input, card: Card, badge: Badge, label: Label, select: NativeSelect, separator: Separator,
+  button: Button, input: Input, card: Card, badge: Badge, label: Label, separator: Separator,
   check: Check, skipForward: SkipForward, undo: Undo2, x: X,
 };
 const templates = new Map();
@@ -53,8 +52,7 @@ function blueprint(kind, variant, size) {
 }
 
 function markup(kind, content, { variant, size, class: classes, className, ...attrs } = {}) {
-  const element = blueprint(kind, variant, size);
-  const control = kind === "select" ? element.querySelector("select") ?? element : element;
+  const control = blueprint(kind, variant, size);
   if (classes || className) control.className = cn(control.className, classes, className);
   if (kind === "button") control.type = "button";
   for (const [name, value] of Object.entries(attrs)) {
@@ -65,13 +63,12 @@ function markup(kind, content, { variant, size, class: classes, className, ...at
   // Content is the existing views' trusted markup (e.g. a localized label
   // plus a domain SVG). Never pass raw player or network text as HTML.
   if (content != null) control.innerHTML = content;
-  return element.outerHTML;
+  return control.outerHTML;
 }
 
 export const button = (html, attrs) => markup("button", html, attrs);
 export const buttonLink = (html, attrs) => markup("link", html, attrs);
 export const input = attrs => markup("input", null, attrs);
-export const nativeSelect = (optionsHtml, attrs) => markup("select", optionsHtml, attrs);
 export const label = (html, attrs) => markup("label", html, attrs);
 export const badge = (html, attrs) => markup("badge", html, attrs);
 export const card = (html, attrs) => markup("card", html, attrs);

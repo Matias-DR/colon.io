@@ -2,7 +2,9 @@ import { atlasMap as map, atlasSeats as seats } from "./atlas-map.mjs";
 import { atlasSaveKey, createAtlasGame, restoreAtlasGame } from "./atlas-game.mjs";
 import { mountAtlasChart } from "./atlas-chart.mjs";
 import { translateAtlas } from "./atlas-copy.mjs";
-import { badge, button, buttonLink, card, label, nativeSelect, toasterHost } from "./ui/primitives.jsx";
+import { badge, button, buttonLink, card, toasterHost } from "./ui/primitives.jsx";
+import { createElement } from "react";
+import { Commitment } from "./atlas-commitment.jsx";
 import { createDisclosure } from "./ui/game-disclosure.jsx";
 import { createGameDialog } from "./ui/game-dialog.jsx";
 import { toast } from "sonner";
@@ -274,11 +276,12 @@ export function mountAtlas() {
     const state = game.view();
     const defender = state.owners[id];
     function commitment(seat, low, key, heading, hint, answer) {
-      const options = Array.from({ length: state.players[seat].strength - low + 1 }, (_, i) => `<option>${low + i}</option>`);
-      showModal(t(heading, { seat: t("player", { seat }) }), `<p>${t(hint)}</p>
-        ${label(t("commitment"), { class: "atlas-field-label", for: "atlas-commitment" })} ${nativeSelect(options.join(""), { id: "atlas-commitment", class: "atlas-select", "aria-label": t("commitment") })}
-        <div class="atlas-modal-actions">${modalButton("cancel")}${modalButton(key)}</div>`,
-      () => answer(Number(dialog.element.querySelector("select").value)));
+      let amount = low;
+      // Remount for each seat so the defender cannot see the attacker's choice.
+      showModal(t(heading, { seat: t("player", { seat }) }), createElement(Commitment, {
+        key: seat, low, high: state.players[seat].strength, hint, command: key, t,
+        onChange: value => { amount = Number(value); },
+      }), () => answer(amount));
     }
     commitment(state.active, 1, "pass", "attacker", "chooseAttack", (attack) =>
       commitment(defender, 0, "reveal", "defender", "chooseDefense", (defense) => {

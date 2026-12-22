@@ -37,10 +37,13 @@ The maritime palette above replaces the **rendered** base, theme and chart;
 [shadcn CLI](https://ui.shadcn.com/docs/cli) additions remain compatible.
 
 - [Registry primitives](../prototype/components/ui/) are the shared source
-  for buttons, cards, badges, labels, inputs, native selects, tables,
+  for buttons, cards, badges, labels, inputs, selects, tables,
   disclosures, dialogs and toasts.
   Use their variants, not a private button stylesheet. In a React view,
   import the primitives directly.
+- Use shadcn `Select` for dropdown choices. Keep it mounted in React, as in
+  the [language picker](../prototype/ui/language-picker.jsx), so keyboard
+  navigation, focus and the popup survive interaction. Do not clone it as HTML.
 - The [DOM adapter](../prototype/ui/primitives.jsx) lets existing game
   controllers render the same stateless components without replacing the game
   engines or mounting React on every board target. It caches empty registry

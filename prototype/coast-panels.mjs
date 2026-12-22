@@ -1,6 +1,5 @@
 import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
-import { languagePicker } from './coast-language.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
 import { button, card, tradeActionIcon } from './ui/primitives.jsx';
 
@@ -35,7 +34,7 @@ export function shell(lang) {
     <div class="ac-identity"><a class="ac-brand" href="?lang=${lang}">${icon('rose',36)}<strong>RISKON</strong></a>
       <h1>${t('Amber Coast','Costa Ámbar')}</h1></div>
     <nav aria-label="${t('Table controls','Controles de mesa')}">${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav') }
-    ${languagePicker(lang, { 'data-ui': 'language' })}
+    <div data-language-picker></div>
     ${btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new')}</nav></header>
     <main class="ac-main">
       <div class="ac-mapwrap"><div id="coast-map"></div></div>

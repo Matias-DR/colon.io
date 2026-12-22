@@ -6,6 +6,7 @@ const { test, before, after } = require("node:test");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require("playwright-core");
 const { serveStatic } = require("./serve-static.cjs");
+const { chooseLanguage } = require("./select-language.cjs");
 
 const webRoot = resolve(process.env.COLON_WEB_ROOT || "dist");
 let server;
@@ -73,7 +74,7 @@ const routePin = (page, key) => page.locator(`#map-routes [data-route="${key}"]`
 const totals = (page) => page.locator("#crew li").evaluateAll((cards) => Object.fromEntries(
   cards.map((card) => [card.dataset.seat, [...card.querySelectorAll("dd")].map((stat) => Number(stat.textContent))])));
 const cargo = (page, seat) => text(page, `#crew [data-seat="${seat}"] .crew-cargo span`);
-const pickerIsOpen = (picker) => picker.evaluate((element) => element.matches(":open"));
+const pickerIsOpen = (page) => page.getByRole("listbox").isVisible();
 
 async function assertOutcomeInBoard(page) {
   const board = await page.locator(".estuary-map svg").boundingBox();
@@ -87,11 +88,14 @@ async function assertOutcomeInBoard(page) {
 async function changeLanguage(page, language) {
   const picker = page.getByRole("combobox");
   await picker.click();
-  assert.equal(await pickerIsOpen(picker), true, "Click opens the native language list");
+  assert.equal(await pickerIsOpen(page), true, "Click opens the language list");
   await page.keyboard.press(language === "es" ? "ArrowDown" : "ArrowUp");
+  const name = language === "es" ? "Español" : "English";
+  await page.locator('[role=option]:focus').filter({ hasText: name }).waitFor();
   await page.keyboard.press("Enter");
-  assert.equal(await pickerIsOpen(picker), false);
-  assert.equal(await picker.inputValue(), language);
+  await page.getByRole("listbox").waitFor({ state: "hidden" });
+  await page.locator("#language:focus").waitFor();
+  assert.equal(await picker.textContent(), name);
   assert.equal(await page.locator("html").getAttribute("lang"), language);
   assert.equal(await picker.evaluate((element) => element === document.activeElement), true);
 }
@@ -112,19 +116,20 @@ test("direct file launch shows bilingual preview instructions instead of inactiv
   assert.equal(await page.locator(".tabletop").isVisible(), false);
 });
 
-test("opens the native picker by keyboard and click, and translates the interface", async (t) => {
+test("opens the shadcn picker by keyboard and click, and translates the interface", async (t) => {
   const page = await openMatch(t);
   assert.equal(await page.title(), "The Estuary — Riskon.io");
   assert.equal(await text(page, '[data-i18n="fieldTrial"]'), "Riskon.io field trial");
   assert.equal(await page.locator("#startup").isVisible(), false);
   const picker = page.getByRole("combobox", { name: "Language" });
+  assert.equal(await picker.getAttribute("data-slot"), "select-trigger");
   await page.keyboard.press("Tab");
   assert.equal(await picker.evaluate((element) => element === document.activeElement), true);
   await page.keyboard.press("Space");
-  assert.equal(await pickerIsOpen(picker), true, "Space opens the focused native language list");
+  assert.equal(await pickerIsOpen(page), true, "Space opens the focused language list");
   await page.keyboard.press("Escape");
-  assert.equal(await pickerIsOpen(picker), false);
-  assert.equal(await picker.inputValue(), "en");
+  assert.equal(await pickerIsOpen(page), false);
+  assert.equal(await picker.textContent(), "English");
   await changeLanguage(page, "es");
   assert.equal(await page.title(), "El estuario — Riskon.io");
   assert.equal(await page.getByRole("heading", { name: "Riskon.io", exact: true }).isVisible(), true);
@@ -632,7 +637,7 @@ test("the shared tide rolls at eight seconds without restarting on a language ch
   assert.equal(await page.getByRole("button", { name: "Roll tide for A", exact: true }).isVisible(), true);
   await page.clock.runFor(3999);
   assert.deepEqual(await historyEvents(page), [["recruit", "C"]]);
-  await page.locator("#language").selectOption("es");
+  await chooseLanguage(page, "es");
   assert.equal(await page.getByRole("button", { name: "Tirar el dado de marea (A)", exact: true }).isVisible(), true);
   await page.clock.runFor(4000);
   assert.deepEqual(await historyEvents(page), [["recruit", "C"]]);

@@ -4,6 +4,7 @@ const { resolve } = require('node:path');
 const { chromium } = require('playwright-core');
 
 const { roomFixture } = require('./coast-room-fixture.cjs');
+const { chooseLanguage } = require('./select-language.cjs');
 const moves = new WeakMap();
 let web, browser;
 before(async () => {
@@ -92,23 +93,28 @@ async function resolveSeven(page) {
 test('the language dropdown shows the current language and changes it only on selection', async t => {
   const page = await open(t, 320);
   const picker = page.getByRole('combobox', { name: 'Idioma' });
-  assert.deepEqual(await picker.locator('option').allTextContents(), ['English', 'Español']);
-  assert.equal(await picker.inputValue(), 'es');
+  assert.equal(await picker.getAttribute('data-slot'), 'select-trigger');
+  assert.equal(await picker.textContent(), 'Español');
   await picker.click();
-  assert.ok(await picker.evaluate(select => select.matches(':open')));
+  const list = page.getByRole('listbox');
+  await list.waitFor();
+  assert.deepEqual(await list.getByRole('option').allTextContents(), ['English', 'Español']);
   await page.keyboard.press('Escape');
-  assert.equal(await picker.inputValue(), 'es');
+  await list.waitFor({ state:'hidden' });
+  assert.equal(await picker.textContent(), 'Español');
   await picker.press('Space');
+  await list.getByRole('option', { name:'Español' }).waitFor();
   await page.keyboard.press('ArrowUp');
+  await list.locator('[role=option]:focus').filter({ hasText:'English' }).waitFor();
   await page.keyboard.press('Enter');
   const translated = page.getByRole('combobox', { name: 'Language' });
-  assert.equal(await translated.inputValue(), 'en');
+  assert.equal(await translated.textContent(), 'English');
   assert.ok(await translated.evaluate(select => select === document.activeElement));
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   assert.equal(new URL(page.url()).searchParams.get('lang'), 'en');
   assert.equal(await page.locator('#amber-coast').getAttribute('data-seed'), 'COBRE-27');
   await page.reload();
-  assert.equal(await translated.inputValue(), 'en');
+  assert.equal(await translated.textContent(), 'English');
 });
 
 test('the chart fills the viewport behind the floating panels, including after a turn', async t => {
@@ -177,7 +183,7 @@ test('a moved hand survives reloads, turns, language changes and fits a smaller 
   await hand.locator('.ac-fold').click();
   assert.deepEqual(await hand.boundingBox(), moved);
   await page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
-  await page.locator('[data-ui=language]').selectOption('en');
+  await chooseLanguage(page, 'en');
   assert.equal((await hand.boundingBox()).x, moved.x);
   await page.setViewportSize({width:320, height:480});
   const box = await hand.boundingBox();
@@ -222,7 +228,7 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   assert.deepEqual(await toolbar.boundingBox(), initial);
   await page.locator('#coast-log').waitFor({state:'attached'});
   assert.deepEqual(await log.boundingBox(), logDefault);
-  await page.locator('[data-ui=language]').selectOption('en');
+  await chooseLanguage(page, 'en');
   await toolbar.getByRole('button', {name:'Reset layout', exact:true}).click();
 });
 
@@ -422,7 +428,7 @@ test('the log appears only after a move and panels omit numbered subtitles, roun
   await page.locator('#coast-map [data-kind=vertex]').first().click();
   await page.locator('#coast-log').waitFor();
   for (const [lang, headings] of [['es', ['Tus recursos','Ubica un camino','Bitácora']], ['en', ['Your resources','Place a road','Voyage log']]]) {
-    await page.locator('[data-ui=language]').selectOption(lang);
+    await chooseLanguage(page, lang);
     assert.equal(await deskHeader.count(), 0);
     assert.equal(await page.locator('#coast-command').isVisible(), false);
     assert.ok(await page.locator('#coast-map [data-kind=edge]').count() > 0);
@@ -459,6 +465,22 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   await page.mouse.move(box.x + box.width / 2 + 58, box.y + box.height / 2 + 34, {steps: 5});
   await page.mouse.up();
   assert.notEqual(await wrap.evaluate(e => e.scrollLeft), beforeScroll, 'zoomed drag should pan the full overflow');
+});
+
+test('a development card requires a resource selection and submits the chosen action', async t => {
+  const page = await open(t, 360, 'monopoly');
+  await page.locator('[data-card=monopoly]').click();
+  const form = page.locator('#coast-card');
+  const picker = form.getByRole('combobox', { name: 'Elige recursos' });
+  assert.equal(await picker.getAttribute('data-slot'), 'select-trigger');
+  assert.equal(await form.evaluate(el => el.checkValidity()), false);
+  await picker.click();
+  await page.getByRole('option', { name:'Madera', exact:true }).click();
+  assert.equal(await form.evaluate(el => el.checkValidity()), true);
+  const sent = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/v1/private-room'));
+  await form.locator('[type=submit]').click();
+  assert.deepEqual((await sent).postDataJSON().action, { type:'monopoly', resource:'wood' });
+  await form.waitFor({ state:'hidden' });
 });
 
 test('building and development choices use the resource card layout and keep their costs and counts', async t => {
@@ -925,7 +947,7 @@ test('turn clock shares 90 seconds across setup actions and waits for the server
   }));
   await page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
   await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
-  await page.locator('[data-ui=language]').selectOption('en');
+  await chooseLanguage(page, 'en');
   assert.equal(await page.getByRole('progressbar',{name:'Turn time remaining'}).getAttribute('aria-valuenow'),'50');
   await page.clock.fastForward(44_999);
   await page.clock.fastForward(1);
@@ -1076,7 +1098,7 @@ test('sound effects warn once in the last ten seconds without replay on redraw',
   });
   await page.locator('[data-ui=zoom-in]').click();
   await page.clock.fastForward(81_000);
-  await page.locator('[data-ui=language]').selectOption('en');
+  await chooseLanguage(page, 'en');
   await page.clock.fastForward(3000);
   assert.deepEqual(await page.evaluate(()=>cues), [.35]);
 });
@@ -1089,7 +1111,7 @@ test('sound controls retain volume and mute across repaint and language changes'
   await volume.fill('25');
   await page.getByRole('button', { name: 'Silenciar' }).click();
   await page.keyboard.press('Escape');
-  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+  await chooseLanguage(page, 'en');
   await page.getByRole('button', { name: 'Sound settings' }).click();
   assert.equal(await volume.count(), 0);
   assert.equal(await page.getByRole('slider', { name: 'Volume' }).inputValue(), '25');

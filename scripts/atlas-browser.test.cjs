@@ -106,10 +106,14 @@ test("a rival can refuse passage and the players can contest the same crossing i
   assert.equal(await commitIsUnavailable(page), true);
   assert.equal(await game(page).getAttribute("data-active"), "A");
   await page.locator('[data-contest="pine-causeway"]').click();
-  await page.getByLabel("Strength to spend").selectOption("3");
+  assert.equal(await page.getByLabel("Strength to spend").getAttribute("data-slot"), "select-trigger");
+  await page.getByRole("combobox", { name: "Strength to spend" }).click();
+  await page.getByRole("option", { name: "3", exact: true }).click();
   await button(page, "Pass to defender").click();
   assert.doesNotMatch(await page.getByRole("dialog").textContent(), /committed 3/);
-  await page.getByLabel("Strength to spend").selectOption("0");
+  assert.equal(await page.getByLabel("Strength to spend").textContent(), "0");
+  await page.getByRole("combobox", { name: "Strength to spend" }).click();
+  await page.getByRole("option", { name: "0", exact: true }).click();
   await button(page, "Reveal contest").click();
   assert.equal(await page.locator('svg [data-route-id="pine-causeway"]').getAttribute("data-owner"), "A");
   assert.equal(await game(page).getAttribute("data-active"), "B");

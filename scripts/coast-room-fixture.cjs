@@ -27,10 +27,15 @@ async function roomFixture(page, stage = 'opening') {
     game = restoreOnlineMatch(saved, { random });
     move(0, { type:'roll' });
   }
-  if (['main', 'build', 'offer', 'trading'].includes(stage)) {
+  if (['main', 'build', 'monopoly', 'offer', 'trading'].includes(stage)) {
     move(0, { type:'roll' });
     move(0, { type:'robber', tile:18 });
     move(0, { type:'steal', player:3 });
+    if (stage === 'monopoly') {
+      const saved = game.checkpoint();
+      saved.state.players[0].development.monopoly = 1;
+      game = restoreOnlineMatch(saved, { random });
+    }
     if (stage === 'build') {
       const saved = game.checkpoint();
       Object.assign(saved.state.players[0].resources, { wheat:3, ore:4, sheep:1 });

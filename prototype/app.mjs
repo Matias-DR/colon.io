@@ -11,6 +11,7 @@ import { createGameDialog } from "./ui/game-dialog.jsx";
 import { toast } from "sonner";
 import { button as buttonMarkup, toasterHost } from "./ui/primitives.jsx";
 import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLegacyControls } from "./legacy-controls.mjs";
+import { mountLanguagePicker } from "./ui/language-picker.jsx";
 
 (() => {
   "use strict";
@@ -557,9 +558,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     }
   }
 
-  const picker = byId("language");
-  function updateLanguage() {
-    const language = picker.value;
+  function updateLanguage(language) {
     t = translator(language);
     document.documentElement.lang = language;
     document.title = t("pageTitle");
@@ -571,7 +570,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     render();
   }
 
-  picker.addEventListener("change", updateLanguage);
+  mountLanguagePicker(document, "en", updateLanguage, { id: "language" });
   byId("open-help").addEventListener("click", () => {
     helpDialog.show({ title: t("rules"), html: byId("help-copy").innerHTML, closeLabel: t("closeHelp") });
   });
@@ -587,7 +586,7 @@ import { createLegacyBadge, createLegacyButton, createLegacyCard, materializeLeg
     startNewMatch(next.board, next.raw);
     if (!replaceDialog.open && !playback.start()) render(true);
   }
-  updateLanguage();
+  updateLanguage("en");
   byId("startup").hidden = true;
   byId("match").hidden = false;
   byId("masthead-controls").hidden = false;
