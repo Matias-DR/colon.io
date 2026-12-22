@@ -454,24 +454,16 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 @media (max-width: 1180px), (max-height: 540px) {
   .ac-players { --width: 172px; }
-  #coast-seats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px; padding: 0 5px 5px; }
-  .ac-seat { grid-template-columns: auto auto; justify-content: center; gap: 1px 4px; padding: 3px; }
+  #coast-seats { grid-template-columns: minmax(0,1fr); gap: 3px; padding: 0 5px 5px; }
+  .ac-seat { gap: 6px; padding: 3px; }
   [aria-current="true"] > .ac-seat { padding: 2px; }
-  .ac-seat div { grid-column: 1/-1; grid-row: 1; min-width: 0; }
-  .ac-seat strong { display: block; font-size: .65rem; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; text-align: center; }
+  .ac-seat strong { display: block; font-size: .65rem; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .ac-seat small, .ac-seat div small { display: none; }
   .ac-marker { width: 16px; height: 16px; font-size: .62rem; }
   .ac-seat-score { font-size: .8rem; line-height: 1; }
   #amber-coast .ac-widget-heading > :is(h2,span,.ac-turn-heading) { font-size: .77rem; }
   .ac-widget-heading { min-height: 36px; }
   #amber-coast :is(.ac-grip,.ac-fold) { width: 28px; }
-}
-/* In a two-column table the arrow would point through a different player. */
-@media (min-width: 601px) and (max-width: 1180px), (min-width: 521px) and (max-height: 540px) {
-  #coast-seats:has([aria-details]) { grid-template-columns: minmax(0, 1fr); }
-  #coast-seats:has([aria-details]) .ac-seat { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
-  #coast-seats:has([aria-details]) .ac-seat div { grid-area: auto; }
-  #coast-seats:has([aria-details]) strong { text-align: left; }
 }
 @media (max-width: 760px), (max-height: 540px) {
   #coast-command { --width: 286px; max-height: min(34dvh, 218px); }
@@ -491,11 +483,13 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
     --width: min(340px, 90vw);
     --start-x: calc((100vw - 100%) / 2);
   }
-  #coast-seats { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #coast-callout { --stack-callout: 1; }
   #coast-callout:not(:has(#coast-incoming)) .ac-die { --ac-icon-size: 28px; }
   /* Leave room for the dice and a second line of action text above the map tools. */
   .ac-main:has(#coast-callout[data-side=below] > .ac-seat-note > #coast-result) { --result-row: 62px; }
-  .ac-charthead, [data-widget=log] { --start-y: calc(var(--second-row) + 96px + var(--result-row, 0px)); }
+  .ac-charthead, [data-widget=log] {
+    --start-y: calc(var(--second-row) + var(--players-height, 0px) + 8px + var(--result-row, 0px));
+  }
   .ac-charthead { --start-x: var(--inset); }
   #amber-coast .ac-charthead [data-ui] { width: 32px; padding-inline: 0; }
   /* Reserve the 204px toolbar, two 6px insets and an 8px gap. */

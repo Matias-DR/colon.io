@@ -4,7 +4,14 @@ export function createCoastWidgets(root) {
   const positions = new Map();
   const folded = new Map();
   let drag;
-  const calloutObserver = new ResizeObserver(placeCallout);
+  const calloutObserver = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      if (target.matches('.ac-players')) {
+        root.style.setProperty('--players-height', target.offsetHeight + 'px');
+      }
+    }
+    placeCallout();
+  });
   let lastCallout;
 
   try {
@@ -52,8 +59,8 @@ export function createCoastWidgets(root) {
     const width = root.clientWidth, height = root.clientHeight;
     const margin = 8, gap = 12;
     const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-    // A side arrow would point through another seat in a horizontal row.
-    const room = anchor.width > panel.width / 2 ? box.offsetWidth + gap + margin : Infinity;
+    const stacked = getComputedStyle(box).getPropertyValue('--stack-callout').trim() === '1';
+    const room = stacked && row.height ? Infinity : box.offsetWidth + gap + margin;
     const right = width - panel.right, below = height - panel.bottom;
     const side = right >= room ? 'right' : panel.left >= room ? 'left' : below >= panel.top ? 'below' : 'above';
     const lateral = side === 'left' || side === 'right';
@@ -82,11 +89,12 @@ export function createCoastWidgets(root) {
     // A quick follow-up move (e.g. a discard on seven) need not interrupt a throw.
     if (lastCallout !== html) box.innerHTML = html;
     lastCallout = html;
+    calloutObserver.observe(root.querySelector('.ac-players'));
     if (!html) return;
     const sender = root.querySelector('#coast-seats .s' + box.firstElementChild.dataset.from);
     sender.setAttribute('aria-details', box.id);
     sender.scrollIntoView({ block:'nearest' });
-    for (const el of [root, sender, sender.closest('.ac-players'), box]) calloutObserver.observe(el);
+    for (const el of [root, sender, box]) calloutObserver.observe(el);
     placeCallout();
   }
 

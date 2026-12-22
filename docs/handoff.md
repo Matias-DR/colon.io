@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast player list · 2026-12-22
+
+Standings keep one row per player before and after a roll. Phone map tools follow the measured panel height. See `prototype/coast.css`, `prototype/coast-widgets.mjs` and `scripts/coast-browser.test.cjs`. Isolated build, 115 Node and 115 Chromium tests passed. Verified two players at 320 and 840 px through a roll and four players across five layouts. **Next:** check the list and dice on a physical phone.
+
 ## Browser language · 2026-12-22
 
 The lobby and boards now follow the [browser language order](dark-ui.md) unless the URL specifies English or Spanish. See `prototype/{coast-language,board-entry,app,atlas-view}.mjs`, `prototype/index.html` and `scripts/private-room-browser.test.mjs`. Isolated build and 115 Node checks passed. Chromium: 81/112 initially; all 35 Atlas and legacy checks passed on rerun after fixing the English fixtures, including all 31 failures. **Next:** verify the default language on a multilingual phone.

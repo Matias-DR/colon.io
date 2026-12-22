@@ -345,6 +345,28 @@ test('optimistic feedback for a roll never invents dice or a receipt', async t =
   assert.equal(writes.length, 1);
 });
 
+for (const stage of ['opening', 'main']) {
+  test(`players stay in a single list ${stage === 'main' ? 'with' : 'without'} dice`, async t => {
+    const page = await open(t, 840, stage);
+    assert.equal(await page.locator('#coast-result').isVisible(), stage === 'main');
+    for (const [width, height] of [[840, 640], [844, 390], [320, 640], [600, 640], [1280, 840]]) {
+      await page.setViewportSize({ width, height });
+      const rows = await page.locator('#coast-seats .ac-seat').evaluateAll(items =>
+        items.map(item => item.getBoundingClientRect().toJSON()));
+      assert.equal(rows.length, 4);
+      for (const [i, row] of rows.entries()) {
+        assert.equal(row.left, rows[0].left, `player ${i} at ${width}×${height}`);
+        assert.equal(row.width, rows[0].width);
+        if (i) assert.ok(row.top >= rows[i-1].bottom);
+      }
+      if (width <= 600) {
+        const toolbar = await page.locator('.ac-charthead').boundingBox();
+        assert.ok(toolbar.y >= rows.at(-1).bottom);
+      }
+    }
+  });
+}
+
 test('individual player cards mark only the current seat with a primary border', async t => {
   const page = await open(t);
   const seats = page.locator('#coast-seats');
