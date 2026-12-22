@@ -537,7 +537,11 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #amber-coast .ac-bar nav [data-slot="button"] { padding-inline: 6px; }
 }
 .ac-die-side { display: none; }
-.ac-die.is-tossed { --spin: -1; animation: ac-glide 1.5s ease-in-out both; }
+body.ac-body {
+  --ac-flight-duration: 1.5s;
+  --ac-flight: ac-glide var(--ac-flight-duration) ease-in-out both;
+}
+.ac-die.is-tossed { --spin: -1; animation: var(--ac-flight); }
 .ac-die.is-tossed:nth-child(2) { --spin: 1; }
 #coast-callout:has(.is-tossed) { box-shadow: none; }
 .ac-seat-note:has(.is-tossed) { background: none; border-color: transparent; }
@@ -560,11 +564,11 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   }
   .ac-roll:hover .ac-die { translate: 0 -3px; }
   .ac-roll:active .ac-die { translate: 0 1px; }
+  body.ac-body { --ac-flight: ac-throw var(--ac-flight-duration) linear both; }
   .ac-die.is-tossed {
     position: relative;
     background-image: none;
     transform-style: preserve-3d;
-    animation: ac-throw 1.5s linear both;
   }
   .ac-die.is-tossed:nth-child(2) { animation-duration: 1.62s; }
   .ac-die.is-tossed > svg { visibility: hidden; }

@@ -6,6 +6,7 @@ async function roomFixture(page, stage = 'opening') {
   const { createOnlineMatch, restoreOnlineMatch } = await import('../server/coast-match.mjs');
   const { randomStream } = await import('../prototype/coast-shared.mjs');
   const seed = 'COBRE-27';
+  const viewer = stage === 'guest-harvest' ? 2 : 0;
   const random = randomStream('match/v1/' + seed);
   let game = createOnlineMatch({ players: 4, seed, random });
   let revision = 1;
@@ -20,6 +21,10 @@ async function roomFixture(page, stage = 'opening') {
       move(seat, { type:'settlement', vertex });
       move(seat, { type:'road', edge });
     }
+  }
+  if (stage === 'paying-roll' || stage === 'guest-harvest') {
+    // Double threes pay wood to both the viewer and a rival.
+    game = restoreOnlineMatch(game.checkpoint(), { random:()=>.4 });
   }
   if (stage === 'discard') {
     const saved = game.checkpoint();
@@ -63,10 +68,10 @@ async function roomFixture(page, stage = 'opening') {
       const body = route.request().postDataJSON();
       assert.equal(body.type, 'move');
       assert.equal(body.revision, revision);
-      move(0, body.action);
+      move(viewer, body.action);
     }
-    const room = { id:'fixture', revision, status:'match', seat:0, playerCount:4,
-      nicknames:[null, 'Mar', 'Sol', 'Luz'], turnRemainingMs:90_000, match:game.view(0) };
+    const room = { id:'fixture', revision, status:'match', seat:viewer, playerCount:4,
+      nicknames:[null, 'Mar', 'Sol', 'Luz'], turnRemainingMs:90_000, match:game.view(viewer) };
     return route.fulfill({ json:{ room, csrf:'fixture' } });
   });
   return move;

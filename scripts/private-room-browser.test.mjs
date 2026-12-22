@@ -662,11 +662,11 @@ test('private harvest flights reveal only your own grants and never replay on re
   t.after(()=>web.close());
   for(const context of [hc,gc]) await context.addInitScript(()=>{
     window.harvestFlights=[];
-    const animate=Element.prototype.animate;
-    Element.prototype.animate=function(...args){
-      if(this.matches('[data-harvest-tile]')) window.harvestFlights.push(this.dataset.harvestResource);
-      return animate.apply(this,args);
-    };
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node.matches?.('[data-harvest-tile]')) window.harvestFlights.push(node.dataset.harvestResource);
+      }
+    }).observe(document,{childList:true,subtree:true});
   });
   await host.goto(web.origin+'/online?lang=en');
   await host.getByRole('button',{name:'Create private room'}).click();

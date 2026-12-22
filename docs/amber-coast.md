@@ -22,7 +22,7 @@ The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a s
 
 **Pending moves:** Only you see the preview. If a move fails, the board returns to its last confirmed state. If the reply is lost, wait for the room to refresh before trying again: the move may already have counted. Dice, stolen cards, trade payments, points and the next turn always come from the server.
 
-**Collect resources:** when a tile pays your hand, its icon flies to the matching resource card over 2.1 seconds. It grows until halfway and shrinks as it lands. Starting grants use the same effect. Other players cannot see your individual gains; reconnecting does not replay old flights. Reduced-motion settings show the updated hand without flights.
+**Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. Only you see your gains, and reconnecting does not replay past flights.
 
 **Trade with the table:** An open offer appears to the right of its author's seat with the dice, switching sides or moving above or below if space is tight. Rivals can tap the green check to accept if they have the requested cards, or the red X to decline. Acceptance alone moves nothing.
 

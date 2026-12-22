@@ -231,7 +231,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-incoming')?.toggleAttribute('inert',networkLocked);
   }
   function feedback(entries,previousKey,harvest,quiet=false) {
-    const flightDelayMs=flights.show(harvest,lang);
+    const flightDelayMs=flights.show(harvest,lang,viewer);
     if(quiet) return;
     const sounds=matchSounds({entries,viewer,state:match.state,previousKey,harvested:harvest.length>0,flightDelayMs});
     for(const sound of sounds) playSound(sound.name,sound.delay);

@@ -1020,51 +1020,89 @@ test('turn clock shares 90 seconds across setup actions and waits for the server
   assert.equal(await page.locator('#amber-coast').getAttribute('data-actor'),'0');
 });
 
-test('harvest resource flight starts at the paid tile and lands on the matching hand card', async t => {
-  const page=await open(t,1440,'harvest');
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.locator('#coast-map [data-id="54"][data-kind=vertex]').press('Enter');
-  await page.locator('[data-harvest-tile]').first().waitFor({ state:'attached' });
-  const result=await page.evaluate(()=>{
-    return [...document.querySelectorAll('[data-harvest-tile]')].map(token=>{
-      const tile=document.querySelector('[data-tile-id="'+token.dataset.harvestTile+'"]').getBoundingClientRect();
-      const card=document.querySelector('#coast-hand [data-resource="'+token.dataset.harvestResource+'"]').getBoundingClientRect();
-      const animation=token.getAnimations()[0];
-      const left=parseFloat(token.style.left), top=parseFloat(token.style.top);
-      const duration=animation.effect.getTiming().duration;
-      const widths=[0,.25,.5,.75,.99999].map(fraction=>{
-        animation.currentTime=duration*fraction;
-        return token.getBoundingClientRect().width;
-      });
-      const landing=token.getBoundingClientRect();
-      return {duration,widths,left,top,tileX:tile.left+tile.width/2,tileY:tile.top+tile.height/2,
-        cardWidth:card.width,frames:animation?.effect.getKeyframes().length,
-        landingX:landing.left+landing.width/2,landingY:landing.top+landing.height/2,
-        cardX:card.left+card.width/2,cardY:card.top+card.height/2};
+async function harvestFlights(page, viewer = 0) {
+  const tokens = page.locator('[data-harvest-tile]');
+  await tokens.first().waitFor({ state:'attached' });
+  return tokens.evaluateAll((tokens,viewer) => {
+    function center(element) {
+      const rect = element.getBoundingClientRect();
+      return [rect.left + rect.width/2, rect.top + rect.height/2];
+    }
+    const seat = center(document.querySelector('#coast-seats .s'+viewer+' .ac-seat'));
+    return tokens.map(token => {
+      const { harvestTile:tile, harvestResource:resource } = token.dataset;
+      const source = center(document.querySelector('[data-tile-id="'+tile+'"]'));
+      const animations = token.getAnimations();
+      const animation = animations[0];
+      const { duration, delay } = animation.effect.getTiming();
+      function at(progress) {
+        for (const effect of animations) {
+          effect.pause();
+          effect.currentTime = delay + duration * progress;
+        }
+        return center(token);
+      }
+      return { tile, resource, source, seat, duration, delay, motion:animation.animationName,
+        start:at(0), middle:at(.5), opacity:getComputedStyle(token).opacity, end:at(.99999) };
     });
-  });
-  assert.ok(result.length>0);
-  for(const flight of result) {
-    assert.equal(flight.duration,2100);
-    const [a,b,c,d,e]=flight.widths;
-    assert.ok(a<b && b<c && c>d && d>e);
-    assert.ok(Math.abs(flight.left-flight.tileX)<1 && Math.abs(flight.top-flight.tileY)<1);
-    assert.ok(flight.cardWidth>0 && flight.frames>=2);
-    assert.ok(Math.abs(flight.landingX-flight.cardX)<1 && Math.abs(flight.landingY-flight.cardY)<1);
+  }, viewer);
+}
+
+function checkFlight(flight, motion) {
+  const near = (a,b) => a.every((value,i) => Math.abs(value-b[i]) < 1);
+  assert.ok(near(flight.start,flight.source), 'launch from the paying hex');
+  assert.ok(near(flight.end,flight.seat), 'land on the receiving player');
+  assert.ok(!near(flight.middle,flight.start) && !near(flight.middle,flight.end));
+  assert.equal(flight.opacity,'1');
+  assert.equal(flight.duration,1500);
+  assert.equal(flight.motion,motion);
+}
+
+test('harvest flies from each paid setup tile to the player card', async t => {
+  const page = await open(t,1440,'harvest');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.locator('#coast-map [data-id="54"][data-kind=vertex]').press('Enter');
+  const flights = await harvestFlights(page);
+  assert.deepEqual(flights.map(f=>[f.tile,f.resource]), [['14','wheat'],['16','sheep']]);
+  for (const flight of flights) {
+    checkFlight(flight,'ac-throw');
+    assert.equal(flight.delay,0);
   }
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.waitForFunction(()=>!document.querySelector('[data-harvest-tile]'));
+  await page.locator('[data-harvest-tile]').evaluateAll(tokens =>
+    tokens.forEach(token => token.getAnimations().forEach(animation => animation.play())));
+  await page.locator('[data-harvest-tile]').first().waitFor({ state:'detached' });
 });
 
-test('harvest with reduced motion updates resources without flight elements', async t => {
-  const page=await open(t,320,'harvest');
+test('harvest glides to the guest on a rival roll with reduced motion on phones', async t => {
+  const page = await open(t,320,'guest-harvest');
   const hand = () => page.locator('#coast-hand [data-resource] b').evaluateAll(
     cards => cards.reduce((n,b)=>n+Number(b.textContent),0));
   const before = await hand();
-  await page.locator('#coast-map [data-id="54"][data-kind=vertex]').press('Enter');
-  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
-  assert.ok(await hand() > before);
-  assert.equal(await page.locator('[data-harvest-tile]').count(), 0);
+  moves.get(page)(0,{ type:'roll' });
+  await page.clock.fastForward(1500);
+  const flights = await harvestFlights(page,2);
+  assert.equal(await hand(),before+2);
+  assert.deepEqual(flights.map(f=>[f.tile,f.resource]).sort(), [['0','wheat'],['6','wood']]);
+  for (const flight of flights) {
+    checkFlight(flight,'ac-glide');
+    assert.equal(flight.delay,0);
+  }
+});
+
+test('harvest waits for both dice and follows the first die at the same pace', async t => {
+  const page = await open(t,1280,'paying-roll');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.locator('.ac-roll').click();
+  const dice = await page.locator('#coast-result .is-tossed').evaluateAll(dice => dice.map(die => {
+    const animation = die.getAnimations()[0];
+    return { motion:animation.animationName, duration:animation.effect.getTiming().duration };
+  }));
+  assert.equal(dice.length,2);
+  const flights = await harvestFlights(page);
+  assert.deepEqual(flights.map(f=>[f.tile,f.resource]), [['6','wood']]);
+  checkFlight(flights[0],dice[0].motion);
+  assert.equal(flights[0].duration,dice[0].duration);
+  assert.equal(flights[0].delay,dice[1].duration);
 });
 
 test('audio playback reaches the master output, respects mute and leaves navigation silent', async t => {

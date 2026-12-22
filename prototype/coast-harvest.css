@@ -6,7 +6,13 @@
   pointer-events: none;
 }
 .ac-harvest-token {
+  --launch-scale: 1;
+  --spin: -1;
+  --release: none;
+  --landing: none;
   position: absolute;
+  box-sizing: border-box;
+  margin: -17px;
   display: grid;
   place-items: center;
   width: 34px;
@@ -15,7 +21,8 @@
   border-radius: 50%;
   background: #202733;
   box-shadow: 0 2px 8px #10141c99;
-  will-change: transform, opacity;
+  animation: var(--ac-flight), ac-collect var(--ac-flight-duration) both;
+  animation-delay: var(--harvest-delay);
 }
 .ac-harvest-token b {
   position: absolute;
@@ -27,6 +34,7 @@
   color: #fff;
   font: 700 11px/1.2 system-ui, sans-serif;
 }
-@media (prefers-reduced-motion: reduce) {
-  .ac-harvest-layer { display: none; }
+@keyframes ac-collect {
+  0%, 100% { opacity: 0; }
+  6%, 90% { opacity: 1; }
 }
