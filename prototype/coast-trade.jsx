@@ -53,25 +53,42 @@ function ResourceRow({ title, verb, less, side, stock, amounts, limit, change, r
   );
 }
 
+function tradeMarkets(board, buildings, viewer, legal, lang, t) {
+  const exchanges = new Map();
+  // Port access determines which rates to show, even when the hand is short.
+  for (const resource of RESOURCES) {
+    const rate = tradeRate(board, buildings, viewer, resource);
+    const value = rate === 2 ? resource : rate === 3 ? "port" : "bank";
+    if (!exchanges.has(value)) {
+      const name = rate === 2 ? label(resource, lang) : rate === 3 ? t("Port", "Puerto") : t("Bank", "Banco");
+      exchanges.set(value, { value, name, rate, resources: [], options: [] });
+    }
+    const market = exchanges.get(value);
+    market.resources.push(resource);
+    legal.forEach((action, index) => {
+      if (action.type === "bank" && action.give === resource) market.options.push({ ...action, index });
+    });
+  }
+  return [...exchanges.values()];
+}
+
+function exchangeHint(market, hand, t) {
+  if (market.resources.some(r => hand[r] >= market.rate)) {
+    return t("No exchange available from the bank.", "El banco no tiene cartas disponibles para este cambio.");
+  }
+  if (market.rate === 2) return t(`You need 2 ${market.name}.`, `Necesitas 2 de ${market.name}.`);
+  return t(`You need ${market.rate} cards of the same resource.`, `Necesitas ${market.rate} cartas del mismo recurso.`);
+}
+
 export function TradeForm({ state, board, legal, lang, table, t }) {
   const { viewer } = table;
   const { resources } = state.players[viewer];
   const canTrade = legal.some(action => action.type === "offer");
-  const [partner, setPartner] = useState(canTrade ? "players" : "");
+  const markets = tradeMarkets(board, state.buildings, viewer, legal, lang, t);
+  const [partner, setPartner] = useState(canTrade ? "players" : markets.find(m => m.options.length)?.value);
   const [give, setGive] = useState({});
   const [get, setGet] = useState({});
-  const exchanges = new Map();
-  legal.forEach((action, index) => {
-    if (action.type !== "bank") return;
-    const rate = tradeRate(board, state.buildings, viewer, action.give);
-    const value = rate === 2 ? action.give : rate === 3 ? "port" : "bank";
-    if (!exchanges.has(value)) {
-      const name = rate === 2 ? label(action.give, lang) : rate === 3 ? t("Port", "Puerto") : t("Bank", "Banco");
-      exchanges.set(value, { value, name, rate, options: [] });
-    }
-    exchanges.get(value).options.push({ ...action, index });
-  });
-  const market = exchanges.get(partner);
+  const market = markets.find(m => m.value === partner);
   const options = market?.options ?? [];
   const exchange = options.find(a => give[a.give] && get[a.get]);
   const canOffer = canTrade && RESOURCES.some(r => give[r]) && RESOURCES.some(r => get[r]);
@@ -85,21 +102,21 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
 
   return (
     <form id={market ? "coast-bank" : "coast-offer"} method="post" className="ac-trade">
-      {exchanges.size > 0 && <div id="coast-partner" role="group" aria-label={t("Trade with", "Negociar con")}>
+      <div id="coast-partner" role="group" aria-label={t("Trade with", "Negociar con")}>
         <div className="ac-trade-heading"><strong>{t("Trade with", "Negociar con")}</strong></div>
         <div className="ac-trade-partners ac-markets">
           {canTrade && <Button type="button" variant="outline"
             aria-pressed={!market} onClick={() => choose("players")}>
             {t("All players", "Toda la mesa")}
           </Button>}
-          {[...exchanges.values()].map(({ value, name, rate }) => (
+          {markets.map(({ value, name, rate }) => (
             <Button key={value} type="button" variant="outline"
               aria-label={name + " (" + rate + ":1)"} aria-pressed={partner === value} onClick={() => choose(value)}>
               {name}<b>{rate}:1</b>
             </Button>
           ))}
         </div>
-      </div>}
+      </div>
       <ResourceRow side="give" title={t("You give", "Entregas")} verb={t("Give", "Dar")} less={t("Give less", "Dar menos")}
         stock={resources} amounts={give} lang={lang} t={t} rate={market?.rate}
         limit={r => market ? options.some(a => a.give === r) : get[r] ? 0 : resources[r]}
@@ -115,6 +132,9 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
         limit={r => market ? options.some(a => give[a.give] && a.get === r) : give[r] ? 0 : 19}
         change={(r, n) => setGet(market ? { [r]: n } : { ...get, [r]: n })} />
       {market && <input type="hidden" name="action" value={exchange?.index ?? ""} />}
+      {market && !options.length && <small className="ac-trade-hint" role="status">
+        {exchangeHint(market, resources, t)}
+      </small>}
       {!market && <small className="ac-trade-hint">{t(
         "Tap a card to add. Tap its count or right-click to remove.",
         "Toca la carta para sumar y la cantidad para restar."

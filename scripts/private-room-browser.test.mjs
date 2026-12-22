@@ -201,10 +201,11 @@ test('the trade partner list routes bank and port exchanges to the matching lega
   const board = generateIsland(match.seed);
   const room = { id: 'test', revision: 1, status: 'match', seat: 0, playerCount: 2, nicknames: ['Mar', 'Sol'], match };
   match.state.phase = 'main';
-  Object.assign(match.state.players[0].resources, { wood: 2, brick: 4 });
+  const hand = match.state.players[0].resources;
+  Object.assign(hand, { wood: 0, brick: 1, sheep: 1, wheat: 1, ore: 2 });
   const wood = { type: 'bank', give: 'wood', get: 'ore' };
   const brick = { type: 'bank', give: 'brick', get: 'wheat' };
-  match.legal = [{ type: 'end' }, wood, brick, { type: 'offer', give: { wood: 1 }, get: { ore: 1 } }];
+  match.legal = [{ type: 'end' }, { type: 'offer', give: { brick: 1 }, get: { ore: 1 } }];
   const moves = [];
   await page.route(url => url.pathname === api, route => {
     if (route.request().method() === 'POST') moves.push(route.request().postDataJSON().action);
@@ -214,6 +215,29 @@ test('the trade partner list routes bank and port exchanges to the matching lega
     const port = board.ports.find(p => p.resource === resource);
     match.state.buildings[board.edges[port.edge].a] = { owner: 0, type: 'settlement' };
   }
+  await t.test('a short hand can inspect the bank and owned port without sending an invalid move', async () => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    for (const destination of ['Banco (4:1)', 'Madera (2:1)']) {
+      if (destination === 'Madera (2:1)') ownPort('wood');
+      await page.goto(web.origin + '/online?lang=es');
+      await page.getByRole('button', { name: 'Comerciar', exact: true }).click();
+      const dialog = page.getByRole('dialog');
+      const button = name => dialog.getByRole('button', { name, exact: true });
+      assert.equal(await button(destination).count(), 1);
+      await button(destination).click();
+      assert.match(await dialog.innerText(), destination.startsWith('Banco') ? /4 cartas del mismo recurso/ : /2 de Madera/);
+      assert.equal(await dialog.locator('.ac-trade-add:enabled').count(), 0);
+      assert.ok(await button('Cambiar').isDisabled());
+      assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
+      await button('Toda la mesa').click();
+      assert.ok(await button('Dar Ladrillo').isEnabled());
+      assert.ok(await button('Enviar oferta').isDisabled());
+    }
+    assert.deepEqual(moves, []);
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  Object.assign(hand, { wood: 2, brick: 4, sheep: 0, wheat: 0, ore: 0 });
+  match.legal.push(wood, brick);
   ownPort('wood');
   for (const [destination, give, get, expected] of [
     ['Bank (4:1)', '4 Brick', '1 Grain', brick],
@@ -248,8 +272,11 @@ test('the trade partner list routes bank and port exchanges to the matching lega
   await page.getByRole('button', { name: 'Comerciar', exact: true }).click();
   const partners = page.getByRole('group', { name: 'Negociar con' });
   assert.deepEqual(await partners.locator('button').evaluateAll(buttons => buttons.map(b => b.ariaLabel).sort()),
-    ['Ladrillo (2:1)', 'Madera (2:1)']);
+    ['Ladrillo (2:1)', 'Madera (2:1)', 'Puerto (3:1)']);
   assert.ok(await partners.evaluate(el => el.scrollWidth <= el.clientWidth));
+  await partners.getByRole('button', { name: 'Puerto (3:1)' }).click();
+  assert.match(await page.getByRole('dialog').innerText(), /3 cartas del mismo recurso/);
+  assert.ok(await page.getByRole('button', { name: 'Cambiar', exact:true }).isDisabled());
   await partners.getByRole('button', { name: 'Madera (2:1)' }).click();
   await page.getByRole('button', { name: 'Dar 2 Madera' }).click();
   await partners.getByRole('button', { name: 'Ladrillo (2:1)' }).click();
