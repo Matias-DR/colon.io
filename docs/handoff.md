@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast dice speed · 2026-12-22
+
+Own rolls now take half the time: 1.5/1.62 s for the tumble, 1.5 s for both reduced-motion glides. See [Amber Coast](amber-coast.md), `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Build, both timing tests and 112 Node checks passed. Browser run: 86 passed before stopping a stalled private-room group; all 21 in that group passed separately. **Next:** check the pace on a phone.
+
 ## shadcn Select · 2026-12-22
 
 All language pickers, Coast development cards and Atlas commitments now use live shadcn `Select` instead of native dropdowns. See [UI guidance](dark-ui.md), `prototype/ui/language-picker.jsx`, `coast-card-choice.jsx` and `atlas-commitment.jsx`. Build and 112 Node checks passed. Browser: 103/106 initially; corrected the legacy tests for popup timing and the paused clock. All 29 legacy tests passed together on rerun, including a transient terrain failure. Independent keyboard/mouse checks and 320 px touch emulation passed. **Next:** check on a physical phone.

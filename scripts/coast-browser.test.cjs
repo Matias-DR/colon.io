@@ -690,7 +690,7 @@ test('the two large dice tumble once on your roll and land on the recorded faces
     return { x, y, distance, faces, duration:flight.effect.getTiming().duration };
   }));
   for (const [i, flight] of throws.entries()) {
-    assert.equal(flight.duration, [3000,3240][i]);
+    assert.equal(flight.duration, [1500,1620][i]);
     assert.ok(Math.abs(flight.x - origins[i].x) < 5 && Math.abs(flight.y - origins[i].y) < 5);
     assert.ok(flight.distance > 100);
     assert.deepEqual(flight.faces.sort(), [1,2,3,4,5,6]);
@@ -734,7 +734,7 @@ test('with reduced motion both dice travel from the clicked pair to the seat wit
     assert.ok(Math.hypot(start[0]-origins[i][0], start[1]-origins[i][1]) < 2);
     assert.ok(Math.hypot(end[0]-start[0], end[1]-start[1]) > 100);
     assert.ok(mid.every((value, axis) => Math.abs(value - (start[axis]+end[axis])/2) < 2));
-    assert.equal(duration, 3000);
+    assert.equal(duration, 1500);
     assert.equal(face, 'none');
   }
   await result.locator('.is-tossed').first().waitFor({ state:'detached' });
