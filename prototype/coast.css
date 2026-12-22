@@ -144,6 +144,36 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-resource-art { display: flex; align-items: center; }
 .ac-resource>span:nth-child(2) { color: var(--foreground); font-weight: 600; font-size: .62rem; }
 .ac-resource b { font: 600 1.125rem/1 "Space Grotesk Variable", system-ui, sans-serif; }
+#amber-coast .ac-hand-region:has(.ac-discard) {
+  /* Keep every card reachable above the active seat and its dice callout. */
+  z-index: 5;
+  --width: min(360px, 96vw);
+  border-color: var(--primary);
+}
+@media (min-width: 521px) and (max-height: 540px) {
+  #amber-coast .ac-hand-region:has(.ac-discard) { --start-x: calc((100vw - 100%) / 2); }
+}
+#coast-hand button.ac-resource { height: auto; touch-action: manipulation; }
+#coast-hand button.ac-resource:is(:enabled:hover,[data-selected]) {
+  border-color: var(--resource);
+  box-shadow: inset 0 0 0 1px var(--resource);
+}
+#coast-hand button.ac-resource[data-selected]:disabled { opacity: 1; }
+#coast-hand .ac-remove { padding: 0; font-size: .875rem; font-variant-numeric: tabular-nums; }
+#coast-hand .ac-remove:disabled { border-color: transparent; background: transparent; }
+#coast-hand .ac-remove:enabled { color: var(--resource); border-color: var(--resource); background: var(--tint); }
+.ac-discard {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 3px;
+  font-size: .8125rem;
+  color: var(--muted-foreground);
+}
+.ac-discard strong { color: var(--foreground); font-variant-numeric: tabular-nums; }
+.ac-discard .ac-primary { flex: 1; max-width: 48%; }
 #coast-command:empty { display: none; }
 #coast-command {
   --width: 360px;

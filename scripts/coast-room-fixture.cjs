@@ -23,7 +23,7 @@ async function roomFixture(page, stage = 'opening') {
   }
   if (stage === 'discard') {
     const saved = game.checkpoint();
-    saved.state.players[0].resources = { wood:8, brick:0, sheep:0, wheat:0, ore:0 };
+    saved.state.players[0].resources = { wood:4, brick:1, sheep:0, wheat:2, ore:2 };
     game = restoreOnlineMatch(saved, { random });
     move(0, { type:'roll' });
   }

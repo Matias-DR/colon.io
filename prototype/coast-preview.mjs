@@ -26,6 +26,9 @@ export function previewMove({ state, board }, viewer, action) {
     case 'discard':
       hand[action.resource]--;
       break;
+    case 'discard-set':
+      for (const [resource, count] of Object.entries(action.cards)) hand[resource] -= count;
+      break;
     case 'bank':
       hand[action.give] -= tradeRate(board, state.buildings, viewer, action.give);
       hand[action.get]++;

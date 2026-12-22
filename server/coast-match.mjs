@@ -39,6 +39,8 @@ function validAction(action, vertexCount, edgeCount, tileCount, playerCount) {
       return exact(['type']);
     case 'discard':
       return exact(['type', 'resource']) && resource(action.resource);
+    case 'discard-set':
+      return exact(['type', 'cards']) && validateBundle(action.cards);
     case 'robber':
       return exact(['type', 'tile']) && index(action.tile, tileCount);
     case 'steal': case 'confirm': case 'pass':

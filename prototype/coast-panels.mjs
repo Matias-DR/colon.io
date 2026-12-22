@@ -92,7 +92,46 @@ function turnAction(s,mode,t) {
   }
 }
 
-export function drawInventory(s,lang,table = {},mode) {
+function resourceHand(cards,lang,discarding) {
+  const t=dict(lang);
+  const row=RESOURCES.map(r=>{
+    const face=`<span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b>`;
+    if(!discarding) return `<div class="ac-resource ac-${r}" data-resource="${r}">${face}</div>`;
+    return btn('discard-add',face,`ac-resource ac-${r}`,{'data-resource':r});
+  }).join('');
+  if(!discarding) return row;
+  const undo=RESOURCES.map(r=>btn('discard-remove','',`ac-remove ac-${r}`,{
+    'data-remove':r, variant:'outline',
+  })).join('');
+  return `${row}${undo}
+    <div class="ac-discard">
+      <span role="status">${t('Selected','Seleccionadas')} <strong></strong></span>
+      ${btn('discard-confirm',t('Discard','Descartar'),'ac-primary',{disabled:true})}
+    </div>`;
+}
+
+// Keep focus on the card between taps instead of redrawing the board.
+export function showDiscard(hand,cards,selected,required,lang) {
+  const t=dict(lang);
+  const count=Object.values(selected).reduce((sum,n)=>sum+n,0);
+  for(const r of RESOURCES) {
+    const add=hand.querySelector(`[data-resource="${r}"]`);
+    const remove=hand.querySelector(`[data-remove="${r}"]`);
+    const n=selected[r] ?? 0;
+    const name=label(r,lang);
+    add.disabled=count>=required || n>=cards[r];
+    add.toggleAttribute('data-selected',n>0);
+    add.setAttribute('aria-label',t(`Add ${name}, ${cards[r]-n} available`,`Añadir ${name}, disponibles: ${cards[r]-n}`));
+    add.querySelector('b').textContent=cards[r]-n;
+    remove.disabled=!n;
+    remove.textContent=n ? '− '+n : '−';
+    remove.setAttribute('aria-label',t(`Remove ${name}, ${n} selected`,`Quitar ${name}, seleccionadas: ${n}`));
+  }
+  hand.querySelector('[role=status] strong').textContent=`${count} / ${required}`;
+  hand.querySelector('[data-ui=discard-confirm]').disabled=count!==required;
+}
+
+export function drawInventory(s,lang,table = {},mode,discarding=false) {
   const { viewer = 0 } = table;
   const t=dict(lang), cards=s.players[viewer].resources;
   const actor=s.phase==='finished'?null:s.actor;
@@ -108,7 +147,7 @@ export function drawInventory(s,lang,table = {},mode) {
   }
   return {
     turnTitle,
-    hand: RESOURCES.map(r=>`<div class="ac-resource ac-${r}" data-resource="${r}"><span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b></div>`).join(''),
+    hand: resourceHand(cards,lang,discarding),
     seats: s.players.map(p=>{
       const current=actor===p.id;
       const role=p.id===viewer?t('Your seat','Tu puesto'):t('Guest seat','Otro puesto');
@@ -211,8 +250,6 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     if(phase==='main') controls=`<div class="ac-actions">${btn('cancel',t('Back','Volver'),'ac-alt')}</div>`;
   } else if(phase==='roll') {
     controls=make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span class="ac-vh">${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
-  } else if(phase==='discard') {
-    controls=legal.map(a=>make(a,icon(a.resource)+label(a.resource,lang),'ac-alt')).join('');
   } else if(phase==='steal') {
     controls=`<div class="ac-actions ac-robber-targets">${legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('')}</div>`;
   } else if(s.offer) {
@@ -240,6 +277,7 @@ export function rulesContent(lang) {
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Turn clock','Tiempo del turno'),t('Each turn lasts up to 1:30. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.','Cada turno dura hasta 1:30. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.')],
     [t('Produce','Producir'),t('Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over seven discard half, and the robber blocks a tile and steals a card.','Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de siete descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.')],
+    [t('Discard','Descartar'),t('In Your resources, tap a card to select one or its − button to take one back. Choose Discard when the count is complete.','En Tus recursos, toca una carta para seleccionarla o el botón − para quitarla de la selección. Cuando completes la cantidad, pulsa Descartar.')],
     [t('Trade and build','Negociar y construir'),t('Tap cards to add and selected quantities to subtract. Offer to everyone, then confirm one acceptance, pass or withdraw. Only confirmation moves cards. The bank trades at 4:1 and ports at 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','Toca cartas para sumar y cantidades para restar. Ofrece a toda la mesa y confirma una respuesta, déjala pasar o retira la oferta. Solo se intercambian cartas al confirmar. El banco cambia a 4:1 y los puertos a 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')],
     [t('Win','Ganar'),t('Reach 10 points on your turn. Settlements count 1, cities 2. The longest route (at least 5) and largest army (at least 3 knights) are worth 2 each. Development cards add tactics or hidden points.','Llega a 10 puntos en tu turno. Cada poblado vale 1 y cada ciudad, 2. La ruta más larga (mínimo 5) y el mayor ejército (mínimo 3 caballeros) valen 2 cada uno. Las cartas de desarrollo aportan acciones o puntos secretos.')],
   ].map(([h,b])=>`<h3>${esc(h)}</h3><p>${esc(b)}</p>`).join('');

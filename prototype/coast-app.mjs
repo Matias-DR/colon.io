@@ -13,7 +13,7 @@ import { matchSounds } from './coast-sound-events.mjs';
 import { createCoastWidgets } from './coast-widgets.mjs';
 import { coastLanguage } from './coast-language.mjs';
 import { mountCoastLanguage } from './ui/language-picker.jsx';
-import { shell, journalPanel, drawInventory, commandPanel, rulesContent } from './coast-panels.mjs';
+import { shell, journalPanel, drawInventory, showDiscard, commandPanel, rulesContent } from './coast-panels.mjs';
 import { escapeText as esc, icon, label, seat, seatMarks, tossDice } from './coast-ui-kit.mjs';
 import { button, toasterHost } from './ui/primitives.jsx';
 import { CardChoiceForm } from './coast-card-choice.jsx';
@@ -31,6 +31,7 @@ function describe(entry,lang,table) {
     buy:t('Drew a development card','Compra de una carta de desarrollo'),accept:t('Accepted the offer','Oferta aceptada'),
     decline:t('Declined the trade','Intercambio rechazado'),robber:t('Moved the robber','Movimiento del ladrón'),
     discard:t('Discarded one card','Descarte de una carta'),steal:t('Stole a card from ','Robo de una carta a ')+seat(a.player,lang,table),
+    'discard-set':t('Discarded cards','Descarte de cartas'),
     offer:a.player===undefined?t('Offered a trade to the table','Oferta para toda la mesa'):t('Offered a trade to ','Propuesta de intercambio a ')+seat(a.player,lang,table),
     confirm:t('Confirmed a trade with ','Intercambio confirmado con ')+seat(a.player,lang,table),
     pass:t('Passed on ','Dejó pasar a ')+seat(a.player,lang,table),
@@ -51,6 +52,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   let suspended=false, zoom=1, pan;
   let viewer=0, revision=-1, networkLocked=false;
   let preview=null, pendingFocus=null;
+  let discard=null;
   const table={ viewer };
   if (!network) throw new Error('A private room connection is required.');
   const root=document.createElement('div');
@@ -173,6 +175,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
     pieceStarts = next;
   }
+  function refreshDiscard() {
+    const s=match.state;
+    showDiscard($('coast-hand'),s.players[viewer].resources,discard,s.discardRemaining,lang);
+  }
   function render(remaining, animateNew = false) {
     const s=preview ?? match.state;
     clock.sync(match.state,remaining);
@@ -194,10 +200,12 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     showPlacements(animateNew);
     models?.sync($('coast-map'));
     $('coast-command').innerHTML=panel.html;
-    const inv=drawInventory(s,lang,table,mode);
+    const inv=drawInventory(s,lang,table,mode,Boolean(discard && !preview));
     $('coast-turn-title').textContent=preview ? t('Sending move…','Enviando jugada…') : inv.turnTitle;
     $('coast-turn-title').toggleAttribute('data-action',legal.length>0);
     $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
+    widgets.requireHand(Boolean(discard));
+    if(discard && !preview) refreshDiscard();
     widgets.showCallout(panel.callout);
     if(origins) tossDice($('coast-result'),origins);
     if(journal.length) {
@@ -219,6 +227,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     positionRobber();
     $('coast-command').setAttribute('aria-busy',String(networkLocked));
     $('coast-command').querySelector('.ac-controlset')?.toggleAttribute('inert',networkLocked);
+    $('coast-hand').toggleAttribute('inert',Boolean(discard && networkLocked));
     $('coast-incoming')?.toggleAttribute('inert',networkLocked);
   }
   function feedback(entries,previousKey,harvest,quiet=false) {
@@ -250,6 +259,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     table.viewer=viewer=room.seat;
     table.nicknames=room.nicknames;
     match={state:room.match.state, board, legalActions:()=>room.match.legal};
+    discard=match.state.phase==='discard' && match.state.actor===viewer && match.state.discardRemaining ? {} : null;
     journal=room.match.journal;
     mode=null;
     if(first) frame();
@@ -295,7 +305,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(ui==='new'){
       popup(t('Leave the private room?','¿Salir de la sala privada?'),
         `<p>${t('This closes the room for everyone. Close the tab instead if you want to come back.', 'Esto cierra la sala para todos. Cierra la pestaña si quieres volver más tarde.')}</p>
-        ${button(t('Leave and close room','Salir y cerrar la sala'),{type:'button',class:'ac-alt','data-ui':'leave-room',variant:'secondary'})}`);
+        ${button(t('Leave and close room','Salir y cerrar la sala'),{'data-ui':'leave-room',variant:'destructive'})}`);
       return;
     }
     if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
@@ -304,7 +314,16 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang));return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;
-    if(ui==='act')play(legal[Number(target.dataset.index)]);
+    if(discard && (ui==='discard-add' || ui==='discard-remove')) {
+      if(target.disabled) return;
+      const r=target.dataset.resource ?? target.dataset.remove;
+      const next=(discard[r] ?? 0)+(ui==='discard-add'?1:-1);
+      if(next) discard[r]=next;
+      else delete discard[r];
+      refreshDiscard();
+    }
+    else if(discard && ui==='discard-confirm' && !target.disabled) play({type:'discard-set',cards:{...discard}});
+    else if(ui==='act')play(legal[Number(target.dataset.index)]);
     else if(ui==='cancel'){mode=null;render();}
     else if(ui==='build'){const type=target.dataset.build;if(type==='buy')play(legal.find(a=>a.type==='buy'));else{ mode=type;render();}}
     else if(ui==='trade')trade();

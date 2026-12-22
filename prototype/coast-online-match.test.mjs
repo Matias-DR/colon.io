@@ -60,6 +60,34 @@ test('only the active discarder sees the remaining count, never the queue', () =
   assert.equal('discardRemaining' in match.view(0).state, false);
 });
 
+test('a discard set is paid in full in one private move or not at all', () => {
+  const game = createOnlineMatch({ players:2, seed:'discard-set' });
+  opening(game, 2);
+  const saved = game.checkpoint();
+  for (const p of saved.state.players) p.resources = { wood:5, brick:3, sheep:0, wheat:0, ore:1 };
+  const rolls = [0, .99];
+  const match = restoreOnlineMatch(saved, { random:() => rolls.shift() });
+  assert.ok(match.act(0, { type:'roll' }));
+  const before = match.checkpoint();
+  const action = { type:'discard-set', cards:{ wood:3, ore:1 } };
+  assert.equal(match.act(1, action), false);
+  for (const cards of [{ wood:3 }, { wood:5 }, { wood:2, ore:2 }, { wood:4, unknown:1 }, { wood:3.5, brick:.5 }]) {
+    assert.equal(match.act(0, { ...action, cards }), false);
+  }
+  assert.deepEqual(match.checkpoint(), before);
+  assert.ok(match.act(0, action));
+  const after = match.checkpoint();
+  assert.deepEqual(after.state.players[0].resources, { wood:2, brick:3, sheep:0, wheat:0, ore:0 });
+  const bank = before.state.bank;
+  assert.deepEqual(after.state.bank, { ...bank, wood:bank.wood + 3, ore:bank.ore + 1 });
+  assert.equal(after.nextEvent, before.nextEvent + 1);
+  assert.deepEqual(match.view(1).journal.at(-1).a, { type:'discard-set' });
+  assert.equal(match.view(1).state.discardRemaining, 4);
+  assert.ok(match.act(1, action));
+  assert.equal(match.view(0).state.phase, 'robber');
+  assert.equal(match.view(0).state.actor, 0);
+});
+
 test('seat authorization, malformed DTOs, and client dice fields are atomic', () => {
   const match = createOnlineMatch({ players: 2, seed: 'guards', random: () => 0 });
   const before = match.view(0);

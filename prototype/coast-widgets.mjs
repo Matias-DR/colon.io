@@ -102,11 +102,19 @@ export function createCoastWidgets(root) {
     applyPosition(widget);
   }
 
+  // A required discard temporarily overrides the saved fold, never the preference.
+  function requireHand(required) {
+    const toggle = root.querySelector('[aria-controls="coast-hand"]');
+    toggle.disabled = required;
+    toggle.setAttribute('aria-expanded', String(required || !folded.get('hand')));
+  }
+
   function restore() {
     for (const widget of root.querySelectorAll('[data-widget]')) {
       const key = widget.dataset.widget;
       const toggle = widget.querySelector('.ac-fold');
-      if (toggle) {
+      if (key === 'hand') requireHand(toggle.disabled);
+      else if (toggle) {
         const compactLog = key === 'log' && matchMedia('(max-width: 760px), (max-height: 540px)').matches;
         toggle.setAttribute('aria-expanded', String(!(folded.get(key) ?? compactLog)));
       }
@@ -184,6 +192,7 @@ export function createCoastWidgets(root) {
 
   return {
     restore,
+    requireHand,
     showCallout,
     dispose() { calloutObserver.disconnect(); },
     resetLayout() {

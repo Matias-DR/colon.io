@@ -528,14 +528,19 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
         if (state.phase !== 'roll') return false;
         rollDice();
         return true;
-      case 'discard': {
-        if (state.phase !== 'discard' || !validResource(action.resource)) return false;
+      case 'discard':
+      case 'discard-set': {
         const currentDiscard = state.discardQueue[0];
-        const discardingPlayer = playerStates[currentDiscard.seat];
-        if (discardingPlayer.resources[action.resource] < 1) return false;
-        discardingPlayer.resources[action.resource] -= 1;
-        state.bank[action.resource] += 1;
-        currentDiscard.remaining -= 1;
+        if (state.phase !== 'discard' || currentDiscard?.seat !== playerId) return false;
+        // The turn clock and older clients still play one legal card at a time.
+        const single = action.type === 'discard';
+        if (single && !validResource(action.resource)) return false;
+        const cards = single ? { [action.resource]:1 } : action.cards;
+        if (!validBundle(cards) || !canAfford(player.resources, cards)) return false;
+        const count = resourceTotal(cards);
+        if (!single && count !== currentDiscard.remaining) return false;
+        pay(playerId, cards);
+        currentDiscard.remaining -= count;
         if (currentDiscard.remaining === 0) state.discardQueue.shift();
         if (state.discardQueue.length === 0) {
           state.phase = 'robber';

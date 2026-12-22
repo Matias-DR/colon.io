@@ -44,6 +44,10 @@ test('only the visible hand previews known payments and receipts', () => {
   assert.deepEqual(match, before);
   const discard = previewMove(seatView('discard'), 1, { type:'discard', resource:'wood' });
   assert.deepEqual(discard.players[1].resources, { ...hand, wood:3 });
+  const original = seatView('discard');
+  const set = previewMove(original, 1, { type:'discard-set', cards:{ wood:3, ore:2 } });
+  assert.deepEqual(set.players[1].resources, { ...hand, wood:1, ore:1 });
+  assert.deepEqual(original.state.players[1].resources, hand);
 });
 
 test('a proposed reply does not transfer cards, reveal rival hands or change the offer', () => {

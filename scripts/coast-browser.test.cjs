@@ -613,14 +613,52 @@ test('placement: reduced motion highlights the new piece in place', async t => {
   await checkPlacement(page.locator('.piece-settlement'), 'ac-place-glow');
 });
 
+test('discard opens a folded resource hand on mobile and restores it after confirmation', async t => {
+  const page = await open(t, 320, 'discard', page => page.addInitScript(() => {
+    localStorage.setItem('riskon.coast.v1.layout', JSON.stringify({ folded:{ hand:true } }));
+  }));
+  const hand = page.locator('#coast-hand');
+  assert.equal(await hand.isVisible(), true);
+  for (let i = 0; i < 3; i++) await hand.locator('[data-resource=wood]').click();
+  await page.setViewportSize({ width:640, height:320 });
+  await hand.locator('[data-resource=wood]').click();
+  await hand.getByRole('button', { name:'Descartar', exact:true }).click();
+  await page.locator('#amber-coast[data-phase=robber]').waitFor();
+  assert.equal(await hand.isVisible(), false);
+  await page.setViewportSize({ width:320, height:640 });
+  await page.locator('.ac-hand .ac-fold').click();
+  assert.equal(await hand.locator('[data-resource=wood] b').textContent(), '0');
+});
+
 test('discard, robber placement and theft show the next action without stealing pointer input', async t => {
   const page = await open(t, 1280, 'discard');
   await page.emulateMedia({ reducedMotion:'no-preference' });
   const title = page.locator('#coast-turn-title');
-  for (let left = 4; left; left--) {
-    await page.getByRole('heading', { name: left === 1 ? 'Descarta 1 carta' : `Descarta ${left} cartas` }).waitFor();
-    await page.locator('#coast-command [data-ui=act]').first().click();
-  }
+  const hand = page.locator('#coast-hand');
+  const card = resource => hand.locator(`[data-resource=${resource}]`);
+  const submit = hand.getByRole('button', { name:'Descartar', exact:true });
+  const revision = () => page.locator('#amber-coast').getAttribute('data-room-revision').then(Number);
+  const before = await revision();
+  assert.equal(await title.textContent(), 'Descarta 4 cartas');
+  assert.equal(await page.locator('#coast-command button').count(), 0);
+  assert.ok(await card('sheep').isDisabled());
+  await card('brick').click();
+  assert.ok(await card('brick').isDisabled());
+  await card('wood').press('Enter');
+  await card('wood').press('Space');
+  assert.match(await hand.getByRole('status').textContent(), /3\s*\/\s*4/);
+  assert.ok(await submit.isDisabled());
+  await card('ore').click();
+  assert.ok(await card('wheat').isDisabled());
+  await hand.getByRole('button', { name:/Quitar.*Mineral/ }).click();
+  assert.ok(await submit.isDisabled());
+  await card('wheat').click();
+  assert.equal(await revision(), before);
+  await submit.click();
+  await page.locator('#amber-coast[data-phase=robber]').waitFor();
+  assert.equal(await revision(), before + 1);
+  assert.equal(await hand.locator('button').count(), 0);
+  assert.deepEqual(await hand.locator('[data-resource] b').allTextContents(), ['2','0','0','1','2']);
   const tile = page.locator('#coast-map [data-id="18"][data-kind=tile]');
   await tile.hover();
   assert.equal(await title.textContent(), 'Ubica el ladrón');
