@@ -240,6 +240,106 @@ test('a room opens on a live Spanish island and accepts a founding by keyboard',
   assert.match(await page.locator('#coast-log').innerText(), /poblado/i);
 });
 
+async function holdMove(page) {
+  const post = Promise.withResolvers();
+  const writes = [];
+  await page.route(url => url.pathname === '/api/v1/private-room', route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    writes.push(route.request().postDataJSON());
+    post.resolve(route);
+  });
+  return { request:post.promise, writes };
+}
+
+test('optimistic founding appears before confirmation, without unlocking or replaying it', async t => {
+  const page = await open(t, 390);
+  const { request, writes } = await holdMove(page);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1500));
+  const site = page.locator('[data-kind=vertex]').first();
+  const vertex = Number(await site.getAttribute('data-id'));
+  await site.press('Enter');
+  const route = await request;
+  const piece = page.locator(`[data-piece="settlement-${vertex}"]`);
+  assert.equal(await piece.count(), 1);
+  assert.equal(await page.locator('#coast-log li, #coast-map [data-kind]').count(), 0);
+  assert.equal(await page.locator('#coast-command').getAttribute('aria-busy'), 'true');
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-room-revision'), '1');
+  await page.clock.fastForward(400);
+  await route.fallback();
+  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
+  assert.equal(await piece.evaluate(el => el.style.animationDelay), '-400ms');
+  assert.equal(await page.locator('#coast-log li').count(), 1);
+  assert.deepEqual(writes, [{ type:'move', action:{ type:'settlement', vertex }, roomId:'fixture', revision:1 }]);
+});
+
+test('optimistic city and hand roll back together on a same-revision rejection', async t => {
+  const page = await open(t, 1280, 'build');
+  const { request } = await holdMove(page);
+  const hand = page.locator('#coast-hand');
+  const before = await hand.innerText();
+  await page.locator('[data-build=city]').click();
+  const site = page.locator('[data-kind=vertex]').first();
+  const id = await site.getAttribute('data-id');
+  await site.press('Enter');
+  const route = await request;
+  assert.equal(await page.locator(`[data-piece="city-${id}"]`).count(), 1);
+  assert.deepEqual(await hand.locator('[data-resource=wheat] b, [data-resource=ore] b').allTextContents(), ['1','1']);
+  await route.fulfill({ status:429, json:{ error:'rate_limited' } });
+  await page.locator('#coast-command[aria-busy=false]').waitFor({ state:'attached' });
+  assert.equal(await hand.innerText(), before);
+  assert.equal(await page.locator('.piece-city').count(), 0);
+  assert.equal(await page.locator(`[data-piece="settlement-${id}"]`).count(), 1);
+  assert.equal(await site.getAttribute('data-id'), id);
+});
+
+test('optimistic placement yields to a different move at the next revision', async t => {
+  const page = await open(t);
+  const { request, writes } = await holdMove(page);
+  const sites = page.locator('[data-kind=vertex]');
+  const other = Number(await sites.nth(1).getAttribute('data-id'));
+  await sites.first().press('Enter');
+  const route = await request;
+  const proposed = writes[0].action.vertex;
+  assert.equal(await page.locator(`[data-piece="settlement-${proposed}"]`).count(), 1);
+  moves.get(page)(0, { type:'settlement', vertex:other });
+  await route.fulfill({ status:409, json:{ error:'stale_room' } });
+  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
+  assert.equal(await page.locator(`[data-piece="settlement-${proposed}"]`).count(), 0);
+  assert.equal(await page.locator(`[data-piece="settlement-${other}"]`).count(), 1);
+  assert.equal(writes.length, 1);
+});
+
+test('optimistic move with a lost reply is reconciled by reading, never resent', async t => {
+  const page = await open(t);
+  const { request, writes } = await holdMove(page);
+  await page.locator('[data-kind=vertex]').first().press('Enter');
+  const route = await request;
+  assert.equal(await page.locator('.piece-settlement').count(), 1);
+  moves.get(page)(0, writes[0].action);
+  await route.abort();
+  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
+  assert.equal(await page.locator('.piece-settlement').count(), 1);
+  assert.equal(await page.locator('#coast-log li').count(), 1);
+  assert.equal(writes.length, 1);
+});
+
+test('optimistic feedback for a roll never invents dice or a receipt', async t => {
+  const page = await open(t, 1280, 'roll');
+  const { request, writes } = await holdMove(page);
+  const log = page.locator('#coast-log');
+  const before = await log.innerText();
+  await page.locator('.ac-roll').click();
+  const route = await request;
+  await page.locator('.ac-roll').evaluate(button => button.click());
+  assert.equal(await page.locator('#coast-turn-title').textContent(), 'Enviando jugada…');
+  assert.equal(await page.locator('#coast-result').count(), 0);
+  assert.equal(await log.innerText(), before);
+  await route.fallback();
+  await page.locator('#amber-coast[data-phase=robber]').waitFor();
+  assert.notEqual(await log.innerText(), before);
+  assert.equal(writes.length, 1);
+});
+
 test('individual player cards mark only the current seat with a primary border', async t => {
   const page = await open(t);
   const seats = page.locator('#coast-seats');
@@ -416,6 +516,17 @@ test('the roll shows only loose dice in the turn area, above the hand on phones'
   assert.match(await page.locator('#coast-live').innerText(), /Tirada: 3 \+ 4 = 7/);
 });
 
+// Placement now starts at input, not at the response. Freeze both the JS
+// timestamp used on redraw and CSS playback while we sample the keyframes.
+async function freezePlacement(page) {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1500));
+  await page.evaluate(() => {
+    const style = document.createElement('style');
+    style.textContent = '.coast-chart .is-placing { animation-play-state: paused !important; }';
+    document.head.append(style);
+  });
+}
+
 async function checkPlacement(piece, motion) {
   const result = await piece.evaluate((el, motion) => {
     const animations = el.getAnimations({ subtree: true });
@@ -440,18 +551,21 @@ async function checkPlacement(piece, motion) {
 test('placement: a house lands on a phone', async t => {
   const page = await open(t, 390);
   await page.emulateMedia({ reducedMotion:'no-preference' });
+  await freezePlacement(page);
   await page.locator('[data-kind=vertex]').first().press('Enter');
+  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
   await checkPlacement(page.locator('.piece-settlement'), 'ac-place-house');
 });
 
 test('placement: the road draws in without restarting the house landing', async t => {
   const page = await open(t);
   await page.emulateMedia({ reducedMotion:'no-preference' });
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1500));
+  await freezePlacement(page);
   await page.locator('[data-kind=vertex]').first().press('Enter');
   await page.locator('.piece-settlement').waitFor();
   await page.clock.fastForward(400);
   await page.locator('[data-kind=edge]').first().press('Enter');
+  await page.locator('#amber-coast[data-actor="1"]').waitFor();
   await checkPlacement(page.locator('.piece-road'), 'ac-place-road');
   const delay = await page.locator('.piece-settlement').evaluate(el =>
     el.getAnimations({ subtree:true })[0]?.effect.getTiming().delay);
@@ -462,7 +576,9 @@ test('placement: only the upgraded city rises, not the existing pieces', async t
   const page = await open(t, 1280, 'build');
   await page.emulateMedia({ reducedMotion:'no-preference' });
   await page.locator('[data-build=city]').click();
+  await freezePlacement(page);
   await page.locator('[data-kind=vertex]').first().press('Enter');
+  await page.locator('#coast-command[aria-busy=false]').waitFor({ state:'attached' });
   await checkPlacement(page.locator('.piece-city'), 'ac-place-city');
   assert.equal(await page.locator('.piece-settlement, .piece-road, .robber').evaluateAll(
     els => els.flatMap(el => el.getAnimations({ subtree:true })).length), 0);
@@ -470,7 +586,9 @@ test('placement: only the upgraded city rises, not the existing pieces', async t
 
 test('placement: reduced motion highlights the new piece in place', async t => {
   const page = await open(t);
+  await freezePlacement(page);
   await page.locator('[data-kind=vertex]').first().press('Enter');
+  await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
   await checkPlacement(page.locator('.piece-settlement'), 'ac-place-glow');
 });
 
@@ -494,6 +612,7 @@ test('discard, robber placement and theft show the next action without stealing 
   }
   assert.equal(await pointer.evaluate(el => getComputedStyle(el).backgroundImage),
     await page.locator('.mark-robber').first().evaluate(el => getComputedStyle(el).backgroundImage));
+  await freezePlacement(page);
   await tile.click();
   await page.locator('#amber-coast[data-phase=steal]').waitFor();
   assert.equal(await pointer.isVisible(), false);
@@ -871,6 +990,8 @@ test('audio playback reaches the master output, respects mute and leaves navigat
     AudioNode.prototype.connect = function(target, ...args) {
       if (target === this.context.destination) {
         const analyser = this.context.createAnalyser();
+        // Keep the short cue in the sample window across a slow 3D redraw.
+        analyser.fftSize = 32768;
         const data = new Float32Array(analyser.fftSize);
         connect.call(this, analyser);
         setInterval(() => {
@@ -926,10 +1047,20 @@ test('audio playback keeps the first placement while the device starts', async t
   });
   await roomFixture(page);
   await page.goto(web.origin+'/?lang=en');
+  // Release in the confirmation frame, not after a browser round trip that
+  // can take longer than the mixer's 500 ms deadline on software WebGL.
+  await page.locator('#amber-coast[data-phase=setup-settlement]').evaluate(root => {
+    const observer = new MutationObserver(() => {
+      if (root.dataset.phase !== 'setup-road') return;
+      observer.disconnect();
+      window.beforeRelease = plays;
+      releaseAudio();
+    });
+    observer.observe(root, { attributes:true, attributeFilter:['data-phase'] });
+  });
   await page.locator('#coast-map [data-kind=vertex]').first().click();
   await page.locator('#amber-coast[data-phase=setup-road]').waitFor();
-  assert.equal(await page.evaluate(()=>plays), 0);
-  await page.evaluate(()=>releaseAudio());
+  assert.equal(await page.evaluate(()=>beforeRelease), 0);
   assert.equal(await page.evaluate(()=>plays), 1);
 });
 

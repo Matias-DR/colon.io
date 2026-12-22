@@ -72,6 +72,7 @@ export function mountPrivateRooms() {
   document.body.className = 'ac-body';
   let current = { room: null }, invite, draft = '', nickname = savedNickname(), notice = '', connection = 'connecting';
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
+  let pendingMove = null;
   let progressRoot, progressTimer;
   let lastMessage = '', roomToast;
   const canJoin = () => /^[A-Za-z0-9_-]{24}$/.test(draft.trim()) && notice !== 'invite_unavailable';
@@ -124,7 +125,7 @@ export function mountPrivateRooms() {
         tableKey = key;
         table = mountCoast({ lang, network: { move: action => send('move', { action }), leave: () => send('leave'), changeLanguage } });
       }
-      table.update(room, { locked, quiet });
+      table.update(room, { locked, quiet, pendingMove });
       quiet = connection !== 'ready' || document.hidden;
       return;
     }
@@ -268,6 +269,7 @@ export function mountPrivateRooms() {
     if (entering && nickname) body.nickname = nickname;
     sending = true;
     sendingType = type;
+    pendingMove = type === 'move' ? fields.action : null;
     notice = '';
     clearTimeout(timer);
     reading?.abort();
@@ -291,6 +293,7 @@ export function mountPrivateRooms() {
       clearTimeout(deadline);
       sending = false;
       sendingType = '';
+      pendingMove = null;
       paint();
       if (resync) void refresh();
       else schedule();

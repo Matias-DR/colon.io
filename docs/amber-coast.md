@@ -16,7 +16,9 @@ The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a s
 
 **Watch the turn clock:** the bar under the turn heading empties over **1:30**. Each starting settlement and its road share that time. Later, rolling, trading, responding to offers and resolving a seven all use the same turn budget. At zero, the game declines pending offers, completes mandatory actions using the first legal choice, then passes. It does not buy anything. In [private rooms](private-online-rooms.md), the server keeps the clock even if you reload.
 
-**Place pieces:** A settlement drops into place, a road draws along its edge, a city grows from its base and the robber hops onto the chosen tile. Each confirmed placement takes 1.4 seconds to animate. You can keep playing while it finishes. With reduced motion, the piece glows in place instead.
+**Place pieces:** A settlement drops into place, a road draws along its edge, a city grows from its base and the robber hops onto the chosen tile. Your placement starts immediately. While “Sending move…” is visible, the piece and its cost are provisional. Confirmation unlocks the next action without restarting the 1.4-second animation. With reduced motion, the piece glows in place instead.
+
+**Pending moves:** Only you see the preview. If a move fails, the board returns to its last confirmed state. If the reply is lost, wait for the room to refresh before trying again: the move may already have counted. Dice, stolen cards, trade payments, points and the next turn always come from the server.
 
 **Collect resources:** when a tile pays your hand, its icon flies to the matching resource card over 2.1 seconds. It grows until halfway and shrinks as it lands. Starting grants use the same effect. Other players cannot see your individual gains; reconnecting does not replay old flights. Reduced-motion settings show the updated hand without flights.
 

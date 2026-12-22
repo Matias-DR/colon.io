@@ -14,7 +14,11 @@ The bar under the code starts full and empties over 15 minutes. At zero the code
 
 ## Design decision
 
-Use same-origin HTTP and short polling for a turn-based game. A single in-memory Node process owns room membership, match state, revisions, and cryptographic randomness. One synchronous check-and-apply operation per request commits a move only at its expected revision. A retry at the same revision cannot apply twice; the browser refreshes rather than resending an uncertain move. No prediction, peer discovery, accounts, database, or third-party backend. WebSockets would reduce polling delay but add a connection and subscription authorization lifecycle; peer-to-peer would put hidden state or authority on a player device.
+Use same-origin HTTP and short polling for a turn-based game. A single in-memory Node process owns room membership, match state, revisions, and cryptographic randomness. One synchronous check-and-apply operation per request commits a move only at its expected revision. A retry at the same revision cannot apply twice; the browser refreshes rather than resending an uncertain move. No peer discovery, accounts, database, or third-party backend. WebSockets would reduce polling delay but add a connection and subscription authorization lifecycle; peer-to-peer would put hidden state or authority on a player device.
+
+**Optimistic rendering.** The existing `fetch` controller in `coast-online.mjs` owns the confirmed room and at most one pending move. It cancels a pending read before writing and pauses polling during the write. The board uses imperative DOM rendering with some React controls. A separate TanStack Query cache would duplicate room ownership without removing the need for a seat-specific preview.
+
+`coast-preview.mjs` projects placements, known costs, discards, bank trades, development card use and offer changes onto a copy of the seat view. It does not run the match engine. The clock, legal actions, revision, scores, hidden outcomes, journal, sounds and harvest receipts use confirmed data only. No second move is allowed during the preview. The write's final repaint drops the preview even on a same-revision rejection. A new snapshot replaces it; a lost reply triggers a read, not a retry.
 
 | Data | Who can see it |
 | --- | --- |

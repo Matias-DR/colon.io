@@ -3,6 +3,7 @@ import './coast-chart.css';
 import { RESOURCES } from './coast-shared.mjs';
 import { generateIsland } from './coast-map.mjs';
 import { renderIsland } from './coast-chart.mjs';
+import { previewMove } from './coast-preview.mjs';
 import { createCoastPan } from './coast-pan.mjs';
 import { createHarvestFlights } from './coast-harvest.mjs';
 import { createTurnClock } from './coast-turn-clock.jsx';
@@ -47,6 +48,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   let board, match, mode, panel, legal, journal=[], logLimit=6;
   let suspended=false, zoom=1, pan;
   let viewer=0, revision=-1, networkLocked=false;
+  let preview=null, pendingFocus=null;
   const table={ viewer };
   if (!network) throw new Error('A private room connection is required.');
   const root=document.createElement('div');
@@ -167,8 +169,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     pieceStarts = next;
   }
   function render(remaining, animateNew = false) {
-    const {state:s}=match;
-    clock.sync(s,remaining);
+    const s=preview ?? match.state;
+    clock.sync(match.state,remaining);
     // Animate only the transition from this viewer's roll control to a confirmed result.
     const launch=s.dice && s.turn===viewer && root.querySelector('.ac-roll');
     const origins=launch && launch.offsetWidth
@@ -176,17 +178,19 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
           rect:die.getBoundingClientRect(), size:die.offsetWidth, face:die.dataset.face,
         })) : null;
     const focus=document.activeElement;
-    const focusKey=focus?.closest?.('#coast-command, #coast-map') ?
-      (focus.dataset.ui?['ui',focus.dataset.ui]:focus.dataset.kind?['kind',focus.dataset.kind,focus.dataset.id]:null):null;
-    root.dataset.phase=s.phase;root.dataset.actor=s.actor;root.dataset.shape=board.signature;root.dataset.seed=board.seed;
+    const focusKey=pendingFocus ?? (focus?.closest?.('#coast-command, #coast-map') ?
+      (focus.dataset.ui?['ui',focus.dataset.ui]:focus.dataset.kind?['kind',focus.dataset.kind,focus.dataset.id]:null):null);
+    pendingFocus=preview ? focusKey : null;
+    root.dataset.phase=match.state.phase;root.dataset.actor=s.actor;root.dataset.shape=board.signature;root.dataset.seed=board.seed;
     legal=match.legalActions();
-    panel=commandPanel(match,legal,mode,lang,table);
-    $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,kind:panel.kind || null,targets:panel.choices.map(a=>a[panel.kind])});
+    const display=preview ? { ...match, state:s } : match;
+    panel=commandPanel(display,preview && s.offer ? [] : legal,mode,lang,table);
+    $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,kind:preview ? null : panel.kind,targets:panel.choices.map(a=>a[panel.kind])});
     showPlacements(animateNew);
     models?.sync($('coast-map'));
     $('coast-command').innerHTML=panel.html;
     const inv=drawInventory(s,lang,table,mode);
-    $('coast-turn-title').textContent=inv.turnTitle;
+    $('coast-turn-title').textContent=preview ? t('Sending move…','Enviando jugada…') : inv.turnTitle;
     $('coast-turn-title').toggleAttribute('data-action',legal.length>0);
     $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
     widgets.showCallout(panel.callout);
@@ -218,13 +222,21 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const sounds=matchSounds({entries,viewer,state:match.state,previousKey,harvested:harvest.length>0,flightDelayMs});
     for(const sound of sounds) playSound(sound.name,sound.delay);
   }
-  function update(room,{locked,quiet}) {
+  function update(room,{locked,quiet,pendingMove}) {
     networkLocked=locked;
     if(revision===room.revision) {
+      // A rejected or unconfirmed write also ends the preview, even if the
+      // connection stays locked until a fresh read resolves the uncertainty.
+      if(Boolean(pendingMove)!==Boolean(preview)) {
+        preview=pendingMove ? previewMove(match,viewer,pendingMove) : null;
+        render(room.turnRemainingMs, Boolean(preview) && !quiet);
+        return;
+      }
       clock.sync(match.state,room.turnRemainingMs);
       paintNetwork();
       return;
     }
+    preview=null;
     const first=!board;
     const previousKey=turnKey(match?.state);
     if(first) board=generateIsland(room.match.seed);

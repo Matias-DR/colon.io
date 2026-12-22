@@ -216,7 +216,7 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     controls=legal.map(a=>make(a,icon(a.resource)+label(a.resource,lang),'ac-alt')).join('');
   } else if(phase==='steal') {
     controls=legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('');
-  } else if(s.phase==='offer' && s.offer) {
+  } else if(s.offer) {
     callout=tradeCallout(s.offer,table,lang,legal,result);
   } else if(phase==='main') {
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>

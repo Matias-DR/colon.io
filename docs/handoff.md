@@ -1,5 +1,9 @@
 # Current handoff
 
+## Optimistic board actions · 2026-12-22
+
+[Amber Coast](amber-coast.md) now previews one local move at a time without changing the confirmed room. See [design](private-online-rooms.md), [evidence](../odd/tasks/coast-optimistic-actions.md) and `prototype/coast-{online,app,preview}.mjs`. Build, 112 Node tests, five delayed-response browser tests and independent rollback/duplicate checks passed. The combined browser run stalled during private rooms; isolated retries passed. **Next:** isolate the browser runner stall before release. Local only.
+
 ## Coast 3D pieces · 2026-12-20
 
 [Amber Coast](amber-coast.md) renders settlements, cities, roads and the robber from `scripts/coast-pieces.py` → `prototype/coast-pieces.glb`. The [orthographic layer](../prototype/coast-models.mjs) follows the SVG; failed loading or WebGL loss leaves flat pieces playable. [Evidence](../odd/tasks/coast-3d-pieces.md): build, 107 Node tests, browser suite and independent checks passed. Vite flagged the lazy 564 kB JS chunk (143 kB gzip). **Next:** check readability and frame pacing on a physical phone. Local branch only.
