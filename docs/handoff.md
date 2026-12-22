@@ -1,5 +1,13 @@
 # Current handoff
 
+## Coast discard selection · 2026-12-22
+
+[Amber Coast](amber-coast.md) opens **Your resources** to select, undo and confirm the exact set in one [room move](private-online-rooms.md). See `prototype/coast-{app,panels,rules}.mjs` and `server/coast-match.mjs`. Build, 115 Node checks, independent atomicity probes and touch emulation passed. Browser: 107/110 initially; the chart, piers and leave dialog passed with both discard checks on a fresh build. **Next:** try rotating a physical phone mid-selection.
+
+## Coast leave dialog · 2026-12-22
+
+The destructive leave action and outlined Close now share one row in `prototype/coast-app.mjs` and `prototype/coast.css`. Verified English and Spanish at 320, 390 and 1280 px in Chromium, including dismissal. Build and 115 Node checks passed. Browser: 109/110 including the new `scripts/private-room-browser.test.mjs` case; the sound settings timeout passed on isolated retry. **Next:** check touch spacing on a physical phone.
+
 ## Coast robber targets · 2026-12-22
 
 [Amber Coast](amber-coast.md) now steals a random resource immediately from a sole eligible rival. Multiple rivals keep the choice with Trade's outline and shadow. See `prototype/coast-{rules,panels}.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Build and 115 Node checks passed. The recorded match reached the same final state with five fewer actions. The browser run was interrupted; all three failures and the two remaining cases passed in focused reruns. **Next:** check long rival names on a narrow phone.
