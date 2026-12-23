@@ -3,11 +3,13 @@ const layoutKey = 'riskon.coast.v1.layout';
 export function createCoastWidgets(root) {
   const positions = new Map();
   const folded = new Map();
+  const compact = matchMedia('(max-width: 960px), (max-height: 540px)');
+  compact.addEventListener('change', restore);
   let drag;
   const calloutObserver = new ResizeObserver(entries => {
     for (const { target } of entries) {
-      if (target.matches('.ac-players')) {
-        root.style.setProperty('--players-height', target.offsetHeight + 'px');
+      if (target.matches('.ac-hand-region')) {
+        root.style.setProperty('--hand-height', Math.ceil(target.getBoundingClientRect().height) + 'px');
       }
     }
     placeCallout();
@@ -45,7 +47,6 @@ export function createCoastWidgets(root) {
       widget.style.removeProperty('--x');
       widget.style.removeProperty('--y');
     }
-    if (widget.dataset.widget === 'players') placeCallout();
   }
 
   // The callout lives outside the scrolling list, so neither a fold nor a
@@ -54,29 +55,22 @@ export function createCoastWidgets(root) {
     const box = root.querySelector('#coast-callout');
     if (!box?.firstElementChild) return;
     const panel = root.querySelector('.ac-players').getBoundingClientRect();
+    const sidebar = root.querySelector('.ac-sidebar').getBoundingClientRect();
     const row = root.querySelector('#coast-seats [aria-details]').getBoundingClientRect();
     const anchor = row.height ? row : panel;
     const width = root.clientWidth, height = root.clientHeight;
     const margin = 8, gap = 12;
     const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-    const stacked = getComputedStyle(box).getPropertyValue('--stack-callout').trim() === '1';
-    const room = stacked && row.height ? Infinity : box.offsetWidth + gap + margin;
-    const right = width - panel.right, below = height - panel.bottom;
-    const side = right >= room ? 'right' : panel.left >= room ? 'left' : below >= panel.top ? 'below' : 'above';
-    const lateral = side === 'left' || side === 'right';
-    box.dataset.side = side;
-    box.style.setProperty('--available', (lateral ? height - 2*margin : Math.max(below, panel.top) - gap - margin) + 'px');
+    const top = sidebar.top + margin;
+    const lateral = panel.left >= box.offsetWidth + gap + margin;
+    box.dataset.side = lateral ? 'left' : 'below';
+    const available = height - (lateral ? top : sidebar.bottom + gap) - margin;
+    box.style.setProperty('--available', available + 'px');
     const w = box.offsetWidth, h = box.offsetHeight;
     const centerX = anchor.left + anchor.width / 2;
     const centerY = clamp(anchor.top + anchor.height / 2, panel.top, panel.bottom);
-    const x = lateral ? (side === 'right' ? panel.right + gap : panel.left - gap - w)
-      : clamp(centerX - w/2, margin, width - w - margin);
-    // A tall trade at the first seat can otherwise cover the room controls.
-    const bar = lateral && box.querySelector('#coast-incoming') && root.querySelector('.ac-bar')?.getBoundingClientRect();
-    const top = bar && x < bar.right && x + w > bar.left && bar.bottom + gap < centerY - 14
-      ? Math.min(bar.bottom + gap, height - h - margin) : margin;
-    const y = lateral ? clamp(centerY - h/2, top, height - h - margin)
-      : (side === 'below' ? panel.bottom + gap : panel.top - gap - h);
+    const x = lateral ? panel.left - gap - w : clamp(centerX - w/2, margin, width - w - margin);
+    const y = lateral ? clamp(centerY - h/2, top, height - h - margin) : sidebar.bottom + gap;
     box.style.left = x + 'px';
     box.style.top = y + 'px';
     const tip = lateral ? clamp(centerY - y, 14, h - 14) : clamp(centerX - x, 14, w - 14);
@@ -89,7 +83,9 @@ export function createCoastWidgets(root) {
     // A quick follow-up move (e.g. a discard on seven) need not interrupt a throw.
     if (lastCallout !== html) box.innerHTML = html;
     lastCallout = html;
+    calloutObserver.observe(root.querySelector('.ac-sidebar'));
     calloutObserver.observe(root.querySelector('.ac-players'));
+    calloutObserver.observe(root.querySelector('.ac-hand-region'));
     if (!html) return;
     const sender = root.querySelector('#coast-seats .s' + box.firstElementChild.dataset.from);
     sender.setAttribute('aria-details', box.id);
@@ -104,8 +100,9 @@ export function createCoastWidgets(root) {
 
   function place(widget, x, y) {
     const box = widget.getBoundingClientRect();
-    x = Math.max(0, Math.min(x, root.clientWidth - box.width));
-    y = Math.max(0, Math.min(y, root.clientHeight - box.height));
+    const chart = root.querySelector('.ac-mapwrap').getBoundingClientRect();
+    x = Math.max(0, Math.min(x, chart.right - box.width));
+    y = Math.max(chart.top, Math.min(y, chart.bottom - box.height));
     positions.set(widget.dataset.widget, { x, y });
     applyPosition(widget);
   }
@@ -118,15 +115,16 @@ export function createCoastWidgets(root) {
   }
 
   function restore() {
-    for (const widget of root.querySelectorAll('[data-widget]')) {
-      const key = widget.dataset.widget;
+    for (const widget of root.querySelectorAll('[data-panel]')) {
+      const key = widget.dataset.panel;
       const toggle = widget.querySelector('.ac-fold');
-      if (key === 'hand') requireHand(toggle.disabled);
-      else if (toggle) {
-        const compactLog = key === 'log' && matchMedia('(max-width: 760px), (max-height: 540px)').matches;
+      if (key === 'hand') {
+        requireHand(toggle.disabled);
+        applyPosition(widget);
+      } else {
+        const compactLog = key === 'log' && compact.matches;
         toggle.setAttribute('aria-expanded', String(!(folded.get(key) ?? compactLog)));
       }
-      applyPosition(widget);
     }
   }
 
@@ -175,7 +173,7 @@ export function createCoastWidgets(root) {
     const toggle = event.target.closest('.ac-fold');
     if (!toggle) return;
     const expanded = toggle.getAttribute('aria-expanded') === 'true';
-    folded.set(toggle.closest('[data-widget]').dataset.widget, expanded);
+    folded.set(toggle.closest('[data-panel]').dataset.panel, expanded);
     toggle.setAttribute('aria-expanded', String(!expanded));
     save();
   });
@@ -202,7 +200,10 @@ export function createCoastWidgets(root) {
     restore,
     requireHand,
     showCallout,
-    dispose() { calloutObserver.disconnect(); },
+    dispose() {
+      compact.removeEventListener('change', restore);
+      calloutObserver.disconnect();
+    },
     resetLayout() {
       folded.clear();
       resetPositions();

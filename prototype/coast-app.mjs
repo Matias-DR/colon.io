@@ -203,14 +203,14 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const inv=drawInventory(s,lang,table,mode,Boolean(discard && !preview));
     $('coast-turn-title').textContent=preview ? t('Sending move…','Enviando jugada…') : inv.turnTitle;
     $('coast-turn-title').toggleAttribute('data-action',legal.length>0);
-    $('coast-hand').innerHTML=inv.hand; $('coast-seats').innerHTML=inv.seats;
+    $('coast-hand').innerHTML=inv.hand+panel.specials; $('coast-seats').innerHTML=inv.seats;
     widgets.requireHand(Boolean(discard));
     if(discard && !preview) refreshDiscard();
     widgets.showCallout(panel.callout);
     if(origins) tossDice($('coast-result'),origins);
     if(journal.length) {
       if(!$('coast-log')) {
-        root.querySelector('.ac-main').insertAdjacentHTML('beforeend',journalPanel(lang));
+        root.querySelector('.ac-sidebar [data-sidebar=content]').insertAdjacentHTML('beforeend',journalPanel(lang));
         widgets.restore();
       }
       $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${esc(seat(e.actor,lang,table))}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
@@ -227,7 +227,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     positionRobber();
     $('coast-command').setAttribute('aria-busy',String(networkLocked));
     $('coast-command').querySelector('.ac-controlset')?.toggleAttribute('inert',networkLocked);
-    $('coast-hand').toggleAttribute('inert',Boolean(discard && networkLocked));
+    $('coast-hand').toggleAttribute('inert',Boolean((discard || panel?.specials) && networkLocked));
     $('coast-incoming')?.toggleAttribute('inert',networkLocked);
   }
   function feedback(entries,previousKey,harvest,quiet=false) {

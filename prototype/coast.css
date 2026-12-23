@@ -36,12 +36,13 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   overflow: clip;
   isolation: isolate;
   --inset: clamp(12px, 1.4vw, 24px);
-  --second-row: calc(var(--inset) + 68px);
-  --right: calc(100vw - 100% - var(--inset));
+  --bar-height: 56px;
+  --sidebar-width: clamp(216px, 20vw, 288px);
+  --rail: var(--sidebar-width);
   --bottom: calc(100dvh - 100% - var(--inset));
 }
 .ac-main, .ac-mapwrap { position: absolute; inset: 0; }
-.ac-mapwrap { isolation: isolate; background-color: #16444a; }
+.ac-mapwrap { top: var(--bar-height); right: var(--rail); isolation: isolate; background-color: #16444a; }
 .ac-mapwrap::after { position: absolute; content: ""; inset: 9px; pointer-events: none; border: 1px solid #83c8b133; }
 #coast-map, #coast-map .coast-chart { width: 100%; height: 100%; }
 #coast-map .coast-chart { overflow: visible; }
@@ -54,10 +55,10 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   z-index: 1;
   width: var(--width, max-content);
   max-width: calc(100vw - 2 * var(--inset));
-  max-height: calc(100dvh - 2 * var(--inset));
+  max-height: calc(100dvh - var(--bar-height) - var(--inset));
   transform: translate(
-    clamp(0px, var(--x, var(--start-x, var(--inset))), 100vw - 100%),
-    clamp(0px, var(--y, var(--start-y, var(--inset))), 100dvh - 100%)
+    clamp(0px, var(--x, var(--start-x, var(--inset))), 100vw - var(--rail) - 100%),
+    clamp(var(--bar-height), var(--y, var(--start-y, var(--inset))), 100dvh - 100%)
   );
   background: var(--card);
   color: var(--card-foreground);
@@ -67,11 +68,30 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 #amber-coast [data-front] { z-index: 2; }
 #amber-coast [data-widget].is-dragging { border-color: var(--ring); box-shadow: 0 8px 24px #07151c77; }
-.ac-charthead { --start-x: var(--right); padding: 4px; }
+.ac-match-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  height: var(--bar-height);
+  min-height: 0;
+  padding: 0 var(--inset);
+  gap: 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.ac-match-bar nav { margin-left: 0; }
+.ac-charthead { margin-left: auto; gap: 2px; }
+.ac-sidebar {
+  position: fixed;
+  inset: var(--bar-height) 0 0 auto;
+  z-index: 3;
+  height: auto;
+  border-left: 1px solid var(--sidebar-border);
+}
+.ac-sidebar .ac-widget-heading { padding: 6px 6px 6px 12px; }
+.ac-sidebar [data-panel=log] { display: flex; min-height: 0; border-top: 1px solid var(--sidebar-border); }
+.ac-sidebar .ac-journal { flex: 1; }
 .ac-hand-region { --start-y: var(--bottom); --width: 360px; }
-.ac-players { --start-y: var(--second-row); --width: 236px; }
-[data-widget=log] { --start-x: var(--right); --start-y: var(--second-row); --width: 278px; }
-.ac-bar[data-widget] { min-height: 54px; padding: 4px 6px 4px 0; gap: 4px; }
 .ac-identity { margin-right: 12px; padding-left: 42px; position: relative; }
 .ac-identity .ac-icon { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
 #amber-coast .ac-identity .ac-brand { font-size: .9rem; letter-spacing: .1em; }
@@ -92,7 +112,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 #coast-turn-clock > span { flex: none; }
 #amber-coast :is(.ac-grip,.ac-fold) { flex: none; width: 32px; padding: 0; color: var(--muted-foreground); }
-#amber-coast .ac-grip, .ac-widget-heading { touch-action: none; cursor: grab; user-select: none; }
+#amber-coast .ac-grip, .ac-hand .ac-widget-heading { touch-action: none; cursor: grab; user-select: none; }
 #amber-coast .is-dragging :is(.ac-grip,.ac-widget-heading) { cursor: grabbing; }
 .ac-grip span { width: 12px; height: 18px; background: radial-gradient(circle,currentColor 1.5px,transparent 1.7px) 0 0/6px 6px; }
 .ac-fold span { width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(2px) rotate(-45deg); }
@@ -104,7 +124,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #amber-coast :is(.ac-hand,.ac-journal) {
   padding: 0; max-height: inherit; background: transparent; box-shadow: none;
 }
-#coast-log, #coast-command, #coast-hand, #coast-seats { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#coast-log, #coast-hand, #coast-seats { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .ac-seed-help { position: relative; z-index: 1; }
 #coast-seed {
   position: absolute;
@@ -179,15 +199,14 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   --width: 360px;
   position: absolute;
   z-index: 1;
-  right: calc(var(--inset) + var(--width) / 2);
+  right: calc(var(--rail) + var(--inset) + var(--width) / 2);
   bottom: var(--inset);
   translate: 50% 0;
   width: var(--width);
-  max-height: 40dvh;
   padding: 10px;
 }
-/* Keep the dice centered over the turn controls without covering the map on either side. */
-#coast-command:has(.ac-roll:only-child) { width: max-content; margin-bottom: 24px; }
+/* The launch point follows the viewport, not the chart's narrower play area. */
+#coast-command:has(.ac-roll:only-child) { right: 50%; width: max-content; padding: 0; }
 #coast-command:has(h2) { background: var(--card); border-radius: var(--radius); }
 .s0, .coast-chart .seat-0 { --seat: var(--chart-2); }
 .s1, .coast-chart .seat-1 { --seat: var(--chart-3); }
@@ -199,8 +218,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #amber-coast :is(.ac-primary,.ac-alt) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; font-size: 0.8125rem; font-weight: 650; }
 .ac-controlset>.ac-primary,.ac-controlset>.ac-alt:only-child { flex: 1 0 100%; }
 #amber-coast :is(select,input[type="number"]) { max-width: 100%; min-width: 0; }
-.ac-builds, .ac-specials { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
-.ac-specials { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.ac-builds { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+.ac-specials { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: inherit; }
 #amber-coast :is(.ac-build,.ac-card) {
   grid-template-rows: auto 1fr auto;
   height: auto;
@@ -212,7 +231,18 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #amber-coast :is(.ac-build,.ac-card):disabled { opacity: .69; filter: saturate(.65); }
 #amber-coast :is(.ac-build,.ac-card):enabled:is(:hover,:focus-visible) { border-color: var(--resource); }
 .ac-build > span:nth-child(2), .ac-card > span:nth-child(2) { color: var(--foreground); }
-.ac-card b { font-size: .95rem; }
+#amber-coast .ac-card {
+  flex: 1 0 48px;
+  max-width: 112px;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  padding: 2px 0;
+}
+.ac-card > span { min-width: 0; overflow-wrap: anywhere; }
+.ac-card > .ac-icon { grid-area: 1/1; }
+.ac-card b { grid-area: 1/1; justify-self: end; margin-right: 4px; font-size: .95rem; }
+.ac-specials:has(> :nth-child(4)) .ac-card > .ac-icon { justify-self: start; width: 28px; height: 28px; }
+.ac-specials:has(> :nth-child(4)) .ac-card b { margin-right: 2px; font-size: .8rem; }
 .ac-build small { display: flex; justify-content: center; gap: 2px; min-width: 0; }
 .ac-build[data-build=settlement] small { gap: 0; }
 .ac-cost {
@@ -257,7 +287,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-seat-score { white-space: nowrap; font: 600 1.25rem "Space Grotesk Variable",system-ui,sans-serif; color: var(--foreground); }.ac-seat-score small { color: var(--muted-foreground); font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
 
 /* Offers and rolls share the arrow to the player whose turn it is. */
-#amber-coast .ac-players:has([aria-details]) { z-index: 3; }
 #coast-seats [aria-details]:not([aria-current]) .ac-seat {
   border-color: var(--seat);
   background: color-mix(in srgb, var(--seat) 9%, var(--card));
@@ -294,10 +323,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   border-width: 1px 0 0 1px;
   transform: translate(-50%, -50%) rotate(var(--angle));
 }
-[data-side=right] .ac-seat-note::before { top: var(--tip); left: 0; --angle: -45deg; }
 [data-side=left] .ac-seat-note::before { top: var(--tip); left: 100%; --angle: 135deg; }
 [data-side=below] .ac-seat-note::before { top: 0; left: var(--tip); --angle: 45deg; }
-[data-side=above] .ac-seat-note::before { top: 100%; left: var(--tip); --angle: 225deg; }
 #coast-callout:not(:has(#coast-incoming)) { pointer-events: none; }
 #coast-result { display: flex; align-items: center; gap: 4px; color: var(--seat); }
 #coast-result b { margin-left: 3px; font-size: 1.2rem; line-height: 1; }
@@ -341,10 +368,12 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-reply-status { text-align: center; color: var(--primary); }
 .ac-reply + .ac-actions { margin-top: 6px; }
 
-#coast-log { max-height: min(30dvh, 270px); padding: 0 10px 6px; list-style: none; }
+#coast-log { padding: 0 10px 6px; list-style: none; }
 #coast-log li { display: flex; align-items: baseline; gap: 6px; padding: 6px 1px; border-top: 1px solid var(--border); font-size: .7rem; }
-#coast-log li b { max-width: 32%; }
-#coast-log i { color: var(--seat); font-style: normal; }.ac-log-id { color: var(--muted-foreground); }.ac-log-id { font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
+#coast-log li b { flex: none; max-width: 32%; }
+.ac-log-id { flex: none; }
+#coast-log i { color: var(--seat); font-style: normal; }
+.ac-log-id { color: var(--muted-foreground); font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
 #coast-dialog-host { position: relative; z-index: 20; }
 #coast-dialog { color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--primary); padding: 22px; box-shadow: 0 24px 90px #0009; width: min(520px,calc(100vw - 26px)); max-height: 88dvh; overflow: auto; border-radius: var(--radius); }
 #coast-dialog h2 { font-size: 1.875rem; font-weight: 600; margin: 0 0 12px; }
@@ -420,26 +449,47 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #amber-coast .ac-width { width: calc(100% - 32px); }
 }
 @media (max-width: 960px), (max-height: 540px) {
-  #amber-coast:not(.ac-lobby) { --inset: 6px; --second-row: 60px; }
-  .ac-bar[data-widget] { min-height: 46px; padding: 3px 4px 3px 0; gap: 0; }
-  .ac-bar[data-widget] nav { gap: 2px; }
+  #amber-coast:not(.ac-lobby) { --inset: 6px; --bar-height: 46px; --rail: 0px; --sidebar-width: 180px; }
+  .ac-match-bar { gap: 4px; }
+  .ac-sidebar {
+    bottom: auto;
+    --panel-limit: min(54dvh, 100dvh - var(--bar-height) - 142px);
+    max-height: var(--panel-limit);
+    border-bottom: 1px solid var(--sidebar-border);
+    border-bottom-left-radius: var(--radius);
+    overflow: hidden;
+  }
+  .ac-sidebar .ac-widget-heading { padding-block: 0; }
+  #coast-seats { max-height: max(30px, var(--panel-limit) - 86px); }
+  /* Opening the log on a short screen must reveal at least one full entry. */
+  .ac-sidebar:has([aria-controls=coast-log][aria-expanded=true]) {
+    --panel-limit: min(100dvh - var(--bar-height), max(220px, 50dvh));
+    #coast-seats { max-height: max(30px, var(--panel-limit) - 164px); }
+  }
+  #coast-log li { flex-wrap: wrap; gap: 3px; }
+  #coast-log li b { max-width: 70%; }
+  #coast-log li span:last-child { flex-basis: 100%; }
+  .ac-match-bar nav { gap: 2px; }
   /* Only abbreviate the trigger. The menu always shows full language names. */
-  #amber-coast .ac-bar[data-widget] .ac-lang {
+  #amber-coast .ac-match-bar .ac-lang {
     width: 40px; padding-inline: 3px; gap: 0; font-size: .69rem;
     &::before { content: attr(data-code); }
     [data-slot="select-value"] { display: none; }
   }
-  #amber-coast .ac-bar[data-widget] :is(.ac-nav,.ac-new) { padding-inline: 6px; font-size: .69rem; gap: 3px; }
+  #amber-coast .ac-match-bar :is(.ac-nav,.ac-new) { padding-inline: 6px; font-size: .69rem; gap: 3px; }
   .ac-identity { margin-right: 5px; padding-left: 0; }
-  .ac-identity .ac-icon, .ac-bar[data-widget] nav .ac-icon { display: none; }
+  .ac-identity .ac-icon, .ac-match-bar nav .ac-icon { display: none; }
   #amber-coast .ac-identity .ac-brand { font-size: .77rem; }
   #amber-coast .ac-identity h1 { font-size: .59rem; white-space: nowrap; }
   #coast-command { --width: 318px; }
-  [data-widget=log] { --width: 215px; }
   .ac-controlset { margin-top: 8px; }
 }
 @media (min-width: 521px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 8/5) {
   .ac-mapwrap.is-fit .coast-chart { padding: min(5vw, 5dvh); }
+}
+@media (min-width: 961px) and (min-height: 541px) {
+  /* Keep the southern ports clear of the dice without shifting the map on a roll. */
+  .ac-mapwrap.is-fit .coast-chart { padding-bottom: min(14dvh, 100px); }
 }
 @media (max-width: 1320px), (max-height: 540px) {
   .ac-hand-region { --width: 282px; }
@@ -453,7 +503,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-cost .ac-icon { width: 15px; height: 15px; }
 }
 @media (max-width: 1180px), (max-height: 540px) {
-  .ac-players { --width: 172px; }
   #coast-seats { grid-template-columns: minmax(0,1fr); gap: 3px; padding: 0 5px 5px; }
   .ac-seat { gap: 6px; padding: 3px; }
   [aria-current="true"] > .ac-seat { padding: 2px; }
@@ -466,46 +515,45 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #amber-coast :is(.ac-grip,.ac-fold) { width: 28px; }
 }
 @media (max-width: 760px), (max-height: 540px) {
-  #coast-command { --width: 286px; max-height: min(34dvh, 218px); }
+  #coast-command { --width: 286px; }
   .ac-build > .ac-icon, .ac-card > .ac-icon { width: 30px; height: 30px; }
   .ac-cost .ac-icon { width: 14px; height: 14px; }
   #amber-coast .ac-controlset .ac-actions button { font-size: .75rem; gap: 4px; }
 }
 @media (min-width: 521px) and (max-height: 540px) {
-  #coast-command { max-height: min(48dvh, 218px); }
-  .ac-players { --width: 154px; }
   .ac-hand-region { --width: 154px; }
+  .ac-hand-region:has(.ac-specials) { --width: min(282px, 50vw - 86px); }
   .ac-resource { display: flex; flex-direction: column; }
   .ac-resource>span:nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 520px), (max-width: 600px) and (min-height: 541px) {
-  .ac-bar[data-widget], .ac-players, .ac-hand-region {
+  .ac-hand-region {
     --width: min(340px, 90vw);
     --start-x: calc((100vw - 100%) / 2);
   }
-  #coast-callout { --stack-callout: 1; }
   #coast-callout:not(:has(#coast-incoming)) .ac-die { --ac-icon-size: 28px; }
-  /* Leave room for the dice and a second line of action text above the map tools. */
-  .ac-main:has(#coast-callout[data-side=below] > .ac-seat-note > #coast-result) { --result-row: 62px; }
-  .ac-charthead, [data-widget=log] {
-    --start-y: calc(var(--second-row) + var(--players-height, 0px) + 8px + var(--result-row, 0px));
-  }
-  .ac-charthead { --start-x: var(--inset); }
-  #amber-coast .ac-charthead [data-ui] { width: 32px; padding-inline: 0; }
-  /* Reserve the 204px toolbar, two 6px insets and an 8px gap. */
-  [data-widget=log] { --width: min(210px, calc(100vw - 224px)); }
-  #coast-command { --width: min(340px, 90vw); right: 50%; bottom: calc(var(--inset) + 96px); }
-  #coast-log li { flex-wrap: wrap; gap: 3px; }
-  #coast-log li b { max-width: 70%; }
-  #coast-log li span:last-child { flex-basis: 100%; }
-  #amber-coast .ac-bar[data-widget] :is(.ac-nav,.ac-new) { font-size: .65rem; padding-inline: 4px; }
+  #coast-command { --width: min(340px, 90vw); right: 50%; bottom: calc(var(--inset) + var(--hand-height, 96px)); }
+  #amber-coast .ac-match-bar :is(.ac-nav,.ac-new) { font-size: .65rem; padding-inline: 4px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 700px) and (max-height: 680px) {
+  /* Keep names and counts above the fold without repeating the same card art. */
+  #amber-coast .ac-card { min-height: 44px; }
+  .ac-card > .ac-icon { display: none; }
+  #coast-hand .ac-card b { justify-self: center; margin: 0; font-size: .8rem; }
 }
 @media (max-width:650px) {
   #amber-coast .ac-width { width: calc(100% - 24px); }
-  .ac-bar { min-height: 50px; gap: 6px; flex-wrap: wrap; padding-block: 5px; }.ac-bar nav { gap: 1px; }#amber-coast .ac-new,#amber-coast .ac-nav { font-size: 0.75rem; }
+  .ac-lobby .ac-bar { min-height: 50px; gap: 6px; flex-wrap: wrap; padding-block: 5px; }.ac-bar nav { gap: 1px; }#amber-coast .ac-new,#amber-coast .ac-nav { font-size: 0.75rem; }
   #amber-coast .ac-brand { font-size: 1rem; gap: 4px; }.ac-brand .ac-icon { width: 25px; height: 25px; }.ac-sub { font-size: 0.75rem; }
+}
+@media (max-width: 760px) and (min-width: 601px) and (min-height: 541px) {
+  .ac-hand-region { --width: 200px; }
+}
+@media (max-width: 520px) {
+  #amber-coast:not(.ac-lobby) { --bar-height: 84px; }
+  #amber-coast .ac-match-bar { display: grid; grid-template-columns: auto 1fr; gap: 0; padding-block: 4px; }
+  .ac-match-bar nav { justify-content: flex-end; }
+  .ac-charthead { grid-column: 1/-1; justify-content: space-between; width: 100%; }
 }
 @media (max-width: 420px), (max-height: 650px) {
   #coast-dialog:has(.ac-trade) { padding: 10px; gap: 8px; }
@@ -527,7 +575,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 @media (max-width:380px) {
   #amber-coast .ac-nav .ac-icon { display: none; }
   .ac-bar { gap: 3px; }
-  .ac-bar[data-widget] .ac-identity { margin-right: 0; }
+  .ac-match-bar .ac-identity { margin-right: 0; }
   #amber-coast .ac-bar nav [data-slot="button"] { padding-inline: 6px; }
 }
 .ac-die-side { display: none; }

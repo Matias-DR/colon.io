@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Sidebar, SidebarContent, SidebarHeader } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,8 @@ export function toasterHost() {
 // stateless registry variant once, then clone it; never mount a root per move
 // or per map target. Interactive primitives (e.g. Dialog) stay live in React.
 const components = {
+  rightSidebar: () => <Sidebar side="right" />,
+  sidebarHeader: SidebarHeader, sidebarContent: SidebarContent,
   button: Button, input: Input, card: Card, badge: Badge, label: Label, separator: Separator,
   check: Check, skipForward: SkipForward, undo: Undo2, x: X,
 };
@@ -73,6 +76,8 @@ export const label = (html, attrs) => markup("label", html, attrs);
 export const badge = (html, attrs) => markup("badge", html, attrs);
 export const card = (html, attrs) => markup("card", html, attrs);
 export const separator = () => markup("separator");
+export const rightSidebar = (heading, attrs) =>
+  markup("rightSidebar", markup("sidebarHeader", heading) + markup("sidebarContent", ""), attrs);
 export const checkIcon = () => markup("check", null, { "aria-hidden": true, "data-icon": "inline-end" });
 
 const tradeIcons = { accept: "check", confirm: "check", decline: "x", pass: "skipForward", cancel: "undo" };

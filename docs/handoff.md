@@ -1,5 +1,13 @@
 # Current handoff
 
+## Coast match layout · 2026-12-22
+
+[Amber Coast](amber-coast.md) has a fixed header, a right shadcn sidebar for the turn, players and log, and bottom-center dice. Only the hand moves. See `prototype/coast-{panels,app,widgets}.mjs`, `coast.css`, `components/ui/sidebar.jsx` and `ui/primitives.jsx`. Isolated build and 118 Node checks passed. Chromium: 119/120 initially; both Coast theme checks passed after accounting for the mobile header. **Next:** check folding the log and rolling on a physical phone in landscape.
+
+## Coast special cards · 2026-12-22
+
+Owned development cards now sit under **Your resources**. Turn actions size to content without scrolling and clear the measured hand on phones. See `prototype/coast-{panels,app,widgets}.mjs`, `prototype/coast.css` and the Coast browser fixture and tests. Reproduced the overflow; build, 118 Node and six final Chromium checks passed. The browser suite stalled after 94 passes during concurrent layout changes; four failures and all 25 private-room checks passed on fresh runs. **Next:** check a full hand on a physical phone.
+
 ## Coast robber flights · 2026-12-22
 
 On a confirmed automatic or manual theft, the stolen card [flies from the robber’s tile](amber-coast.md) to the recipient. `prototype/coast-app.mjs` compares the viewer's confirmed hands for a single move, skipping ambiguous batches and empty gains. No journal changes. Both missing flights reproduced in `scripts/coast-browser.test.cjs`; isolated build, 118 Node and 118 Chromium checks passed. **Next:** check the flight on a physical phone.

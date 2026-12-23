@@ -18,7 +18,7 @@ You steal exactly one random resource card from the chosen adjacent rival. Each 
 
 **Discard on seven:** when it's your turn to discard, **Your resources** opens even if folded. Tap a resource once per card to set aside. The card shows how many remain available. Tap **−** below it to take one back. When **Selected** reaches the required total, press **Discard** to send the whole set. No cards leave your hand while you choose.
 
-**Roll and build:** after setup, the dice bounce until you hover or roll. Click either die directly on the chart (bottom right, or above your resources on phones), or focus the pair and press **Enter** or **Space**. The dice tumble across the chart and settle beside your seat after 1.5 and 1.62 seconds. With reduced motion, they wait without bouncing and glide straight to your seat in 1.5 seconds without spinning. Other players’ rolls appear beside their seats without animation. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.
+**Roll and build:** after setup, the dice bounce until you hover or roll. Click either die directly on the chart (bottom center, just above your resources on phones), or focus the pair and press **Enter** or **Space**. The dice tumble across the chart and settle beside your seat after 1.5 and 1.62 seconds. With reduced motion, they wait without bouncing and glide straight to your seat in 1.5 seconds without spinning. Other players’ rolls appear beside their seats without animation. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.
 
 **Watch the turn clock:** the bar under the turn heading empties over **1:30**. Each starting settlement and its road share that time. Later, rolling, trading, responding to offers and resolving a seven all use the same turn budget. At zero, the game declines pending offers, completes mandatory actions using the first legal choice, then passes. It does not buy anything. In [private rooms](private-online-rooms.md), the server keeps the clock even if you reload.
 
@@ -28,7 +28,7 @@ You steal exactly one random resource card from the chosen adjacent rival. Each 
 
 **Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. When you steal a card, the stolen resource flies from the robber’s tile to your player card as soon as the theft is confirmed. No card means no flight. Only you see your gains, and reconnecting does not replay past flights.
 
-**Trade with the table:** An open offer appears to the right of its author's seat with the dice, switching sides or moving above or below if space is tight. Rivals can tap the green check to accept if they have the requested cards, or the red X to decline. Acceptance alone moves nothing.
+**Trade with the table:** An open offer appears beside its author's seat, to the left of the sidebar. On narrow screens it appears below the sidebar. Rivals can tap the green check to accept if they have the requested cards, or the red X to decline. Acceptance alone moves nothing.
 
 The author taps the green check beside a name to confirm that trade, the gray skip icon to pass on that reply, or the red return arrow to withdraw the entire offer. The first confirmation closes the offer. If everyone declines, the author passes on all remaining replies, or time runs out, nobody pays.
 
@@ -38,11 +38,11 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 **Find a port:** Follow the two wooden piers to the coast. A settlement or city at either end gives you the displayed trade rate. Only the pier leading to your building lights up, even during another player's turn. Empty sites and rivals' buildings keep their piers dim. Click, tap or tab to a port to highlight both sites without placing a piece.
 
-**Arrange the panels:** The chart fills the screen. Drag a dotted grip with a mouse or touch, or focus it and use the arrow keys (**Shift** for finer movement). Panels stay inside the window and keep their positions through turns and language changes. Fold a panel with its chevron to uncover a site. The log starts folded on small screens.
+**Arrange the board:** The fixed header keeps the room controls, language, sound and map tools together. The right sidebar shows the turn timer, players and voyage log. Fold each section with its chevron. The log starts folded on compact screens.
 
-This browser saves panel positions and which panels you fold, even across reloads and new islands. Without a saved layout, the panels use the defaults for the current screen. If browser storage is unavailable, changes last only while the game is open.
+Drag the resource hand by its dotted grip, or focus the grip and use the arrow keys (**Shift** for finer movement). This browser remembers the hand position and folded sections across turns, language changes and reloads. If storage is unavailable, changes last only while the game is open.
 
-**Reset layout:** Use the circular arrow next to **+** to delete the saved layout and immediately restore the defaults without changing the match or zoom. To reset just the positions, press **Home** on one grip or double-click any grip for all panels.
+**Reset layout:** Use the circular arrow next to **+** to restore the defaults without changing the match or zoom. To reset only the hand position, focus its grip and press **Home** or double-click the grip.
 
 | Decision | Rule |
 | --- | --- |

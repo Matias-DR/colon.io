@@ -1,7 +1,7 @@
 import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
-import { button, card, tradeActionIcon } from './ui/primitives.jsx';
+import { button, card, rightSidebar, tradeActionIcon } from './ui/primitives.jsx';
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
 const points = (n,t) => t(n===1?'point':'points',n===1?'punto':'puntos');
@@ -19,7 +19,7 @@ function grip(t, name) {
 }
 
 function widgetHeading(t, name, target, title = `<h2>${name}</h2>`) {
-  return `<div class="ac-widget-heading">${grip(t,name)}${title}
+  return `<div class="ac-widget-heading">${target === 'coast-hand' ? grip(t,name) : ''}${title}
     ${button('<span aria-hidden="true"></span>', {
       class:'ac-fold', variant:'ghost', size:'icon', 'aria-controls':target,
       'aria-label':t('Show or hide: ','Mostrar u ocultar: ')+name, 'aria-expanded':'true',
@@ -29,17 +29,18 @@ function widgetHeading(t, name, target, title = `<h2>${name}</h2>`) {
 export function shell(lang) {
   const t=dict(lang);
   const resetLayout=t('Reset layout','Restablecer distribución');
-  return `<header class="ac-bar" data-widget="menu">
-    ${grip(t,t('Table controls','Controles de mesa'))}
+  const players = `<section class="ac-players-region ac-players" data-panel="players" aria-label="${t('Standings','Clasificación')}">
+    ${widgetHeading(t,t('Players','Jugadores'),'coast-seats',`<div class="ac-turn-heading">
+      <h2 id="coast-turn-title" aria-live="polite"></h2><div id="coast-turn-clock"></div>
+    </div>`)}<ol id="coast-seats"></ol>
+  </section>`;
+  return `<header class="ac-bar ac-match-bar">
     <div class="ac-identity"><a class="ac-brand" href="?lang=${lang}">${icon('rose',36)}<strong>RISKON</strong></a>
       <h1>${t('Amber Coast','Costa Ámbar')}</h1></div>
     <nav aria-label="${t('Table controls','Controles de mesa')}">${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav') }
     <div data-language-picker></div>
-    ${btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new')}</nav></header>
-    <main class="ac-main">
-      <div class="ac-mapwrap"><div id="coast-map"></div></div>
-      <div class="ac-charthead" data-widget="map">
-          ${grip(t,t('Map controls','Controles del mapa'))}
+    ${btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new')}</nav>
+      <div class="ac-charthead">
           <div class="ac-seed-help">
             ${btn('seed',icon('question',18),'', {size:'icon', 'aria-label':t('Island seed','Semilla de la isla'), 'aria-describedby':'coast-seed'})}
             <span id="coast-seed" role="tooltip" hidden></span>
@@ -50,18 +51,17 @@ export function shell(lang) {
             <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/>
           </svg>`, '', {size:'icon', title:resetLayout, 'aria-label':resetLayout})}
       </div>
-      <section class="ac-hand-region" data-widget="hand" aria-label="${t('Resources','Recursos')}">
+    </header>
+    <main class="ac-main">
+      <div class="ac-mapwrap"><div id="coast-map"></div></div>
+      <section class="ac-hand-region" data-widget="hand" data-panel="hand" aria-label="${t('Resources','Recursos')}">
         ${card(widgetHeading(t,t('Your resources','Tus recursos'),'coast-hand')+'<div id="coast-hand"></div>', { class:'ac-hand' })}
       </section>
-      <aside class="ac-side">
+      <div class="ac-side">
         <div id="coast-command"></div>
-        <section class="ac-players-region ac-players" data-widget="players" aria-label="${t('Standings','Clasificación')}">
-          ${widgetHeading(t,t('Players','Jugadores'),'coast-seats',`<div class="ac-turn-heading">
-            <h2 id="coast-turn-title" aria-live="polite"></h2><div id="coast-turn-clock"></div>
-          </div>`)}<ol id="coast-seats"></ol>
-        </section>
+        ${rightSidebar(players, { class:'ac-sidebar', 'aria-label': t('Match','Partida') })}
         <div id="coast-callout" aria-live="polite"></div>
-      </aside>
+      </div>
     </main>
     <div id="coast-dialog-host"></div>
     <div class="ac-vh" role="status" aria-live="polite" aria-atomic="true" id="coast-live"></div>`;
@@ -69,7 +69,7 @@ export function shell(lang) {
 
 export function journalPanel(lang) {
   const t=dict(lang), title=t('Voyage log','Bitácora');
-  return `<section data-widget="log" aria-label="${title}">${card(widgetHeading(t,title,'coast-log')+'<ol id="coast-log"></ol>', { class:'ac-journal' })}</section>`;
+  return `<section data-panel="log" aria-label="${title}">${card(widgetHeading(t,title,'coast-log')+'<ol id="coast-log"></ol>', { class:'ac-journal' })}</section>`;
 }
 
 function turnAction(s,mode,t) {
@@ -258,22 +258,23 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
       <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt',{disabled:!available('offer') && !available('bank')})}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
   }
-  if(s.actor===viewer && (phase==='roll'||phase==='main') && !mapMode) {
+  let specials='';
+  if((phase==='roll'||phase==='main') && !mapMode) {
     const cards=Object.keys(p.development).filter(k=>p.development[k]>0);
-    if(cards.length) controls+=`<div class="ac-specials">${cards.map(k=>btn('dev',icon('cards',37)+`<span>${label(k,lang)}</span><b>×${p.development[k]}</b>`,'ac-card',{'data-card':k,disabled:!available(k)})).join('')}</div>`;
+    if(cards.length) specials=`<div class="ac-specials">${cards.map(k=>btn('dev',icon('cards',37)+`<span>${label(k,lang)}</span><b>×${p.development[k]}</b>`,'ac-card',{'data-card':k,disabled:!available(k)})).join('')}</div>`;
   }
   const html=[
     title && `<h2>${title}</h2>`,
     details && `<p class="ac-turn-details">${details}</p>`,
     controls && `<div class="ac-controlset">${controls}</div>`,
   ].join('');
-  return {choices,kind,html,callout};
+  return {choices,kind,html,callout,specials};
 }
 
 export function rulesContent(lang) {
   const t=dict(lang);
   return [
-    [t('Arrange the board','Organizar el tablero'),t('Drag a dotted grip or focus it and use the arrow keys. Home resets one position. Double-click a grip to reset all positions. Use the chevron to fold a panel. This browser remembers your layout. Choose Reset layout next to the zoom controls to forget it and restore the defaults.','Arrastra el control de puntos o selecciónalo y usa las flechas. Pulsa Inicio para restablecer una posición o haz doble clic en un control de puntos para restablecerlas todas. Usa la flecha del panel para plegarlo. Este navegador recuerda tu distribución. Usa Restablecer distribución junto al zoom para borrar la guardada y volver a la predeterminada.')],
+    [t('Arrange the board','Organizar el tablero'),t('Table and map controls stay at the top. Players and the voyage log are on the right. Drag the resource grip or focus it and use the arrow keys. Home or a double-click resets its position. Use the chevron to fold a panel. This browser remembers your layout. Choose Reset layout next to the zoom controls to forget it and restore the defaults.','Los controles de la mesa y del mapa están arriba. Los jugadores y la bitácora están a la derecha. Arrastra el control de puntos de tus recursos o selecciónalo y usa las flechas. Pulsa Inicio o haz doble clic para restablecer su posición. Usa la flecha del panel para plegarlo. Este navegador recuerda tu distribución. Usa Restablecer distribución junto al zoom para borrar la guardada y volver a la predeterminada.')],
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Turn clock','Tiempo del turno'),t('Each turn lasts up to 1:30. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.','Cada turno dura hasta 1:30. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.')],
     [t('Produce','Producir'),t('Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over seven discard half, and the robber blocks a tile and steals a card.','Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de siete descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.')],

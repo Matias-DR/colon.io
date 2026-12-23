@@ -37,7 +37,9 @@ async function roomFixture(page, stage = 'opening') {
     move(0, { type:'robber', tile:18 });
     if (stage === 'monopoly') {
       const saved = game.checkpoint();
-      saved.state.players[0].development.monopoly = 1;
+      Object.assign(saved.state.players[0].development, {
+        knight: 2, 'road-building': 1, plenty: 1, monopoly: 1, vp: 1,
+      });
       game = restoreOnlineMatch(saved, { random });
     }
     if (stage === 'build') {

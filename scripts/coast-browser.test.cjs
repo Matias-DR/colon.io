@@ -116,16 +116,53 @@ test('the language dropdown shows the current language and changes it only on se
   assert.equal(await translated.textContent(), 'English');
 });
 
-test('the chart fills the viewport behind the floating panels, including after a turn', async t => {
+test('one fixed match header holds table and map controls', async t => {
+  const page = await open(t, 1360, 'roll');
+  for (const [width,height] of [[1360,601],[320,640],[740,360]]) {
+    await page.setViewportSize({width,height});
+    const header = page.locator('header.ac-bar');
+    assert.equal(await header.evaluate(el => getComputedStyle(el).position), 'fixed');
+    const box = await header.boundingBox();
+    assert.deepEqual([box.x,box.y,box.width], [0,0,width]);
+    for (const selector of ['.ac-brand','[data-ui=rules]','[data-ui=language]','[data-ui=new]',
+      '[data-ui=seed]','.ac-sound-trigger','[data-ui=zoom-out]','[data-ui=zoom-in]','[data-ui=reset-layout]']) {
+      const item = await header.locator(selector).boundingBox();
+      assert.ok(item.x >= 0 && item.x + item.width <= width && item.y + item.height <= box.height, selector);
+    }
+  }
+});
+
+test('standings, turn clock and log share the right sidebar despite old positions', async t => {
+  const page = await open(t, 1360, 'main', page => page.addInitScript(() =>
+    localStorage.setItem('riskon.coast.v1.layout', JSON.stringify({positions:{players:{x:20,y:30},log:{x:40,y:50}}}))));
+  const sidebar = page.locator('[data-slot=sidebar][data-side=right]');
+  assert.equal(await sidebar.count(), 1);
+  for (const [width,height] of [[1360,601],[320,640],[740,360]]) {
+    await page.setViewportSize({width,height});
+    const box = await sidebar.boundingBox();
+    assert.equal(box.x + box.width, width);
+    assert.equal(box.y, (await page.locator('.ac-bar').boundingBox()).height);
+    assert.ok(box.y + box.height <= height);
+    assert.equal(await sidebar.locator('#coast-turn-clock, #coast-seats, #coast-log').count(), 3);
+    assert.equal(await sidebar.locator('.ac-grip').count(), 0);
+    const players = await sidebar.locator('.ac-players').boundingBox();
+    assert.ok((await sidebar.locator('.ac-journal').boundingBox()).y >= players.y + players.height);
+  }
+});
+
+test('the chart fills the play area behind the movable hand', async t => {
   const page = await open(t, 1280, 'main');
   for (const [width, height] of [[1280,840], [320,640], [740,360]]) {
     await page.setViewportSize({ width, height });
+    const bar = await page.locator('.ac-bar').boundingBox();
+    const sidebar = await page.locator('.ac-sidebar').boundingBox();
+    const playWidth = sidebar.y + sidebar.height === height ? sidebar.x : width;
     for (const selector of ['.ac-mapwrap', '#coast-map', '#coast-map .coast-chart']) {
-      assert.deepEqual(await page.locator(selector).boundingBox(), { x:0, y:0, width, height });
+      assert.deepEqual(await page.locator(selector).boundingBox(), { x:0, y:bar.height, width:playWidth, height:height-bar.height });
     }
     assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]), [width,height]);
     const panels = await page.locator('[data-widget]').all();
-    assert.equal(panels.length, 5);
+    assert.equal(panels.length, 1);
     assert.equal(await page.locator('[data-widget="actions"], .ac-command').count(), 0);
     for (const panel of panels) {
       const box = await panel.boundingBox();
@@ -136,12 +173,12 @@ test('the chart fills the viewport behind the floating panels, including after a
   }
 });
 
-test('each grip moves just its own widget, stays on screen and resets with Home', async t => {
+test('the resource grip stays inside the play area and resets with Home', async t => {
   const page = await open(t, 1280, 'main');
   const map = page.locator('#coast-map');
   const board = await map.boundingBox();
   const panels = await page.locator('[data-widget]').all();
-  assert.equal(panels.length, 5);
+  assert.equal(panels.length, 1);
   for (const panel of panels) {
     const grip = panel.locator('.ac-grip');
     const start = await panel.boundingBox();
@@ -150,11 +187,11 @@ test('each grip moves just its own widget, stays on screen and resets with Home'
     await page.mouse.down();
     await page.mouse.move(0, 0, { steps:3 });
     const top = await panel.boundingBox();
-    assert.deepEqual([top.x, top.y], [0, 0]);
+    assert.deepEqual([top.x, top.y], [0, board.y]);
     await page.mouse.move(1279, 839, { steps:3 });
     await page.mouse.up();
     const bottom = await panel.boundingBox();
-    assert.deepEqual([bottom.x + bottom.width, bottom.y + bottom.height], [1280,840]);
+    assert.deepEqual([bottom.x + bottom.width, bottom.y + bottom.height], [board.width,840]);
     await grip.press('ArrowLeft');
     assert.ok((await panel.boundingBox()).x < bottom.x);
     await grip.press('Home');
@@ -198,26 +235,30 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   const page = await open(t, 320);
   const toolbar = page.locator('.ac-charthead');
   const reset = toolbar.getByRole('button', { name:'Restablecer distribución', exact:true });
-  const log = page.locator('[data-widget=log]');
+  const log = page.locator('[data-panel=log]');
   const found = () => page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
   await page.evaluate(() => localStorage.setItem('other-setting', 'keep'));
   await found();
   await page.locator('#coast-log').waitFor({state:'attached'});
   const initial = await toolbar.boundingBox();
   const logDefault = await log.boundingBox();
-  assert.ok(initial.x + initial.width <= logDefault.x);
+  assert.ok(initial.y + initial.height <= logDefault.y);
   assert.equal(await log.locator('.ac-fold').getAttribute('aria-expanded'), 'false');
   await log.locator('.ac-fold').click();
-  await toolbar.locator('.ac-grip').press('ArrowDown');
-  const moved = await toolbar.boundingBox();
-  assert.ok(moved.y > initial.y);
+  const hand = page.locator('.ac-hand-region');
+  const handDefault = await hand.boundingBox();
+  await hand.locator('.ac-grip').press('ArrowUp');
+  const moved = await hand.boundingBox();
+  assert.ok(moved.y < handDefault.y);
   await page.reload();
-  assert.deepEqual(await toolbar.boundingBox(), moved);
+  assert.deepEqual(await hand.boundingBox(), moved);
+  assert.deepEqual(await toolbar.boundingBox(), initial);
   await page.locator('#coast-log').waitFor({state:'attached'});
   assert.equal(await page.locator('#coast-log').isVisible(), true);
   await toolbar.locator('[data-ui=zoom-in]').click();
   const zoomed = await page.locator('#coast-map').boundingBox();
   await reset.click();
+  assert.deepEqual(await hand.boundingBox(), handDefault);
   assert.deepEqual(await toolbar.boundingBox(), initial);
   assert.deepEqual(await log.boundingBox(), logDefault);
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-road');
@@ -361,7 +402,7 @@ for (const stage of ['opening', 'main']) {
       }
       if (width <= 600) {
         const toolbar = await page.locator('.ac-charthead').boundingBox();
-        assert.ok(toolbar.y >= rows.at(-1).bottom);
+        assert.ok(toolbar.y + toolbar.height <= rows[0].top);
       }
     }
   });
@@ -488,6 +529,35 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   assert.notEqual(await wrap.evaluate(e => e.scrollLeft), beforeScroll, 'zoomed drag should pan the full overflow');
 });
 
+test('special cards share the resource hand without scrolling or covering turn actions', async t => {
+  const page = await open(t, 320, 'monopoly');
+  const command = page.locator('#coast-command');
+  const hand = page.locator('#coast-hand');
+  for (const [width, height] of [[320, 640], [640, 320], [844, 390], [1280, 620]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => {
+      const actions = document.querySelector('#coast-command').getBoundingClientRect();
+      const hand = document.querySelector('.ac-hand-region').getBoundingClientRect();
+      return actions.bottom <= hand.top || actions.left >= hand.right;
+    });
+    assert.deepEqual(await command.evaluate(el => [
+      getComputedStyle(el).overflow, el.scrollHeight <= el.clientHeight, el.scrollWidth <= el.clientWidth,
+    ]), ['visible', true, true]);
+    assert.equal(await hand.locator('[data-card]').count(), 5);
+    assert.equal(await hand.locator('[data-card=vp]').isDisabled(), true);
+    assert.match(await hand.locator('[data-card=knight]').innerText(), /×2/);
+    assert.equal(await hand.evaluate(el => [el, ...el.querySelectorAll('[data-card]')].every(card =>
+      card.scrollWidth <= card.clientWidth && card.scrollHeight <= card.clientHeight)), true);
+    assert.equal(await page.locator('#coast-command button, #coast-hand [data-card]').evaluateAll(items =>
+      items.every(item => {
+        const box = item.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width/2, box.y + box.height/2);
+        return item.contains(hit) || item.disabled;
+      })), true, `unobstructed controls at ${width}×${height}`);
+  }
+});
+
 test('a development card requires a resource selection and submits the chosen action', async t => {
   const page = await open(t, 360, 'monopoly');
   await page.locator('[data-card=monopoly]').click();
@@ -531,7 +601,7 @@ test('building and development choices use the resource card layout and keep the
   }
 });
 
-test('the roll shows only loose dice in the turn area, above the hand on phones', async t => {
+test('the roll shows only loose dice at bottom center, above the hand on phones', async t => {
   const page = await open(t, 1440, 'roll');
 
   assert.equal(await page.getByText('Acciones', { exact:true }).count(), 0);
@@ -545,9 +615,15 @@ test('the roll shows only loose dice in the turn area, above the hand on phones'
   const bare = ['rgba(0, 0, 0, 0)', 'none', '0px', 'none'];
   assert.deepEqual(await frame(), bare);
   const desktop = await roll.boundingBox();
-  assert.ok(desktop.x > 1440 * .75 && desktop.y > 840 * .75 && desktop.width < 180);
+  assert.ok(Math.abs(desktop.x + desktop.width/2 - 720) < 1 && desktop.y > 840 * .75 && desktop.width < 180);
   await roll.hover();
   assert.deepEqual(await frame(), bare);
+  for (const [width,height] of [[1360,601],[844,390],[640,320]]) {
+    await page.setViewportSize({width,height});
+    const box = await roll.boundingBox();
+    assert.ok(Math.abs(box.x + box.width/2 - width/2) < 1 && box.y + box.height > height * .85);
+    await roll.click({trial:true});
+  }
   await page.setViewportSize({ width:320, height:640 });
   const mobile = await roll.boundingBox();
   const hand = await page.locator('.ac-hand-region').boundingBox();
@@ -853,9 +929,8 @@ test('the roll stays put on redraw and rival dice stay still beside their own se
     await page.setViewportSize({width,height:640});
     const row = await page.locator('#coast-seats li').first().boundingBox();
     const mobile = await result.boundingBox();
-    const toolbar = await page.locator('.ac-charthead').boundingBox();
-    assert.ok(mobile.y >= row.y + row.height && mobile.y + mobile.height <= toolbar.y);
-    assert.ok(mobile.x < row.x + row.width/2 && mobile.x + mobile.width > row.x + row.width/2);
+    assert.ok(mobile.x + mobile.width <= row.x);
+    assert.ok(mobile.y < row.y + row.height && mobile.y + mobile.height > row.y);
   }
   await page.setViewportSize({width:1280,height:840});
   await page.emulateMedia({ reducedMotion:'no-preference' });
@@ -871,7 +946,7 @@ test('the roll stays put on redraw and rival dice stay still beside their own se
   assert.equal(await result.evaluate(el => el.getAnimations({ subtree:true }).length), 0);
   const seat = await page.locator('#coast-seats li').filter({ hasText:'Mar' }).boundingBox();
   const box = await result.boundingBox();
-  assert.ok(box.x > seat.x + seat.width && Math.abs(box.y + box.height/2 - seat.y - seat.height/2) < 2);
+  assert.ok(box.x + box.width < seat.x && Math.abs(box.y + box.height/2 - seat.y - seat.height/2) < 2);
   assert.equal(await page.locator('#coast-command').isVisible(), false);
 });
 
@@ -907,7 +982,7 @@ test('open trade edits cards directly and lets the author pass or confirm beside
   await offer.waitFor();
   const row = await page.locator('#coast-seats [aria-current=true]').boundingBox();
   const box = await offer.boundingBox();
-  assert.ok(box.x > row.x + row.width && box.y < row.y + row.height && box.y + box.height > row.y);
+  assert.ok(box.x + box.width < row.x && box.y < row.y + row.height && box.y + box.height > row.y);
   const bar = await page.locator('.ac-bar').boundingBox();
   assert.ok(box.y >= bar.y + bar.height);
   assert.equal(await offer.locator('#coast-result .ac-die').count(), 2);
@@ -930,7 +1005,7 @@ test('open trade edits cards directly and lets the author pass or confirm beside
   assert.equal(await page.locator('#coast-hand .ac-brick b').innerText(), '1');
 });
 
-test('an incoming trade follows its sender, switches sides and stays actionable on a phone', async t => {
+test('an incoming trade sits left of its sender and stays actionable on a phone', async t => {
   const page = await open(t, 1280, 'offer');
   assert.equal(await page.locator('#coast-turn-title').textContent(), 'Responde a la oferta');
   const offer = page.locator('#coast-incoming');
@@ -942,18 +1017,9 @@ test('an incoming trade follows its sender, switches sides and stays actionable 
   assert.equal(await offer.locator('#coast-result .ac-die').count(), 2);
   const terms = await offer.locator('.ac-bundle').allInnerTexts();
   assert.deepEqual(terms.map(text => text.replace(/\s+/g, ' ').trim()), ['Recibes 1 Lana', 'Entregas 1 Ladrillo']);
-  async function checkSide(right) {
-    const table = await players.boundingBox(), row = await sender.boundingBox(), box = await offer.boundingBox();
-    assert.ok(right ? box.x > table.x + table.width : box.x + box.width < table.x);
-    assert.ok(Math.abs(box.y + box.height/2 - row.y - row.height/2) < 2);
-  }
-  await checkSide(true);
-  const grip = await players.locator('.ac-grip').boundingBox();
-  await page.mouse.move(grip.x+8, grip.y+8);
-  await page.mouse.down();
-  await page.mouse.move(1250, 240);
-  await page.mouse.up();
-  await checkSide(false);
+  const row = await sender.boundingBox(), box = await offer.boundingBox();
+  assert.ok(box.x + box.width < (await players.boundingBox()).x);
+  assert.ok(Math.abs(box.y + box.height/2 - row.y - row.height/2) < 2);
   await page.setViewportSize({width:320,height:640});
   await page.waitForFunction(() => {
     const box = document.querySelector('#coast-incoming').getBoundingClientRect();
