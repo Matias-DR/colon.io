@@ -252,6 +252,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
     preview=null;
     const first=!board;
+    const previousHand=match?.state.players[viewer].resources;
     const previousKey=turnKey(match?.state);
     if(first) board=generateIsland(room.match.seed);
     const lastEntry=journal.at(-1)?.number ?? 0;
@@ -269,6 +270,14 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(!first) {
       const fresh=journal.filter(entry=>entry.number>lastEntry);
       feedback(fresh,previousKey,fresh.flatMap(entry=>entry.harvest || []),quiet);
+      // A theft is private, not production: the card can differ from the tile.
+      // Only attribute a hand change to a single confirmed move.
+      const [move]=fresh;
+      if(fresh.length===1 && move.actor===viewer && ['robber','steal'].includes(move.a.type)) {
+        const hand=match.state.players[viewer].resources;
+        const resource=RESOURCES.find(key=>hand[key]===previousHand[key]+1);
+        if(resource) flights.show([{tile:match.state.robber,resource,amount:1}],lang,viewer);
+      }
     }
     const latest=journal.at(-1);
     if(latest && latest.number!==lastEntry) $('coast-live').textContent=seat(latest.actor,lang,table)+' · '+describe(latest,lang,table);

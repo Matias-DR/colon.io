@@ -177,6 +177,69 @@ test('two eligible rivals require a choice and only the selected rival loses a c
  assert.equal(second.resources.wood, 0);
 });
 
+test('the robber draws one random card from the selected hand, counting duplicate cards', () => {
+ for (const [draw, resource] of [[0, 'wood'], [0.6, 'wood'], [0.99, 'ore']]) {
+  const m = createMatch(fixture(), {random:()=>draw});
+  m.state.phase = 'robber';
+  const [actor, rival, selected] = m.state.players;
+  rival.resources.brick = 1;
+  Object.assign(selected.resources, {wood:2, ore:1});
+  m.state.buildings[0] = {owner:1, kind:'settlement'};
+  m.state.buildings[2] = {owner:2, kind:'city'};
+  const expected = structuredClone(m.state.players.map(p => p.resources));
+  const bank = {...m.state.bank};
+  assert.equal(m.act({type:'robber', tile:0}), true);
+  assert.deepEqual(m.state.players.map(p => p.resources), expected);
+  assert.equal(m.act({type:'steal', player:selected.id}), true);
+  expected[actor.id][resource]++;
+  expected[selected.id][resource]--;
+  assert.deepEqual(m.state.players.map(p => p.resources), expected);
+  assert.deepEqual(m.state.bank, bank);
+  assert.equal(m.state.phase, 'main');
+ }
+});
+
+test('placing the robber next to an empty rival takes nothing, even with development cards', () => {
+ const m = createMatch(fixture(), {random:()=>0});
+ m.state.phase = 'robber';
+ m.state.players[1].development.knight = 1;
+ m.state.buildings[0] = {owner:1, kind:'settlement'};
+ const before = structuredClone(m.state.players);
+ assert.equal(m.act({type:'robber', tile:0}), true);
+ assert.equal(m.state.robber, 0);
+ assert.equal(m.state.phase, 'main');
+ for (const player of m.state.players) {
+  assert.deepEqual(player.resources, before[player.id].resources);
+  assert.deepEqual(player.development, before[player.id].development);
+ }
+});
+
+test('the robber blocks every owner on its tile only, until it moves', () => {
+ const board = fixture();
+ board.tiles.push({id:2, resource:'brick', number:4, vertices:[7,8,9,10,11,12], edges:[7,8,9,10,11,12]});
+ const m = createMatch(board, {random:()=>0.2});
+ const {players, buildings, bank} = m.state;
+ m.state.phase = 'roll';
+ players[0].development.knight = players[1].development.knight = 1;
+ buildings[0] = {owner:0, kind:'settlement'};
+ buildings[2] = {owner:1, kind:'city'};
+ buildings[7] = {owner:2, kind:'settlement'};
+ const initial = {...bank};
+ assert.equal(m.act({type:'knight'}), true);
+ assert.equal(m.act({type:'robber', tile:0}), true);
+ assert.equal(m.act({type:'roll'}), true);
+ assert.deepEqual(players.map(p => p.resources.wood), [0,0,0,0]);
+ assert.equal(bank.wood, initial.wood);
+ assert.equal(players[2].resources.brick, 1);
+ assert.deepEqual(m.harvest, [{owner:2, tile:2, resource:'brick', amount:1}]);
+ assert.equal(m.act({type:'end'}), true);
+ assert.equal(m.act({type:'knight'}), true);
+ assert.equal(m.act({type:'robber', tile:1}), true);
+ assert.equal(m.act({type:'roll'}), true);
+ assert.deepEqual(players.map(p => p.resources.wood), [1,2,0,0]);
+ assert.equal(bank.wood, initial.wood - 3);
+});
+
 test('steal cannot overwrite a victory reached by award scoring', () => {
  const m=createMatch(fixture(),{random:()=>0}); m.state.turn=0; m.state.actor=0; m.state.phase='steal'; m.state.robber=0;
  m.state.buildings[0]={owner:1,kind:'settlement'}; m.state.players[1].resources.wood=1; m.state.players[0].development.vp=10;

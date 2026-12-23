@@ -703,6 +703,7 @@ test('discard, robber placement and theft show the next action without stealing 
 
 test('placing the robber with one target completes the theft in one move', async t => {
   const page = await open(t, 1280, 'roll');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
   await page.locator('.ac-roll').click();
   const board = page.locator('#amber-coast');
   await page.locator('#amber-coast[data-phase=robber]').waitFor();
@@ -710,6 +711,17 @@ test('placing the robber with one target completes the theft in one move', async
   await page.locator('#coast-map [data-id="18"][data-kind=tile]').click();
   await page.locator('#amber-coast[data-phase=main]').waitFor();
   assert.equal(Number(await board.getAttribute('data-room-revision')), before + 1);
+  const flights = await harvestFlights(page);
+  assert.deepEqual(flights.map(f => [f.tile, f.resource]), [['18', 'wheat']]);
+  checkFlight(flights[0], 'ac-throw');
+});
+
+test('placing the robber without stealing a card shows no resource flight', async t => {
+  const page = await open(t, 1280, 'roll');
+  await page.locator('.ac-roll').click();
+  await page.locator('#coast-map [data-id="2"][data-kind=tile]').click();
+  await page.locator('#amber-coast[data-phase=main]').waitFor();
+  assert.equal(await page.locator('[data-harvest-tile]').count(), 0);
 });
 
 test('two robber targets have the same outline and shadow as Trade', async t => {
@@ -725,8 +737,12 @@ test('two robber targets have the same outline and shadow as Trade', async t => 
     return [style.border, style.boxShadow];
   };
   const borders = await Promise.all([targets.first().evaluate(outline), targets.last().evaluate(outline)]);
+  assert.equal(await page.locator('[data-harvest-tile]').count(), 0);
   await targets.last().press('Enter');
   await page.locator('#amber-coast[data-phase=main]').waitFor();
+  const flights = await harvestFlights(page);
+  assert.deepEqual(flights.map(f => [f.tile, f.resource]), [['8', 'wheat']]);
+  checkFlight(flights[0], 'ac-glide');
   const trade = await page.locator('#coast-command [data-ui=trade]').evaluate(outline);
   assert.deepEqual(borders, [trade, trade]);
 });

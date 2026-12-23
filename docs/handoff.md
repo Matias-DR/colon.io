@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast robber flights · 2026-12-22
+
+On a confirmed automatic or manual theft, the stolen card [flies from the robber’s tile](amber-coast.md) to the recipient. `prototype/coast-app.mjs` compares the viewer's confirmed hands for a single move, skipping ambiguous batches and empty gains. No journal changes. Both missing flights reproduced in `scripts/coast-browser.test.cjs`; isolated build, 118 Node and 118 Chromium checks passed. **Next:** check the flight on a physical phone.
+
 ## Coast bank and port trades · 2026-12-22
 
 [Trade](amber-coast.md) shows the best rates even when the hand is short. Only legal exchanges can be submitted. See `prototype/coast-trade.jsx` and `scripts/private-room-browser.test.mjs`. Build and 115 Node checks passed. Chromium: 113 passed before interruption; the failed player-offer check and both remaining checks passed separately. Touch emulation confirmed four ore for one timber. **Next:** check a mixed-port hand on a physical phone.
@@ -25,6 +29,8 @@ The lobby and boards now follow the [browser language order](dark-ui.md) unless 
 The destructive leave action and outlined Close now share one row in `prototype/coast-app.mjs` and `prototype/coast.css`. Verified English and Spanish at 320, 390 and 1280 px in Chromium, including dismissal. Build and 115 Node checks passed. Browser: 109/110 including the new `scripts/private-room-browser.test.mjs` case; the sound settings timeout passed on isolated retry. **Next:** check touch spacing on a physical phone.
 
 ## Coast robber targets · 2026-12-22
+
+[Rules](amber-coast.md) verified in `prototype/coast-rules.test.mjs`: one random card per theft, no theft from empty hands, and no payouts to any owner on the occupied tile until the robber moves. Other matching tiles still pay. No engine change needed. All 118 Node tests passed; three in-memory negative controls failed as intended. No new browser run (tests and docs only).
 
 [Amber Coast](amber-coast.md) now steals a random resource immediately from a sole eligible rival. Multiple rivals keep the choice with Trade's outline and shadow. See `prototype/coast-{rules,panels}.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Build and 115 Node checks passed. The recorded match reached the same final state with five fewer actions. The browser run was interrupted; all three failures and the two remaining cases passed in focused reruns. **Next:** check long rival names on a narrow phone.
 

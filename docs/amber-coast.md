@@ -10,7 +10,11 @@ Two to four people settle an island in a [private room](private-online-rooms.md)
 
 The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a separate [orthographic layer](../prototype/coast-models.mjs). The SVG owns placement, animation timing, zoom and input. To rebuild the four models from the repository root with Blender 5.2, run `blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py`, then `node --test prototype/coast-models.test.mjs`. Rebuild the web app before browser tests.
 
-**Follow your turn:** the heading above the seats tells you what to do, including where to place pieces, how many cards to discard and when to answer an offer. When you need to place the robber, its image follows your pointer. Click or tap a highlighted tile to move it. If only one adjacent rival has resource cards, you automatically steal one at random. If several do, choose a rival using the outlined buttons. If none do, play continues without a theft.
+**Follow your turn:** the heading above the seats tells you what to do, including where to place pieces, how many cards to discard and when to answer an offer.
+
+**Move the robber:** the robber follows your pointer. Click or tap a highlighted tile to place it. That tile produces nothing for anyone until the robber moves away. Other tiles with the same number still produce normally.
+
+You steal exactly one random resource card from the chosen adjacent rival. Each card in their hand has the same chance of being taken, even if several are the same resource. Rivals without resources are skipped. If only one rival has resources, the theft is automatic. If several do, choose one using the outlined buttons. If none do, the tile stays blocked but nobody loses a card.
 
 **Discard on seven:** when it's your turn to discard, **Your resources** opens even if folded. Tap a resource once per card to set aside. The card shows how many remain available. Tap **−** below it to take one back. When **Selected** reaches the required total, press **Discard** to send the whole set. No cards leave your hand while you choose.
 
@@ -22,7 +26,7 @@ The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a s
 
 **Pending moves:** Only you see the preview. If a move fails, the board returns to its last confirmed state. If the reply is lost, wait for the room to refresh before trying again: the move may already have counted. Dice, stolen cards, trade payments, points and the next turn always come from the server.
 
-**Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. Only you see your gains, and reconnecting does not replay past flights.
+**Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. When you steal a card, the stolen resource flies from the robber’s tile to your player card as soon as the theft is confirmed. No card means no flight. Only you see your gains, and reconnecting does not replay past flights.
 
 **Trade with the table:** An open offer appears to the right of its author's seat with the dice, switching sides or moving above or below if space is tight. Rivals can tap the green check to accept if they have the requested cards, or the red X to decline. Acceptance alone moves nothing.
 
