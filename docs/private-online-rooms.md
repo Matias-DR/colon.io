@@ -12,6 +12,8 @@ The entry card puts **Create private room** above a horizontal separator and the
 
 The bar under the code starts full and empties over 15 minutes. At zero the code disappears. **Regenerate code** starts a fresh countdown. **Start match** stays next to it, with **Close room** on the right.
 
+The lobby shows **Match rules** to every seat. The host uses **Edit rules**, then **Save rules** or **Cancel**. **Reset defaults** only changes the draft. Starting is disabled in the editor. A join does not discard the draft, but the limit cannot go below the new seat count. Reusing an island seed reproduces the map, not the dice, deck or thefts.
+
 ## Design decision
 
 Use same-origin HTTP and short polling for a turn-based game. A single in-memory Node process owns room membership, match state, revisions, and cryptographic randomness. One synchronous check-and-apply operation per request commits a move only at its expected revision. A retry at the same revision cannot apply twice; the browser refreshes rather than resending an uncertain move. No peer discovery, accounts, database, or third-party backend. WebSockets would reduce polling delay but add a connection and subscription authorization lifecycle; peer-to-peer would put hidden state or authority on a player device.
@@ -69,7 +71,7 @@ Room views include the full settings object. Older stored rooms without settings
 
 Create and join also accept an optional `nickname` string (up to 20 UTF-16 code units, matching the input's `maxlength`). The server trims surrounding whitespace and treats a blank value as absent. Invalid types, excessive length, control characters, bidi controls, line/paragraph separators or unpaired surrogates return `400 invalid_nickname` without taking a seat. When at least one player has a nickname, the room view also includes `nicknames`, an array in seat order with `null` for unnamed seats.
 
-Success is `{room,csrf}` (only `create` and `invite` add the plaintext `invite`; leave returns `{room:null}`). A room view is `{id,revision,status,host,seat,playerCount,inviteRevision,match}`. Only the host sees an active code's issuance revision and the optional `inviteRemainingMs` used to sync the countdown. Otherwise `inviteRevision` is `null` and the remaining time is omitted.
+Success is `{room,csrf}` (only `create` and `invite` add the plaintext `invite`; leave returns `{room:null}`). A room view is `{id,revision,status,host,seat,playerCount,settings,inviteRevision,match}`. Only the host sees an active code's issuance revision and the optional `inviteRemainingMs` used to sync the countdown. Otherwise `inviteRevision` is `null` and the remaining time is omitted.
 
 `status` is `lobby` or `match`; `host` indicates the viewer, and `match` is null until start. The match view is `{seed,state,legal,journal}`; `state` contains public engine rendering fields and only the viewer's `resources`, `development`, and `points`. `winnerPoints` is public when the game ends. Legal commands are scoped to the viewer. During an open offer, the turn owner remains the actor while each other seat may reply once. Journal entries contain `{number,actor,a}` and `dice` for a roll; `a` contains a type and a public target seat only when applicable. Offers have no terms in the journal.
 

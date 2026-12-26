@@ -87,6 +87,56 @@ test('the root and old seed URLs open the private lobby and a lone host cannot s
   assert.equal(await page.locator('#coast-map').count(), 0);
 });
 
+test('host edits match settings while a guest joins and both play the saved rules', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page: host } = await open(t, { viewport: { width: 320, height: 660 } });
+  const { page: guest } = await open(t);
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  await host.goto(web.origin + '/?lang=es');
+  await host.locator('#coast-create').click();
+  const code = await host.locator('#coast-invite-code').textContent();
+  await host.getByRole('button', { name: 'Editar reglas' }).click();
+  const field = name => host.locator('#coast-settings [name="' + name + '"]');
+  await field('turnSeconds').fill('5');
+  await host.locator('#coast-save').click();
+  assert.equal(await field('turnSeconds').evaluate(el => el.validity.rangeUnderflow), true);
+  await host.getByRole('button', { name: 'Restablecer valores' }).click();
+  assert.equal(await field('turnSeconds').inputValue(), '90');
+  for (const [name, value] of Object.entries({ maxPlayers: 2, turnSeconds: 120, victoryPoints: 8, discardLimit: 9, seed: 0 })) {
+    await field(name).fill(String(value));
+  }
+  await field('playerTrades').uncheck();
+  assert.ok(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await guest.goto(web.origin + '/?lang=en');
+  await guest.locator('#coast-join-code').fill(code);
+  await guest.locator('#coast-join-submit').click();
+  await host.locator('#coast-crew-title').filter({ hasText: '2 / 4' }).waitFor();
+  assert.ok(await host.locator('#coast-start').isDisabled());
+  assert.equal(await field('seed').inputValue(), '0');
+  await host.locator('#coast-save').click();
+  await guest.locator('#coast-crew-title').filter({ hasText: '2 / 2' }).waitFor();
+  assert.equal(await guest.locator('.ac-lobby-seats li').count(), 2);
+  assert.equal(await guest.locator('#coast-edit, #coast-settings').count(), 0);
+  assert.deepEqual(await guest.locator('.ac-settings dd').allTextContents(), ['2', '120 s', '8', '9', '0', 'Off']);
+  await host.reload();
+  await host.locator('#coast-start').waitFor();
+  assert.ok(await host.locator('#coast-invite').isDisabled());
+  await host.locator('#coast-start').click();
+  for (const page of [host, guest]) {
+    await page.locator('.ac-seat-score').first().waitFor();
+    assert.match(await page.locator('.ac-seat-score').first().textContent(), /\/ 8/);
+    assert.ok(Number(await page.locator('#coast-turn-clock [role="progressbar"]').getAttribute('aria-valuenow')) > 85);
+    await page.locator('[data-ui="rules"]').click();
+    const rules = await page.getByRole('dialog').innerText();
+    assert.match(rules, /2:00/);
+    assert.match(rules, /over 9|más de 9/);
+    assert.match(rules, /8 points|8 puntos/);
+    assert.match(rules, /Player trades are off|El comercio entre jugadores está desactivado/);
+  }
+});
+
 test('without the room API the home page waits for a connection instead of dealing an island', async t => {
   const web = await staticFiles.serveStatic({ '/': webRoot });
   t.after(() => web.close());

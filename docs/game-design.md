@@ -1,6 +1,6 @@
 # Current game design: Amber Coast
 
-**Current direction:** Riskon.io opens on [Amber Coast](amber-coast.md): two to four people in a [private room](private-online-rooms.md) trade and build on a different playable hex island each match. Dice produce resources, settlements and cities earn points, and the first seat with ten on its turn wins. The base-game mechanics follow Colonist; the implementation, interface, artwork and rule text are original. The generator varies the coastline and ports as well as the tiles and numbers. Competitive balance has not been established.
+**Current direction:** Riskon.io opens on [Amber Coast](amber-coast.md): two to four people in a [private room](private-online-rooms.md) trade and build on a different playable hex island each match. Dice produce resources, settlements and cities earn points, and the first seat to reach the target on its turn wins (default ten). Before starting, the host can adjust the [private match settings](private-online-rooms.md#interface-v1). The base-game mechanics follow Colonist; the implementation, interface, artwork and rule text are original. The generator varies the coastline and ports as well as the tiles and numbers. Competitive balance has not been established.
 
 Only people occupy seats. A host must wait for another player before starting. An expired turn follows the clock rules; it does not transfer control of the seat to a computer opponent.
 

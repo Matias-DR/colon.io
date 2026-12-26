@@ -1,6 +1,7 @@
 import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
+import { DEFAULT_SETTINGS } from './coast-settings.mjs';
 import { button, card, rightSidebar, tradeActionIcon } from './ui/primitives.jsx';
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
@@ -154,7 +155,7 @@ export function drawInventory(s,lang,table = {},mode,discarding=false) {
       const score=p.id===viewer?p.points:p.publicPoints;
       const player=card(`<span class="ac-marker">${seatMarks[p.id]}</span>
         <div><strong>${esc(seat(p.id,lang,table))}</strong><small>${role}</small></div>
-        <span class="ac-seat-score">${score}<small> / 10</small></span>`, { class:'ac-seat ring-0' });
+        <span class="ac-seat-score">${score}<small> / ${(table.settings ?? DEFAULT_SETTINGS).victoryPoints}</small></span>`, { class:'ac-seat ring-0' });
       return `<li class="s${p.id}"${current?' aria-current="true"':''}>${player}</li>`;
     }).join('')
   };
@@ -271,15 +272,18 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   return {choices,kind,html,callout,specials};
 }
 
-export function rulesContent(lang) {
+export function rulesContent(lang,settings = DEFAULT_SETTINGS) {
+  const { turnSeconds, victoryPoints, discardLimit, playerTrades } = settings;
+  const time = Math.floor(turnSeconds / 60) + ':' + String(turnSeconds % 60).padStart(2, '0');
   const t=dict(lang);
   return [
     [t('Arrange the board','Organizar el tablero'),t('Table and map controls stay at the top. Players and the voyage log are on the right. Drag the resource grip or focus it and use the arrow keys. Home or a double-click resets its position. Use the chevron to fold a panel. This browser remembers your layout. Choose Reset layout next to the zoom controls to forget it and restore the defaults.','Los controles de la mesa y del mapa están arriba. Los jugadores y la bitácora están a la derecha. Arrastra el control de puntos de tus recursos o selecciónalo y usa las flechas. Pulsa Inicio o haz doble clic para restablecer su posición. Usa la flecha del panel para plegarlo. Este navegador recuerda tu distribución. Usa Restablecer distribución junto al zoom para borrar la guardada y volver a la predeterminada.')],
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
-    [t('Turn clock','Tiempo del turno'),t('Each turn lasts up to 1:30. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.','Cada turno dura hasta 1:30. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.')],
-    [t('Produce','Producir'),t('Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over seven discard half, and the robber blocks a tile and steals a card.','Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de siete descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.')],
+    [t('Turn clock','Tiempo del turno'),t(`Each turn lasts up to ${time}. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.`,`Cada turno dura hasta ${time}. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.`)],
+    [t('Produce','Producir'),t(`Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over ${discardLimit} discard half, and the robber blocks a tile and steals a card.`,`Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de ${discardLimit} descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.`)],
     [t('Discard','Descartar'),t('In Your resources, tap a card to select one or its − button to take one back. Choose Discard when the count is complete.','En Tus recursos, toca una carta para seleccionarla o el botón − para quitarla de la selección. Cuando completes la cantidad, pulsa Descartar.')],
-    [t('Trade and build','Negociar y construir'),t('Tap cards to add and selected quantities to subtract. Offer to everyone, then confirm one acceptance, pass or withdraw. Only confirmation moves cards. The bank trades at 4:1 and ports at 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','Toca cartas para sumar y cantidades para restar. Ofrece a toda la mesa y confirma una respuesta, déjala pasar o retira la oferta. Solo se intercambian cartas al confirmar. El banco cambia a 4:1 y los puertos a 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')],
-    [t('Win','Ganar'),t('Reach 10 points on your turn. Settlements count 1, cities 2. The longest route (at least 5) and largest army (at least 3 knights) are worth 2 each. Development cards add tactics or hidden points.','Llega a 10 puntos en tu turno. Cada poblado vale 1 y cada ciudad, 2. La ruta más larga (mínimo 5) y el mayor ejército (mínimo 3 caballeros) valen 2 cada uno. Las cartas de desarrollo aportan acciones o puntos secretos.')],
+    [t('Trade and build','Negociar y construir'),playerTrades ? t('Tap cards to add and selected quantities to subtract. Offer to everyone, then confirm one acceptance, pass or withdraw. Only confirmation moves cards. The bank trades at 4:1 and ports at 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','Toca cartas para sumar y cantidades para restar. Ofrece a toda la mesa y confirma una respuesta, déjala pasar o retira la oferta. Solo se intercambian cartas al confirmar. El banco cambia a 4:1 y los puertos a 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')
+      : t('Player trades are off. Trade at the bank at 4:1 or at ports at 3:1 or 2:1. Roads follow your network. Leave at least one empty junction between settlements.','El comercio entre jugadores está desactivado. El banco cambia a 4:1 y los puertos a 3:1 o 2:1. Extiende tus caminos y deja al menos un cruce vacío entre poblados.')],
+    [t('Win','Ganar'),t(`Reach ${victoryPoints} points on your turn. Settlements count 1, cities 2. The longest route (at least 5) and largest army (at least 3 knights) are worth 2 each. Development cards add tactics or hidden points.`,`Llega a ${victoryPoints} puntos en tu turno. Cada poblado vale 1 y cada ciudad, 2. La ruta más larga (mínimo 5) y el mayor ejército (mínimo 3 caballeros) valen 2 cada uno. Las cartas de desarrollo aportan acciones o puntos secretos.`)],
   ].map(([h,b])=>`<h3>${esc(h)}</h3><p>${esc(b)}</p>`).join('');
 }

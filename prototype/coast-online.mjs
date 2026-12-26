@@ -7,6 +7,8 @@ import { soundControls } from './coast-sound-controls.mjs';
 import { playSound, stopSounds } from './coast-audio.mjs';
 import { roomSound } from './coast-sound-events.mjs';
 import { coastLanguage } from './coast-language.mjs';
+import { DEFAULT_SETTINGS } from './coast-settings.mjs';
+import { readSettings, roomSettings } from './coast-room-settings.mjs';
 import { mountCoastLanguage } from './ui/language-picker.jsx';
 import { escapeText, icon, seatMarks } from './coast-ui-kit.mjs';
 import { toast } from 'sonner';
@@ -74,6 +76,7 @@ export function mountPrivateRooms() {
   let current = { room: null }, invite, draft = '', nickname = savedNickname(), notice = '', connection = 'connecting';
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
   let pendingMove = null;
+  let rulesDraft = null;
   let progressRoot, progressTimer, languageRoot;
   let lastMessage = '', roomToast;
   const canJoin = () => /^[A-Za-z0-9_-]{24}$/.test(draft.trim()) && notice !== 'invite_unavailable';
@@ -137,7 +140,7 @@ export function mountPrivateRooms() {
     }
     table?.dispose();
     table = tableKey = null;
-    const key = JSON.stringify([lang, room?.id, room?.revision, room?.inviteRevision, Boolean(invite)]);
+    const key = JSON.stringify([lang, room?.id, room?.revision, room?.inviteRevision, Boolean(invite), Boolean(rulesDraft)]);
     if (key !== lobbyKey || !lobby.isConnected) {
       const focus = lobby.contains(document.activeElement) ? document.activeElement.id : null;
       const changedStage = Boolean(lobby.querySelector('.ac-lobby-table')) !== Boolean(room);
@@ -191,22 +194,26 @@ export function mountPrivateRooms() {
       code.ariaInvalid = notice === 'invite_unavailable' ? 'true' : null;
       code.ariaDescription = notice === 'invite_unavailable' ? message : null;
     }
+    for (const field of lobby.querySelectorAll('#coast-settings input')) field.disabled = sending;
     for (const control of lobby.querySelectorAll('main button[data-room]')) {
       const action = control.dataset.room;
-      control.disabled = locked || (action === 'join' && !canJoin()) || (action === 'start' && room.playerCount < 2) ||
-        (action === 'invite' && room.playerCount >= 4);
+      control.disabled = locked || (action === 'join' && !canJoin()) ||
+        (action === 'start' && (room.playerCount < 2 || Boolean(rulesDraft))) ||
+        (action === 'invite' && room.playerCount >= (room.settings ?? DEFAULT_SETTINGS).maxPlayers);
       control.setAttribute('aria-busy', String(sendingType === action));
     }
   }
 
   function lobbyTable(room) {
-    const seats = seatMarks.map((mark, id) => `<li class="s${id}" ${id >= room.playerCount ? 'data-empty' : ''}>
+    const { maxPlayers } = room.settings ?? DEFAULT_SETTINGS;
+    const seats = seatMarks.slice(0, maxPlayers).map((mark, id) => `<li class="s${id}" ${id >= room.playerCount ? 'data-empty' : ''}>
       <i aria-hidden="true">${mark}</i>
       <bdi>${escapeText(room.nicknames?.[id] || t('Seat ','Puesto ') + (id+1))}</bdi>
       ${badge(id === room.seat ? t('You','Tú') : id >= room.playerCount ? t('Open','Disponible') : t('Joined','Ocupado'),{class:'ac-seat-badge',variant:'secondary'})}</li>`).join('');
     return `<section aria-labelledby="coast-crew-title">${card(`
-      <h2 id="coast-crew-title" aria-busy="${!room.host}">${t('At the table','En la mesa')} <span>${room.playerCount} / 4</span></h2>
+      <h2 id="coast-crew-title" aria-busy="${!room.host}">${t('At the table','En la mesa')} <span>${room.playerCount} / ${maxPlayers}</span></h2>
       <ol class="ac-lobby-seats">${seats}</ol>
+      ${roomSettings(room, rulesDraft, t)}
       ${room.host ? `<div class="ac-invite-line">
           ${invite?.code ? `<p id="coast-invite-label">${t('Room code. Click to copy.', 'Código de sala. Clic para copiar.')}</p>
             ${button(`<span id="coast-invite-code"></span>${checkIcon()}`,{id:'coast-copy',type:'button',class:'ac-alt relative','data-room':'copy','aria-describedby':'coast-invite-label',variant:'secondary'})}`
@@ -243,6 +250,11 @@ export function mountPrivateRooms() {
       } else if (invite) {
         invite.deadline = Math.min(invite.deadline, deadline);
       }
+    }
+    // Keep unsaved edits through joins and polling, but never overwrite another tab's changes.
+    if (rulesDraft && (sendingType === 'configure' || !room?.host || room.status !== 'lobby' ||
+      room.id !== current.room?.id || Object.keys(DEFAULT_SETTINGS).some(key => room.settings?.[key] !== current.room.settings?.[key]))) {
+      rulesDraft = null;
     }
     current = next;
     if (next.room) draft = nickname = '';
@@ -309,6 +321,7 @@ export function mountPrivateRooms() {
   }
 
   lobby.addEventListener('input', event => {
+    if (event.target.form?.id === 'coast-settings') rulesDraft = readSettings(event.target.form);
     if (event.target.id === 'coast-nickname') {
       nickname = event.target.value;
       if (notice === 'invalid_nickname') { notice = ''; paint(); }
@@ -321,6 +334,10 @@ export function mountPrivateRooms() {
   });
   lobby.addEventListener('submit', async event => {
     event.preventDefault();
+    if (event.target.id === 'coast-settings') {
+      if (await send('configure', { settings: readSettings(event.target) })) lobby.querySelector('#coast-edit')?.focus();
+      return;
+    }
     if (event.target.id !== 'coast-join') return;
     draft = String(new FormData(event.target).get('invite') ?? '');
     if (!canJoin()) return;
@@ -331,6 +348,12 @@ export function mountPrivateRooms() {
   lobby.addEventListener('click', async event => {
     const control = event.target.closest('[data-room]');
     const type = control?.dataset.room;
+    if (['edit', 'cancel', 'defaults'].includes(type)) {
+      rulesDraft = type === 'cancel' ? null : type === 'defaults' ? DEFAULT_SETTINGS : current.room.settings ?? DEFAULT_SETTINGS;
+      lobbyKey = null;
+      paint();
+      lobby.querySelector(rulesDraft ? '#coast-setting-maxPlayers' : '#coast-edit').focus();
+    }
     if (['create','invite','start','leave'].includes(type)) void send(type);
     if (type === 'copy' && invite?.code) {
       const label = control.querySelector('span');

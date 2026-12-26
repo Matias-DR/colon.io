@@ -1,6 +1,8 @@
 # Amber Coast
 
-Two to four people settle an island in a [private room](private-online-rooms.md). Reach **10 points on your turn**. No account is needed.
+Two to four people settle an island in a [private room](private-online-rooms.md). By default, reach **10 points on your turn**.
+
+**Choose the rules:** after creating a room, select **Edit rules** before starting. Set the player limit, seconds per turn, points to win, hand limit on a seven, island seed and whether players can trade. Leave the seed blank for a random island. **Reset defaults** updates the draft; **Save rules** shares it with everyone. **Cancel** keeps the last saved rules. Guests can read the rules, but only the host can edit them. See [limits and defaults](private-online-rooms.md#interface-v1) and [rule effects](coast-match-rules.md). No account is needed.
 
 **Open the game:** create a room on the home page and share its invitation code. Each player joins from a separate browser profile or device. The host can start once a second person joins. The heading above the player cards says **Your turn** or names the active player, for example **Alba’s turn**. A thicker amber border marks that player’s card. On your first turn, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. Open **Rules** for instructions.
 
@@ -20,7 +22,7 @@ You steal exactly one random resource card from the chosen adjacent rival. Each 
 
 **Roll and build:** after setup, the dice bounce until you hover or roll. Click either die directly on the chart (bottom center, just above your resources on phones), or focus the pair and press **Enter** or **Space**. The dice tumble across the chart and settle beside your seat after 1.5 and 1.62 seconds. With reduced motion, they wait without bouncing and glide straight to your seat in 1.5 seconds without spinning. Other players’ rolls appear beside their seats without animation. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.
 
-**Watch the turn clock:** the bar under the turn heading empties over **1:30**. Each starting settlement and its road share that time. Later, rolling, trading, responding to offers and resolving a seven all use the same turn budget. At zero, the game declines pending offers, completes mandatory actions using the first legal choice, then passes. It does not buy anything. In [private rooms](private-online-rooms.md), the server keeps the clock even if you reload.
+**Watch the turn clock:** the bar under the turn heading empties over the configured turn time (default **1:30**). Each starting settlement and its road share that time. Later, rolling, trading, responding to offers and resolving a seven all use the same turn budget. At zero, the game declines pending offers, completes mandatory actions using the first legal choice, then passes. It does not buy anything. In [private rooms](private-online-rooms.md), the server keeps the clock even if you reload.
 
 **Place pieces:** A settlement drops into place, a road draws along its edge, a city grows from its base and the robber hops onto the chosen tile. Your placement starts immediately. While “Sending move…” is visible, the piece and its cost are provisional. Confirmation unlocks the next action without restarting the 1.4-second animation. With reduced motion, the piece glows in place instead.
 
@@ -49,9 +51,9 @@ Drag the resource hand by its dotted grip, or focus the grip and use the arrow k
 | Where to settle | Leave one empty junction between settlements. After setup, build onto your road network. The second setup settlement supplies one starting card per neighboring productive tile. |
 | When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the robber. Then trade and build in any order. |
 | What to pay | Road: timber + brick. Settlement: timber + brick + wool + grain. City: two grain + three ore. Development card: wool + grain + ore. |
-| Whom to trade with | Open **Trade** to offer to all other players. Tap a card under **You give** or **You ask for** to add one. Tap its selected quantity or right-click the card to remove one. **Have** shows your stock. Check both quantities, then **Send offer**. |
+| Whom to trade with | When player trades are on, open **Trade** to offer to all other players. Tap a card under **You give** or **You ask for** to add one. Tap its selected quantity or right-click the card to remove one. **Have** shows your stock. Check both quantities, then **Send offer**. |
 | Bank and ports | Open **Trade** to see your best rate for each resource, even if you’re short on cards. A generic port (3:1) replaces the bank (4:1). Each specialized port adds a separate 2:1 choice, such as **Timber 2:1**. Select a rate, choose what to give and receive, then confirm with **Make exchange**. Only exchanges you can pay for and the bank can supply are enabled. |
-| When seven appears | A hand over seven cards discards half, rounded down. Move the robber to another tile and, if possible, take one random card from an adjacent rival. |
+| When seven appears | A hand above the chosen limit (default seven cards) discards half, rounded down. Move the robber to another tile and, if possible, take one random card from an adjacent rival. |
 | What earns points | Settlements count one and cities two. The longest uninterrupted road (at least five) and largest army (at least three played knights) each count two. Victory cards count for their owner without announcing them to rivals during play. |
 | Development cards | Play one per turn, not on its purchase turn. Knights move the robber; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank; Monopoly collects one resource type from rivals. |
 

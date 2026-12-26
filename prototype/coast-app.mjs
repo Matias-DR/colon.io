@@ -7,6 +7,7 @@ import { previewMove } from './coast-preview.mjs';
 import { createCoastPan } from './coast-pan.mjs';
 import { createHarvestFlights } from './coast-harvest.mjs';
 import { createTurnClock } from './coast-turn-clock.jsx';
+import { DEFAULT_SETTINGS } from './coast-settings.mjs';
 import { turnKey } from './coast-turn.mjs';
 import { playSound, stopSounds } from './coast-audio.mjs';
 import { matchSounds } from './coast-sound-events.mjs';
@@ -254,7 +255,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const first=!board;
     const previousHand=match?.state.players[viewer].resources;
     const previousKey=turnKey(match?.state);
-    if(first) board=generateIsland(room.match.seed);
+    if(first) {
+      board=generateIsland(room.match.seed);
+      table.settings=room.settings ?? DEFAULT_SETTINGS;
+      clock.setDuration(table.settings.turnSeconds);
+    }
     const lastEntry=journal.at(-1)?.number ?? 0;
     revision=room.revision;
     table.viewer=viewer=room.seat;
@@ -320,7 +325,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
     if(ui==='reset-layout'){widgets.resetLayout();return;}
     if(ui==='zoom-in'||ui==='zoom-out'){setZoom(zoom+(ui==='zoom-in'?.5:-.5));return;}
-    if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang));return;}
+    if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang,table.settings));return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;
     if(discard && (ui==='discard-add' || ui==='discard-remove')) {

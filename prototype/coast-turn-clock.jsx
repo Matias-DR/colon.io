@@ -4,7 +4,7 @@ import { TURN_MS, turnKey } from './coast-turn.mjs';
 
 // Only repaint this small root, never the map or a form, on a clock tick.
 export function createTurnClock(t, onWarning) {
-  let root, timer, key = null, deadline = 0, warned = false;
+  let root, timer, key = null, deadline = 0, warned = false, duration = TURN_MS;
   const expired = () => key !== null && Date.now() >= deadline;
 
   function tick() {
@@ -21,7 +21,7 @@ export function createTurnClock(t, onWarning) {
     }
     const text = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     root.render(<>
-      <Progress value={seconds * 100 / (TURN_MS / 1000)}
+      <Progress value={Math.min(100, seconds * 100 / (duration / 1000))}
         aria-label={t('Turn time remaining', 'Tiempo restante del turno')}
         aria-valuetext={text} />
       <span aria-hidden="true">{text}</span>
@@ -29,7 +29,7 @@ export function createTurnClock(t, onWarning) {
     if (remaining) timer = setTimeout(tick, remaining % 1000 || Math.min(remaining, 1000));
   }
 
-  function sync(state, remaining = TURN_MS) {
+  function sync(state, remaining = duration) {
     const next = turnKey(state);
     const limit = Date.now() + remaining;
     // Repeated room snapshots can shorten a budget, never renew it.
@@ -42,6 +42,7 @@ export function createTurnClock(t, onWarning) {
 
   return {
     expired, sync,
+    setDuration(seconds) { duration = seconds * 1000; },
     mount(element) { root = createRoot(element); tick(); },
     unmount() { clearTimeout(timer); root?.unmount(); },
   };
