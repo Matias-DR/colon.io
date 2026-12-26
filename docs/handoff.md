@@ -6,7 +6,7 @@ After creating a room, the host can [edit six rules](private-online-rooms.md#int
 
 ## Coast match layout · 2026-12-22
 
-[Amber Coast](amber-coast.md) has a fixed header, a right shadcn sidebar for the turn, players and log, and bottom-center dice. Only the hand moves. See `prototype/coast-{panels,app,widgets}.mjs`, `coast.css`, `components/ui/sidebar.jsx` and `ui/primitives.jsx`. Isolated build and 118 Node checks passed. Chromium: 119/120 initially; both Coast theme checks passed after accounting for the mobile header. **Next:** check folding the log and rolling on a physical phone in landscape.
+[Amber Coast](amber-coast.md) has a fixed header, right sidebar and bottom-center dice. **Your resources** now stays flush with the bottom-left corner, ignoring old drag positions while preserving folds. See `prototype/coast-{panels,widgets}.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Reproduced dragging and stale positioning. Isolated build, 118 Node checks and desktop/phone touch emulation passed. Chromium: 119/120; the shared estuary check passed on isolated retry. **Next:** check folding and rolling on a physical phone in landscape.
 
 ## Coast special cards · 2026-12-22
 

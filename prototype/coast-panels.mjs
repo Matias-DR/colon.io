@@ -11,16 +11,8 @@ const btn = (key, text, style = '', attrs = {}) => button(text, {
   'data-ui': key, class: style, variant: variantFor(style), ...attrs,
 });
 
-function grip(t, name) {
-  const label=t('Move: ','Mover: ')+name;
-  return button('<span aria-hidden="true"></span>', {
-    class:'ac-grip', variant:'ghost', size:'icon', 'aria-label':label,
-    title:label+t(' · Drag or use arrow keys · Home to reset',' · Arrastra o usa las flechas · Inicio para restablecer'),
-  });
-}
-
 function widgetHeading(t, name, target, title = `<h2>${name}</h2>`) {
-  return `<div class="ac-widget-heading">${target === 'coast-hand' ? grip(t,name) : ''}${title}
+  return `<div class="ac-widget-heading">${title}
     ${button('<span aria-hidden="true"></span>', {
       class:'ac-fold', variant:'ghost', size:'icon', 'aria-controls':target,
       'aria-label':t('Show or hide: ','Mostrar u ocultar: ')+name, 'aria-expanded':'true',
@@ -55,7 +47,7 @@ export function shell(lang) {
     </header>
     <main class="ac-main">
       <div class="ac-mapwrap"><div id="coast-map"></div></div>
-      <section class="ac-hand-region" data-widget="hand" data-panel="hand" aria-label="${t('Resources','Recursos')}">
+      <section class="ac-hand-region" data-panel="hand" aria-label="${t('Resources','Recursos')}">
         ${card(widgetHeading(t,t('Your resources','Tus recursos'),'coast-hand')+'<div id="coast-hand"></div>', { class:'ac-hand' })}
       </section>
       <div class="ac-side">
@@ -277,7 +269,7 @@ export function rulesContent(lang,settings = DEFAULT_SETTINGS) {
   const time = Math.floor(turnSeconds / 60) + ':' + String(turnSeconds % 60).padStart(2, '0');
   const t=dict(lang);
   return [
-    [t('Arrange the board','Organizar el tablero'),t('Table and map controls stay at the top. Players and the voyage log are on the right. Drag the resource grip or focus it and use the arrow keys. Home or a double-click resets its position. Use the chevron to fold a panel. This browser remembers your layout. Choose Reset layout next to the zoom controls to forget it and restore the defaults.','Los controles de la mesa y del mapa están arriba. Los jugadores y la bitácora están a la derecha. Arrastra el control de puntos de tus recursos o selecciónalo y usa las flechas. Pulsa Inicio o haz doble clic para restablecer su posición. Usa la flecha del panel para plegarlo. Este navegador recuerda tu distribución. Usa Restablecer distribución junto al zoom para borrar la guardada y volver a la predeterminada.')],
+    [t('Arrange the board','Organizar el tablero'),t('Table and map controls stay at the top. Players and the voyage log are on the right. Your resources stay in the bottom-left corner. Use the chevron to fold a panel. This browser remembers which panels you fold. Choose Reset layout next to the zoom controls to restore the defaults.','Los controles de la mesa y del mapa están arriba. Los jugadores y la bitácora están a la derecha. Tus recursos permanecen en la esquina inferior izquierda. Usa la flecha del panel para plegarlo. Este navegador recuerda qué paneles pliegas. Usa Restablecer distribución junto al zoom para volver a la distribución predeterminada.')],
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Turn clock','Tiempo del turno'),t(`Each turn lasts up to ${time}. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.`,`Cada turno dura hasta ${time}. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.`)],
     [t('Produce','Producir'),t(`Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over ${discardLimit} discard half, and the robber blocks a tile and steals a card.`,`Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de ${discardLimit} descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.`)],

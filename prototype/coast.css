@@ -39,7 +39,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   --bar-height: 56px;
   --sidebar-width: clamp(216px, 20vw, 288px);
   --rail: var(--sidebar-width);
-  --bottom: calc(100dvh - 100% - var(--inset));
 }
 .ac-main, .ac-mapwrap { position: absolute; inset: 0; }
 .ac-mapwrap { top: var(--bar-height); right: var(--rail); isolation: isolate; background-color: #16444a; }
@@ -47,27 +46,22 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #coast-map, #coast-map .coast-chart { width: 100%; height: 100%; }
 #coast-map .coast-chart { overflow: visible; }
 
-/* Percentages in translate refer to the panel itself. Clamp again in CSS so
-   changes in viewport, language and content never strand a grip offscreen. */
-#amber-coast [data-widget] {
-  position: absolute;
-  inset: 0 auto auto 0;
+.ac-hand-region {
+  --width: 360px;
+  position: fixed;
+  inset: auto auto 0 0;
   z-index: 1;
-  width: var(--width, max-content);
-  max-width: calc(100vw - 2 * var(--inset));
+  width: var(--width);
+  max-width: calc(100vw - var(--rail));
   max-height: calc(100dvh - var(--bar-height) - var(--inset));
-  transform: translate(
-    clamp(0px, var(--x, var(--start-x, var(--inset))), 100vw - var(--rail) - 100%),
-    clamp(var(--bar-height), var(--y, var(--start-y, var(--inset))), 100dvh - 100%)
-  );
+  padding: 0 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: var(--card);
   color: var(--card-foreground);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 14px #07151c4d, 0 1px 3px #07151c40;
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-top-right-radius: var(--radius);
 }
-#amber-coast [data-front] { z-index: 2; }
-#amber-coast [data-widget].is-dragging { border-color: var(--ring); box-shadow: 0 8px 24px #07151c77; }
+.ac-hand .ac-widget-heading { padding: 0 6px 0 12px; }
 .ac-match-bar {
   position: fixed;
   inset: 0 0 auto;
@@ -91,7 +85,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-sidebar .ac-widget-heading { padding: 6px 6px 6px 12px; }
 .ac-sidebar [data-panel=log] { display: flex; min-height: 0; border-top: 1px solid var(--sidebar-border); }
 .ac-sidebar .ac-journal { flex: 1; }
-.ac-hand-region { --start-y: var(--bottom); --width: 360px; }
 .ac-identity { margin-right: 12px; padding-left: 42px; position: relative; }
 .ac-identity .ac-icon { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
 #amber-coast .ac-identity .ac-brand { font-size: .9rem; letter-spacing: .1em; }
@@ -111,10 +104,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   line-height: 1.2;
 }
 #coast-turn-clock > span { flex: none; }
-#amber-coast :is(.ac-grip,.ac-fold) { flex: none; width: 32px; padding: 0; color: var(--muted-foreground); }
-#amber-coast .ac-grip, .ac-hand .ac-widget-heading { touch-action: none; cursor: grab; user-select: none; }
-#amber-coast .is-dragging :is(.ac-grip,.ac-widget-heading) { cursor: grabbing; }
-.ac-grip span { width: 12px; height: 18px; background: radial-gradient(circle,currentColor 1.5px,transparent 1.7px) 0 0/6px 6px; }
+#amber-coast .ac-fold { flex: none; width: 32px; padding: 0; color: var(--muted-foreground); }
 .ac-fold span { width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; transform: translateY(2px) rotate(-45deg); }
 .ac-fold[aria-expanded=false] span { transform: translateY(-2px) rotate(135deg); }
 .ac-widget-heading:has([aria-expanded=false]) + :is(#coast-log,#coast-hand,#coast-seats) { display: none; }
@@ -169,9 +159,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   z-index: 5;
   --width: min(360px, 96vw);
   border-color: var(--primary);
-}
-@media (min-width: 521px) and (max-height: 540px) {
-  #amber-coast .ac-hand-region:has(.ac-discard) { --start-x: calc((100vw - 100%) / 2); }
 }
 #coast-hand button.ac-resource { height: auto; touch-action: manipulation; }
 #coast-hand button.ac-resource:is(:enabled:hover,[data-selected]) {
@@ -512,7 +499,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-seat-score { font-size: .8rem; line-height: 1; }
   #amber-coast .ac-widget-heading > :is(h2,span,.ac-turn-heading) { font-size: .77rem; }
   .ac-widget-heading { min-height: 36px; }
-  #amber-coast :is(.ac-grip,.ac-fold) { width: 28px; }
+  #amber-coast .ac-fold { width: 28px; }
 }
 @media (max-width: 760px), (max-height: 540px) {
   #coast-command { --width: 286px; }
@@ -527,10 +514,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-resource>span:nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 520px), (max-width: 600px) and (min-height: 541px) {
-  .ac-hand-region {
-    --width: min(340px, 90vw);
-    --start-x: calc((100vw - 100%) / 2);
-  }
+  .ac-hand-region { --width: min(340px, 90vw); }
   #coast-callout:not(:has(#coast-incoming)) .ac-die { --ac-icon-size: 28px; }
   #coast-command { --width: min(340px, 90vw); right: 50%; bottom: calc(var(--inset) + var(--hand-height, 96px)); }
   #amber-coast .ac-match-bar :is(.ac-nav,.ac-new) { font-size: .65rem; padding-inline: 4px; }

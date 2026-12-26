@@ -150,7 +150,7 @@ test('standings, turn clock and log share the right sidebar despite old position
   }
 });
 
-test('the chart fills the play area behind the movable hand', async t => {
+test('the chart fills the play area behind the docked hand', async t => {
   const page = await open(t, 1280, 'main');
   for (const [width, height] of [[1280,840], [320,640], [740,360]]) {
     await page.setViewportSize({ width, height });
@@ -161,74 +161,53 @@ test('the chart fills the play area behind the movable hand', async t => {
       assert.deepEqual(await page.locator(selector).boundingBox(), { x:0, y:bar.height, width:playWidth, height:height-bar.height });
     }
     assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]), [width,height]);
-    const panels = await page.locator('[data-widget]').all();
-    assert.equal(panels.length, 1);
-    assert.equal(await page.locator('[data-widget="actions"], .ac-command').count(), 0);
-    for (const panel of panels) {
-      const box = await panel.boundingBox();
-      assert.ok(box && box.width && box.height && box.x >= 0 && box.y >= 0 &&
-        box.x + box.width <= width && box.y + box.height <= height, await panel.getAttribute('data-widget'));
-      await panel.locator('.ac-grip').click({ trial:true });
-    }
+    const hand = page.locator('.ac-hand-region');
+    const box = await hand.boundingBox();
+    assert.deepEqual([box.x, box.y + box.height], [0, height]);
+    assert.ok(box.width <= playWidth && box.y >= bar.height);
+    assert.equal(await page.locator('[data-widget], .ac-command, .ac-grip').count(), 0);
+    await hand.locator('.ac-fold').click({ trial:true });
   }
 });
 
-test('the resource grip stays inside the play area and resets with Home', async t => {
+test('dragging the resource heading moves neither the hand nor the chart', async t => {
   const page = await open(t, 1280, 'main');
   const map = page.locator('#coast-map');
   const board = await map.boundingBox();
-  const panels = await page.locator('[data-widget]').all();
-  assert.equal(panels.length, 1);
-  for (const panel of panels) {
-    const grip = panel.locator('.ac-grip');
-    const start = await panel.boundingBox();
-    const handle = await grip.boundingBox();
-    await page.mouse.move(handle.x + handle.width/2, handle.y + handle.height/2);
-    await page.mouse.down();
-    await page.mouse.move(0, 0, { steps:3 });
-    const top = await panel.boundingBox();
-    assert.deepEqual([top.x, top.y], [0, board.y]);
-    await page.mouse.move(1279, 839, { steps:3 });
-    await page.mouse.up();
-    const bottom = await panel.boundingBox();
-    assert.deepEqual([bottom.x + bottom.width, bottom.y + bottom.height], [board.width,840]);
-    await grip.press('ArrowLeft');
-    assert.ok((await panel.boundingBox()).x < bottom.x);
-    await grip.press('Home');
-    assert.deepEqual(await panel.boundingBox(), start);
-    assert.deepEqual(await map.boundingBox(), board);
-  }
+  const hand = page.locator('.ac-hand-region');
+  const start = await hand.boundingBox();
+  const heading = await hand.locator('h2').boundingBox();
+  await page.mouse.move(heading.x + 8, heading.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(600, 400, { steps:3 });
+  await page.mouse.up();
+  assert.deepEqual(await hand.boundingBox(), start);
+  assert.deepEqual(await map.boundingBox(), board);
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'main');
 });
 
-test('a moved hand survives reloads, turns, language changes and fits a smaller window', async t => {
+test('the hand ignores saved coordinates and stays docked through folding, turns and resize', async t => {
   const page = await open(t);
   const hand = page.locator('.ac-hand-region');
-  const start = await hand.boundingBox();
-  const handle = await hand.locator('.ac-grip').boundingBox();
-  await page.mouse.move(handle.x + 8, handle.y + 8);
-  await page.mouse.down();
-  await page.mouse.move(1200, 820);
-  await page.mouse.up();
-  const moved = await hand.boundingBox();
-  assert.ok(moved.x > start.x);
+  await page.evaluate(() => localStorage.setItem('riskon.coast.v1.layout',
+    JSON.stringify({ positions:{ hand:{ x:420, y:180 } } })));
   await page.reload();
-  assert.deepEqual(await hand.boundingBox(), moved);
+  const checkDock = async () => {
+    const box = await hand.boundingBox();
+    assert.deepEqual([box.x, box.y + box.height], [0, page.viewportSize().height]);
+  };
+  await checkDock();
   await hand.locator('.ac-fold').click();
   assert.equal(await page.locator('#coast-hand').isVisible(), false);
+  await checkDock();
   await hand.locator('.ac-fold').click();
-  assert.deepEqual(await hand.boundingBox(), moved);
   await page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
   await chooseLanguage(page, 'en');
-  assert.equal((await hand.boundingBox()).x, moved.x);
+  await checkDock();
   await page.setViewportSize({width:320, height:480});
-  const box = await hand.boundingBox();
-  assert.ok(box.x >= 0 && box.x + box.width <= 320 && box.y >= 0 && box.y + box.height <= 480);
+  await checkDock();
   await page.setViewportSize({width:1280, height:840});
-  assert.deepEqual(await hand.boundingBox(), moved);
-  await hand.locator('.ac-grip').press('Home');
-  await page.reload();
-  assert.deepEqual(await hand.boundingBox(), start);
+  await checkDock();
 });
 
 test('the map toolbar restores defaults and forgets only the saved layout', async t => {
@@ -247,11 +226,9 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   await log.locator('.ac-fold').click();
   const hand = page.locator('.ac-hand-region');
   const handDefault = await hand.boundingBox();
-  await hand.locator('.ac-grip').press('ArrowUp');
-  const moved = await hand.boundingBox();
-  assert.ok(moved.y < handDefault.y);
+  await hand.locator('.ac-fold').click();
   await page.reload();
-  assert.deepEqual(await hand.boundingBox(), moved);
+  assert.equal(await hand.locator('.ac-fold').getAttribute('aria-expanded'), 'false');
   assert.deepEqual(await toolbar.boundingBox(), initial);
   await page.locator('#coast-log').waitFor({state:'attached'});
   assert.equal(await page.locator('#coast-log').isVisible(), true);

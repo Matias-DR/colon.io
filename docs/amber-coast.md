@@ -42,9 +42,9 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 **Arrange the board:** The fixed header keeps the room controls, language, sound and map tools together. The right sidebar shows the turn timer, players and voyage log. Fold each section with its chevron. The log starts folded on compact screens.
 
-Drag the resource hand by its dotted grip, or focus the grip and use the arrow keys (**Shift** for finer movement). This browser remembers the hand position and folded sections across turns, language changes and reloads. If storage is unavailable, changes last only while the game is open.
+**Your resources** stays fixed against the left and bottom edges, even when folded. This browser remembers folded sections across turns, language changes and reloads. If storage is unavailable, changes last only while the game is open.
 
-**Reset layout:** Use the circular arrow next to **+** to restore the defaults without changing the match or zoom. To reset only the hand position, focus its grip and press **Home** or double-click the grip.
+**Reset layout:** Use the circular arrow next to **+** to restore the default folded sections without changing the match or zoom.
 
 | Decision | Rule |
 | --- | --- |
