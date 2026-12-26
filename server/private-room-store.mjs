@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { TURN_MS, expireTurn, turnKey } from '../prototype/coast-turn.mjs';
+import { expireTurn, turnKey } from '../prototype/coast-turn.mjs';
+import { DEFAULT_SETTINGS } from '../prototype/coast-settings.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 export const roomCredentialDigest = hash;
@@ -7,7 +8,6 @@ const opaque = () => randomBytes(32).toString('base64url');
 const inviteCode = () => randomBytes(18).toString('base64url');
 const minute = 60_000;
 export const ROOM_LIMIT = 64;
-const seatLimit = 4;
 export const ROOM_MAX_AGE_MS = 480 * minute;
 export const roomExpiresAt = room => Math.min(room.touched + 30 * minute, room.created + ROOM_MAX_AGE_MS);
 const expired = (room, now) => roomExpiresAt(room) <= now;
@@ -26,7 +26,7 @@ export class PrivateRoomStore {
     let id;
     do { id = randomBytes(16).toString('base64url'); } while (this.rooms.has(id));
     const now = this.now();
-    const room = { id, created: now, touched: now, revision: 0, status: 'lobby', host: null, members: [], invite: null, match: null };
+    const room = { id, created: now, touched: now, revision: 0, status: 'lobby', host: null, members: [], invite: null, match: null, settings: { ...DEFAULT_SETTINGS } };
     const credential = this.newSession(room, 0, nickname);
     room.host = credential.session.id;
     room.members.push(room.host);
@@ -78,7 +78,7 @@ export class PrivateRoomStore {
     this.sweep();
     const entry = this.invites.get(hash(code));
     const room = entry && this.rooms.get(entry.roomId);
-    if (!room || entry.expires <= this.now() || room.invite !== entry || room.status !== 'lobby' || room.members.length >= seatLimit) return null;
+    if (!room || entry.expires <= this.now() || room.invite !== entry || room.status !== 'lobby' || room.members.length >= room.settings.maxPlayers) return null;
     const credential = this.newSession(room, room.members.length, nickname);
     room.members.push(credential.session.id);
     this.touch(room);
@@ -89,7 +89,7 @@ export class PrivateRoomStore {
     const host = session.id === room.host;
     const inviteRemainingMs = host && room.invite ? room.invite.expires - this.now() : 0;
     const nicknames = room.members.map(id => this.sessions.get(id).nickname ?? null);
-    return { id: room.id, revision: room.revision, status: room.status, host, seat: session.seat, playerCount: room.members.length,
+    return { id: room.id, revision: room.revision, status: room.status, host, seat: session.seat, playerCount: room.members.length, settings: { ...room.settings },
       ...(nicknames.some(Boolean) ? { nicknames } : {}),
       ...(inviteRemainingMs > 0 ? { inviteRevision: room.invite.revision, inviteRemainingMs } : { inviteRevision: null }),
       ...(Number.isSafeInteger(room.turnDeadline)
@@ -100,7 +100,7 @@ export class PrivateRoomStore {
   updateTurn(room, previousKey) {
     const key = turnKey(room.match?.view(null).state);
     if (key === null) delete room.turnDeadline;
-    else if (key !== previousKey || !Number.isSafeInteger(room.turnDeadline)) room.turnDeadline = this.now() + TURN_MS;
+    else if (key !== previousKey || !Number.isSafeInteger(room.turnDeadline)) room.turnDeadline = this.now() + room.settings.turnSeconds * 1000;
   }
 
   syncTurn(room) {

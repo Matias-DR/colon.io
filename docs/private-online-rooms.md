@@ -32,11 +32,11 @@ A player may infer some information from public play. The server does not promis
 
 ## Room lifecycle
 
-- The host opens a lobby and shares its code privately with up to three guests. Each guest joins with an independent session. Anyone with the code can take a free seat, including a vacancy left by a departing guest. A full lobby refuses new arrivals.
+- The host opens a lobby and shares its code privately with up to three guests, subject to the configured seat limit. Each guest joins with an independent session. Anyone with the code can take a free seat, including a vacancy left by a departing guest. A full lobby refuses new arrivals.
 - Nicknames are display text, not credentials. On the server they live only in the expiring room session, including in the encrypted Redis snapshot on Vercel. The browser saves only your own nickname in `localStorage` under `riskon.coast.v1.nickname`, independently of the room and its code.
 - A code lasts 15 minutes from issuance, not from the last join. **Regenerate code** replaces it immediately without affecting seated players. The code travels in a POST body, never a URL. Reloading restores a seat but not the plaintext code; the host can generate a replacement.
 - Closing the tab keeps the seat: reload in the same browser to resume. In the lobby, guests can use **Leave room** to free their seat, while the host can use **Close room** to close the room for everyone. Both are secondary buttons.
-- The host starts when 2–4 people have joined. Start revokes any outstanding code and locks membership. Leaving a match ends it for everyone. There is no bot substitution or cross-device recovery.
+- The host starts when 2–4 people have joined, up to the configured seat limit. Start freezes the settings, revokes any outstanding code and locks membership. Leaving a match ends it for everyone. There is no bot substitution or cross-device recovery.
 - Rooms and credentials expire after 30 minutes without a successful mutation or at eight hours from creation, and are lost on server restart. Polling does not renew them. The app does not retain IP addresses, write access logs, or emit tracking events. This milestone caps the single process at 64 rooms, 4 KiB per API request body, and 24 journal entries per match, with separate bounds on reads, writes, and admissions.
 
 ## Local run and deployment boundary
@@ -52,7 +52,20 @@ For internet play, keep the Node listener on loopback. Set `RISKON_PUBLIC_ORIGIN
 
 ## Interface v1
 
-`GET /api/v1/private-room` returns `{room:null}` without a valid seat or `{room,csrf}` for the current seat. The API denies cross-origin reads and writes and sends `no-store`. `POST` requires JSON and the exact configured origin. Create takes `{type:'create'}`; join takes `{type:'join',invite}`. Every other request includes `roomId` and the current nonnegative integer `revision`, plus the `X-Riskon-CSRF` header from the seat response. Operations: `invite`, `start`, `leave`, and `move` with an additional `action` object. No command accepts a seat or a game state from the browser. The auth cookie is host-only, `HttpOnly` and `SameSite=Strict`; public-origin mode also applies `Secure` and the `__Host-` prefix. Use a dedicated public hostname, not a shared hostname on another port.
+The host may send `configure` in the lobby with the full `settings` object and the current room revision. Guests can read settings but cannot change them. A seat limit below current occupancy is rejected; existing codes remain valid until expiry or replacement, subject to the new limit. Settings cannot change after start.
+
+| Setting | Default | Allowed values |
+| --- | --- | --- |
+| `maxPlayers` | 4 | Integer 2–4 |
+| `turnSeconds` | 90 | Integer 15–300 |
+| `victoryPoints` | 10 | Integer 5–15 |
+| `discardLimit` | 7 | Integer 3–20 |
+| `playerTrades` | true | Boolean |
+| `seed` | null | Null for a random island, or integer 0–4294967295 |
+
+Room views include the full settings object. Older stored rooms without settings use defaults; malformed settings fail restoration. Match deadlines use the configured duration and survive serverless restores.
+
+`GET /api/v1/private-room` returns `{room:null}` without a valid seat or `{room,csrf}` for the current seat. The API denies cross-origin reads and writes and sends `no-store`. `POST` requires JSON and the exact configured origin. Create takes `{type:'create'}`; join takes `{type:'join',invite}`. Every other request includes `roomId` and the current nonnegative integer `revision`, plus the `X-Riskon-CSRF` header from the seat response. Operations: `invite`, `configure`, `start`, `leave`, and `move` with an additional `action` object. No command accepts a seat or a game state from the browser. The auth cookie is host-only, `HttpOnly` and `SameSite=Strict`; public-origin mode also applies `Secure` and the `__Host-` prefix. Use a dedicated public hostname, not a shared hostname on another port.
 
 Create and join also accept an optional `nickname` string (up to 20 UTF-16 code units, matching the input's `maxlength`). The server trims surrounding whitespace and treats a blank value as absent. Invalid types, excessive length, control characters, bidi controls, line/paragraph separators or unpaired surrogates return `400 invalid_nickname` without taking a seat. When at least one player has a nickname, the room view also includes `nicknames`, an array in seat order with `null` for unnamed seats.
 
@@ -64,7 +77,7 @@ A move with `{type:"discard-set",cards:{wood:3,ore:1}}` submits the active playe
 
 A move with `{type:"offer",give,get}` opens one trade for the table. Each rival can `decline` or, with enough cards, `accept`. No cards move until the author sends `{type:"confirm",player}` for an accepting seat. The author can instead `pass` with that player number or `cancel` the entire offer. No remaining candidates or turn expiry closes it without payment. The usual revision check applies to every reply. Old directed requests and saved offers remain private and also require confirmation.
 
-An active match also includes `turnRemainingMs`, the server's remaining 90-second turn budget. The deadline survives reconnects and serverless restores; polling does not reset it. A setup settlement and its road share one budget, including when the next setup turn belongs to the same seat. Actor changes, discards, robber actions, free roads and offers do not restart the clock. At expiry the next authorized poll or mutation resolves only required legal actions, declines pending offers and ends the turn; it never purchases optional items. A late move receives `stale_room`. Concurrent expiry attempts use the same revision/CAS protection as moves. Automatic turns do not renew the room's idle lifetime.
+An active match also includes `turnRemainingMs`, the server's remaining configured turn budget. The deadline survives reconnects and serverless restores; polling does not reset it. A setup settlement and its road share one budget, including when the next setup turn belongs to the same seat. Actor changes, discards, robber actions, free roads and offers do not restart the clock. At expiry the next authorized poll or mutation resolves only required legal actions, declines pending offers and ends the turn; it never purchases optional items. A late move receives `stale_room`. Concurrent expiry attempts use the same revision/CAS protection as moves. Automatic turns do not renew the room's idle lifetime.
 
 Errors carry `{error}` only. `invalid_request` (400/413/415), `forbidden` (403), `invite_unavailable` (404), `stale_room` and `action_unavailable` (409), `rate_limited` (429), `capacity` (503), and `server_error` (500) do not include internal state or credential material. An invalid, expired or revoked invitation and an attempt to join a full room return the same response.
 

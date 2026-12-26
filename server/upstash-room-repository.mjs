@@ -3,6 +3,7 @@ import { restoreOnlineMatch } from './coast-match.mjs';
 import { roomRateScope } from './private-room-api.mjs';
 import { PrivateRoomStore, ROOM_LIMIT, ROOM_MAX_AGE_MS, roomCredentialDigest, roomExpiresAt } from './private-room-store.mjs';
 import { commitRoom, takeRate } from './room-redis-scripts.mjs';
+import { DEFAULT_SETTINGS, validSettings } from '../prototype/coast-settings.mjs';
 
 const roomId = /^[A-Za-z0-9_-]{22}$/;
 const seatToken = /^[A-Za-z0-9_-]{43}$/;
@@ -138,7 +139,7 @@ function saveRoom(store, room) {
   const { id, created, touched, revision, status, host, members, invite } = room;
   return {
     version: 1,
-    room: { id, created, touched, revision, status, host, members, invite,
+    room: { id, created, touched, revision, status, host, members, invite, settings: { ...room.settings },
       ...(room.turnDeadline === undefined ? {} : { turnDeadline: room.turnDeadline }),
       match: room.match?.checkpoint() ?? null },
     sessions: members.map(member => store.sessions.get(member)),
@@ -151,6 +152,8 @@ function loadRoom(store, id, snapshot) {
     || (room.turnDeadline !== undefined && (!Number.isSafeInteger(room.turnDeadline) || room.status !== 'match'))
     || room.created > room.touched || !Number.isSafeInteger(room.revision) || room.revision < 0
     || !Array.isArray(room.members) || room.members.length < 1 || room.members.length > 4
+    || (Object.hasOwn(room, 'settings') && !validSettings(room.settings))
+    || room.members.length > (room.settings ?? DEFAULT_SETTINGS).maxPlayers
     || new Set(room.members).size !== room.members.length || room.members[0] !== room.host
     || !Array.isArray(sessions) || sessions.length !== room.members.length
     || !sessions.every((session, index) => digest.test(session?.id) && session.id === room.members[index]
@@ -162,7 +165,8 @@ function loadRoom(store, id, snapshot) {
   }
   // Do not let a transition mutate the loaded record used for CAS and pointer revocation.
   const restored = structuredClone(room);
-  restored.match = room.match ? restoreOnlineMatch(room.match) : null;
+  restored.settings = { ...(room.settings ?? DEFAULT_SETTINGS) };
+  restored.match = room.match ? restoreOnlineMatch(room.match, { settings: restored.settings }) : null;
   store.rooms.set(id, restored);
   for (const session of sessions) store.sessions.set(session.id, { ...session });
   if (restored.invite) store.invites.set(restored.invite.hash, restored.invite);

@@ -245,3 +245,50 @@ test('turn clock spans setup placement and rejects a late move after automatic c
     assert.deepEqual(data.room.match.journal.slice(-2).map(event => event.a.type), ['settlement', 'road']);
   }
 });
+
+test('host configures a full lobby snapshot with revision and capacity guards', async t => {
+  const h = await harness(); t.after(h.close);
+  const host = h.makeClient(), guest = h.makeClient(), third = h.makeClient();
+  const opened = await host.request(undefined, { type: 'create' });
+  const defaults = { maxPlayers: 4, turnSeconds: 90, victoryPoints: 10, discardLimit: 7, playerTrades: true, seed: null };
+  assert.deepEqual(opened.data.room.settings, defaults);
+  const command = (type, room, extra = {}) => ({ type, roomId: room.id, revision: room.revision, ...extra });
+  const settings = { ...defaults, maxPlayers: 2, turnSeconds: 15, seed: 0 };
+  const config = await host.request(undefined, command('configure', opened.data.room, { settings }));
+  assert.equal(config.response.status, 200);
+  assert.deepEqual(config.data.room.settings, settings);
+  assert.equal(config.data.room.revision, opened.data.room.revision + 1);
+  const joined = await guest.request(undefined, { type: 'join', invite: opened.data.invite });
+  assert.equal(joined.response.status, 200);
+  assert.deepEqual(joined.data.room.settings, settings);
+  assert.equal((await third.request(undefined, { type: 'join', invite: opened.data.invite })).response.status, 404);
+  const denied = await guest.request(undefined, command('configure', joined.data.room, { settings: defaults }));
+  assert.equal(denied.response.status, 403);
+  assert.equal((await host.request(undefined, command('configure', opened.data.room, { settings: defaults }))).response.status, 409);
+  for (const invalid of [null, {}, { ...settings, maxPlayers: 1 }, { ...settings, turnSeconds: 14 },
+    { ...settings, victoryPoints: 16 }, { ...settings, discardLimit: 2 }, { ...settings, playerTrades: 1 },
+    { ...settings, seed: -1 }, { ...settings, seed: 4294967296 }, { ...settings, extra: true }]) {
+    assert.equal((await host.request(undefined, command('configure', joined.data.room, { settings: invalid }))).response.status, 400);
+  }
+  const started = await host.request(undefined, command('start', joined.data.room));
+  assert.equal(started.response.status, 200);
+  assert.equal((await host.request(undefined, command('configure', started.data.room, { settings: defaults }))).response.status, 409);
+});
+
+test('starting passes only the configured seed and settings to the match factory', async t => {
+  const calls = [];
+  const h = await harness({ now: () => 1000, matchFactory: options => {
+    calls.push(options);
+    return { view: () => ({ state: { turnNumber: 1 } }), act: () => false };
+  } });
+  t.after(h.close);
+  const host = h.makeClient(), guest = h.makeClient();
+  const opened = await host.request(undefined, { type: 'create' });
+  await guest.request(undefined, { type: 'join', invite: opened.data.invite });
+  const lobby = (await host.request()).data.room;
+  const settings = { ...lobby.settings, turnSeconds: 23, seed: 0 };
+  const configured = await host.request(undefined, { type: 'configure', roomId: lobby.id, revision: lobby.revision, settings });
+  const started = await host.request(undefined, { type: 'start', roomId: lobby.id, revision: configured.data.room.revision });
+  assert.equal(started.data.room.turnRemainingMs, 23000);
+  assert.deepEqual(calls, [{ players: 2, settings, seed: 0 }]);
+});

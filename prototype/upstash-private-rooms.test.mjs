@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import test from 'node:test';
 import { createUpstashRedis } from '../server/upstash-redis.mjs';
 import { createUpstashRoomRepository } from '../server/upstash-room-repository.mjs';
@@ -39,7 +40,7 @@ function harness(t) {
   const now = () => clock;
   const redis = roomRedisFixture(now);
   const key = Buffer.alloc(32, 12);
-  const matchFactory = ({ players }) => createOnlineMatch({ players, seed: 'CLOUD-ROOM-FIXTURE' });
+  const matchFactory = options => createOnlineMatch({ ...options, seed: options.seed ?? 'CLOUD-ROOM-FIXTURE' });
   const handler = (selectedKey = key) => {
     // Each handler has its own repository and restores from shared storage on every request.
     const repository = createUpstashRoomRepository({ redis, origin, key: selectedKey, now });
@@ -305,4 +306,59 @@ test('restored room clocks survive polling and concurrent expiry commits only on
   const { data: after } = await send(handler(), null, guest);
   assert.equal(after.room.revision, start.room.revision + 1);
   assert.equal(after.room.turnRemainingMs, 78_000);
+});
+
+test('settings persist across handlers and cannot shrink below occupied seats', async t => {
+  const { handler, send, command } = harness(t);
+  const host = {}, guest = {}, second = {};
+  const opened = await send(handler(), { type: 'create' }, host);
+  const invited = await send(handler(), command('invite', opened.data.room), host);
+  const join = { type: 'join', invite: invited.data.invite };
+  await send(handler(), join, guest);
+  const joined = await send(handler(), join, second);
+  const settings = { maxPlayers: 2, turnSeconds: 45, victoryPoints: 12, discardLimit: 8, playerTrades: false, seed: 42 };
+  const rejected = await send(handler(), command('configure', joined.data.room, { settings }), host);
+  assert.equal(rejected.status, 409);
+  const changed = await send(handler(), command('configure', joined.data.room, { settings: { ...settings, maxPlayers: 3 } }), host);
+  assert.equal(changed.status, 200);
+  const resumed = await send(handler(), null, guest);
+  assert.deepEqual(resumed.data.room.settings, { ...settings, maxPlayers: 3 });
+  const started = await send(handler(), command('start', changed.data.room), host);
+  assert.equal(started.status, 200);
+  assert.equal(started.data.room.turnRemainingMs, 45000);
+  assert.deepEqual((await send(handler(), null, second)).data.room.settings, { ...settings, maxPlayers: 3 });
+});
+
+test('legacy snapshots use defaults and malformed persisted settings fail closed', async t => {
+  const { handler, send, command, redis, key } = harness(t);
+  const host = {}, guest = {};
+  const opened = await send(handler(), { type: 'create' }, host);
+  const roomKey = [...redis.records.keys()].find(name => name.includes(':room:'));
+  function editSnapshot(edit) {
+    const record = redis.records.get(roomKey);
+    const bytes = Buffer.from(record.value.slice(3), 'base64url');
+    const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
+    decipher.setAAD(Buffer.from(roomKey));
+    decipher.setAuthTag(bytes.subarray(12, 28));
+    const snapshot = JSON.parse(Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString());
+    edit(snapshot.room);
+    const nonce = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', key, nonce);
+    cipher.setAAD(Buffer.from(roomKey));
+    const encrypted = Buffer.concat([cipher.update(JSON.stringify(snapshot)), cipher.final()]);
+    record.value = 'v1.' + Buffer.concat([nonce, cipher.getAuthTag(), encrypted]).toString('base64url');
+  }
+  editSnapshot(room => { delete room.settings; });
+  const legacy = await send(handler(), null, host);
+  assert.deepEqual(legacy.data.room.settings, { maxPlayers: 4, turnSeconds: 90, victoryPoints: 10, discardLimit: 7, playerTrades: true, seed: null });
+  await send(handler(), { type: 'join', invite: opened.data.invite }, guest);
+  const lobby = await send(handler(), null, host);
+  const started = await send(handler(), command('start', lobby.data.room), host);
+  editSnapshot(room => { delete room.settings; });
+  assert.equal((await send(handler(), null, guest)).status, 200);
+  editSnapshot(room => { room.settings = { maxPlayers: 99 }; });
+  const invalid = await send(handler(), null, host);
+  assert.equal(invalid.status, 503);
+  assert.deepEqual(invalid.data, { error: 'server_error' });
+  assert.equal(started.status, 200);
 });

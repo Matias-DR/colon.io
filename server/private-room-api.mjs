@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { PrivateRoomStore } from './private-room-store.mjs';
 import { turnKey } from '../prototype/coast-turn.mjs';
+import { validSettings } from '../prototype/coast-settings.mjs';
 
 export const roomApiPath = '/api/v1/private-room';
 const maxBody = 4096;
@@ -142,15 +143,24 @@ function transition(store, { token, csrf, body }, matchFactory) {
   switch (body.type) {
     case 'invite': {
       if (room.host !== session.id || room.status !== 'lobby') return fail(403, 'forbidden');
-      if (room.members.length >= 4) return fail(409, 'action_unavailable');
+      if (room.members.length >= room.settings.maxPlayers) return fail(409, 'action_unavailable');
       const invite = store.invite(room);
       return serveRoom(200, room, session, { invite }, { changedRoomId: room.id });
+    }
+    case 'configure': {
+      if (room.host !== session.id) return fail(403, 'forbidden');
+      if (room.status !== 'lobby' || body.settings.maxPlayers < room.members.length) return fail(409, 'action_unavailable');
+      room.settings = { ...body.settings };
+      break;
     }
     case 'start': {
       if (room.host !== session.id) return fail(403, 'forbidden');
       if (room.status !== 'lobby' || room.members.length < 2) return fail(409, 'action_unavailable');
       let match;
-      try { match = matchFactory({ players: room.members.length }); }
+      try {
+        const settings = { ...room.settings };
+        match = matchFactory({ players: room.members.length, settings, ...(settings.seed !== null ? { seed: settings.seed } : {}) });
+      }
       catch { return fail(500, 'server_error'); }
       if (typeof match?.view !== 'function' || typeof match?.act !== 'function') return fail(500, 'server_error');
       room.match = match;
@@ -228,6 +238,7 @@ function validMutation(body) {
     || !/^[A-Za-z0-9_-]{22}$/.test(body.roomId)) return false;
   const keys = ['type', 'roomId', 'revision'];
   if (body.type === 'move') return exactKeys(body, [...keys, 'action']) && record(body.action);
+  if (body.type === 'configure') return exactKeys(body, [...keys, 'settings']) && validSettings(body.settings);
   return ['invite', 'start', 'leave'].includes(body.type) && exactKeys(body, keys);
 }
 
