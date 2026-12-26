@@ -32,6 +32,12 @@ test("Coast opens directly on a responsive private lobby without a text flash", 
     await page.setViewportSize({ width, height: 740 });
     assert.equal(await page.getByRole("combobox", { name: "Idioma" }).isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+
+    await page.setViewportSize({ width, height: 320 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    assert.ok(await page.evaluate(() => window.scrollY > 0));
+    assert.equal((await page.locator(".ac-top").boundingBox()).y, 0, `Lobby header at ${width}px`);
+    await page.evaluate(() => window.scrollTo(0, 0));
   }
 });
 

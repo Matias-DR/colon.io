@@ -1,5 +1,9 @@
 # Current handoff
 
+## Sticky lobby header · 2026-12-26
+
+The COLONYWAR lobby header stays visible during scroll. See `prototype/coast-online.css` and `scripts/coast-theme.test.cjs`. Reproduced the header scrolling away; verified its position and language control at 320–1280 px. Isolated build and 129 Node tests passed. Chromium: 126/127 initially; room rules scroll and header checks both passed after rebuilding. **Next:** check keyboard navigation on a phone.
+
 ## Coast Monopoly · 2026-12-26
 
 [Monopoly](amber-coast.md) explains the transfer in both languages and lets you choose one of five illustrated resources before confirming. See `prototype/coast-card-choice.jsx`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Reproduced the missing explanation and dropdown. Isolated build and 129 Node tests passed. Chromium: 124/126 initially; the estuary and updated inventory checks passed on retry alongside all three card checks. Verified touch and keyboard at 320–1280 px. **Next:** check readability on a physical phone.
