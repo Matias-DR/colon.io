@@ -50,7 +50,7 @@ node server/serve.mjs
 
 Open `http://127.0.0.1:8787/`. `npm run preview` starts this same room server. Use a second browser profile or private window to join; tabs in the same profile share a seat. Set `RISKON_WEB_ROOT` to serve a build in another directory and `RISKON_PORT` to choose a different loopback port.
 
-For internet play, keep the Node listener on loopback. Set `RISKON_PUBLIC_ORIGIN` to the exact HTTPS origin of a dedicated hostname, and terminate TLS at a reverse proxy on that host. Preserve the original `Host` and `Origin`; the app does not trust forwarding headers. Redirect HTTP to HTTPS at the edge, set HSTS, cap connections and per-client rates, and disable caching and logging of cookies, bodies, and authorization headers. Do not share the origin with untrusted content. Proxy setup and public deployment require a separate authorization and are not part of local verification.
+For internet play, keep the Node listener on loopback. Set `COLONYWAR_PUBLIC_ORIGIN` to the exact HTTPS origin of a dedicated hostname, and terminate TLS at a reverse proxy on that host. Preserve the original `Host` and `Origin`; the app does not trust forwarding headers. Redirect HTTP to HTTPS at the edge, set HSTS, cap connections and per-client rates, and disable caching and logging of cookies, bodies, and authorization headers. Do not share the origin with untrusted content. Proxy setup and public deployment require a separate authorization and are not part of local verification.
 
 ## Interface v1
 

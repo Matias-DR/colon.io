@@ -1,5 +1,9 @@
 # Current handoff
 
+## COLONYWAR · 2026-12-26
+
+Web titles and headers now use **COLONYWAR**. The Estuary title scales down on phones. Both `server/serve.mjs` and `server/vercel-private-room.mjs` read `COLONYWAR_PUBLIC_ORIGIN`; the Function also requires `COLONYWAR_ROOM_STATE_KEY`. Builds, 128 Node tests, the local Vercel browser fixture and independent configuration checks passed. Chromium: 109 passed before a stalled room group was stopped; 13 remaining cases and 31 checks including the corrected header passed separately. **Next:** the owner confirms [Production variables](vercel-private-rooms.md) and deploys the matching code. Keep the existing key value. A new origin or key isolates previous rooms.
+
 ## Coast turn sounds · 2026-12-26
 
 [Amber Coast](amber-coast.md) now prompts the roller when a seven needs placement, after any discards. Only the turn owner hears seconds ten through one. See `prototype/coast-{app,turn-clock,sound-events,foley}.*` and the Coast browser fixture and tests. Reproduced missing cues; isolated build and 127 Node tests passed. Chromium: 122/123 initially; all three focused cases passed after pausing the test clock during language changes. **Next:** check cue balance on a phone speaker.

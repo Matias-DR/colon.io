@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
 import { startPrivateRoomServer } from '../server/private-room-server.mjs';
 import { createMemoryRoomRepository, handlePrivateRoomRequest } from '../server/private-room-api.mjs';
@@ -11,6 +12,18 @@ const matchFactory = ({ players }) => {
     act(seat) { if (seat !== turn % players) return false; turn++; return true; },
   };
 };
+
+test('preview rejects a trailing slash in COLONYWAR_PUBLIC_ORIGIN before opening a listener', () => {
+  const child = spawnSync(process.execPath, ['server/serve.mjs'], {
+    cwd: new URL('../', import.meta.url),
+    env: { COLONYWAR_PUBLIC_ORIGIN: 'https://rooms.example.test/', RISKON_PORT: '0', RISKON_WEB_ROOT: 'server' },
+    encoding: 'utf8', timeout: 10_000,
+  });
+  assert.ifError(child.error);
+  assert.equal(child.status, 1);
+  assert.equal(child.stdout, '');
+  assert.equal(child.stderr.trim(), 'publicOrigin must be an exact HTTPS origin, with no path');
+});
 
 test('shared Web Request handler creates a room with the cloud origin and security headers', async () => {
   const origin = 'https://rooms.example.test';

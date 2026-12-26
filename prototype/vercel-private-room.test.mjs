@@ -10,8 +10,8 @@ const origin = 'https://rooms.example.test';
 const api = '/api/v1/private-room';
 const configuration = {
   VERCEL_ENV: 'production',
-  RISKON_PUBLIC_ORIGIN: origin,
-  RISKON_ROOM_STATE_KEY: Buffer.alloc(32, 114).toString('base64url'),
+  COLONYWAR_PUBLIC_ORIGIN: origin,
+  COLONYWAR_ROOM_STATE_KEY: Buffer.alloc(32, 114).toString('base64url'),
   UPSTASH_REDIS_REST_URL: 'https://integration-fixture.upstash.io',
   UPSTASH_REDIS_REST_TOKEN: 'synthetic-cloud-test-token',
 };
@@ -50,7 +50,7 @@ test('the exported Function warns once across retries on the same instance', () 
     }
   `;
   const child = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
-    env: { ...configuration, RISKON_ROOM_STATE_KEY: 'synthetic-invalid-state-key' },
+    env: { ...configuration, COLONYWAR_ROOM_STATE_KEY: 'synthetic-invalid-state-key' },
     encoding: 'utf8', timeout: 10_000,
   });
   assert.ifError(child.error);
@@ -64,11 +64,13 @@ test('startup failures log only their reason once and keep the public 503 unchan
   for (const [overrides, reason] of [
     [{ VERCEL_ENV: 'preview' }, 'not_production'],
     [{ VERCEL_ENV: undefined }, 'not_production'],
-    [{ RISKON_PUBLIC_ORIGIN: undefined }, 'invalid_public_origin'],
-    [{ RISKON_PUBLIC_ORIGIN: origin + '/synthetic-private-path' }, 'invalid_public_origin'],
-    [{ RISKON_PUBLIC_ORIGIN: origin.replace('https:', 'http:') }, 'invalid_public_origin'],
-    [{ RISKON_ROOM_STATE_KEY: 'synthetic-invalid-secret' }, 'invalid_room_state_key'],
-    [{ RISKON_ROOM_STATE_KEY: configuration.RISKON_ROOM_STATE_KEY.slice(0, -1) + 'B' }, 'invalid_room_state_key'],
+    [{ COLONYWAR_PUBLIC_ORIGIN: undefined }, 'invalid_public_origin'],
+    [{ COLONYWAR_PUBLIC_ORIGIN: origin + '/' }, 'invalid_public_origin'],
+    [{ COLONYWAR_PUBLIC_ORIGIN: origin + '/synthetic-private-path' }, 'invalid_public_origin'],
+    [{ COLONYWAR_PUBLIC_ORIGIN: origin.replace('https:', 'http:') }, 'invalid_public_origin'],
+    [{ COLONYWAR_ROOM_STATE_KEY: undefined }, 'invalid_room_state_key'],
+    [{ COLONYWAR_ROOM_STATE_KEY: 'synthetic-invalid-secret' }, 'invalid_room_state_key'],
+    [{ COLONYWAR_ROOM_STATE_KEY: configuration.COLONYWAR_ROOM_STATE_KEY.slice(0, -1) + 'B' }, 'invalid_room_state_key'],
     [{ UPSTASH_REDIS_REST_URL: 'not-a-url' }, 'invalid_redis_rest_url'],
     [{ UPSTASH_REDIS_REST_URL: 'https://synthetic-user:synthetic-password@fixture.upstash.io' }, 'invalid_redis_rest_url'],
     [{ UPSTASH_REDIS_REST_TOKEN: undefined, KV_REST_API_TOKEN: 'synthetic-unpaired-token' }, 'invalid_redis_rest_token'],

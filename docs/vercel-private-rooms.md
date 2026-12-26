@@ -25,14 +25,16 @@ Comprueba estos cuatro valores. En cada uno, selecciona **Production** como úni
 
 | Variable | Qué poner |
 | --- | --- |
-| `RISKON_PUBLIC_ORIGIN` | El origen HTTPS exacto que abrirán los jugadores. Ejemplo: `https://mi-juego.vercel.app`. Sustituye el ejemplo por tu dominio, **sin** `/online` ni barra final. |
+| `COLONYWAR_PUBLIC_ORIGIN` | El origen HTTPS exacto que abrirán los jugadores. Ejemplo: `https://mi-juego.vercel.app`. Sustituye el ejemplo por tu dominio, **sin** `/online` ni barra final. |
 | `KV_REST_API_URL` | La URL **HTTPS REST** de Upstash. Si el Marketplace ya la añadió, no la dupliques. No uses una URL `redis://`. |
 | `KV_REST_API_TOKEN` | El token REST de **lectura y escritura** de esa misma base. No uses el token de solo lectura. |
-| `RISKON_ROOM_STATE_KEY` | Una clave independiente para cifrar las salas. No reutilices el token de Upstash. Genera la clave como se indica abajo y consérvala entre despliegues. |
+| `COLONYWAR_ROOM_STATE_KEY` | Una clave independiente para cifrar las salas. No reutilices el token de Upstash. Conserva la misma clave entre despliegues. |
 
 Si configuras Redis manualmente, también se admite el par `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`. Usa **un solo par completo**: no mezcles un nombre `KV_` con otro `UPSTASH_` ni dejes un par incompleto.
 
-Para generar `RISKON_ROOM_STATE_KEY`, ejecuta esto **una sola vez en una terminal privada de tu equipo** con Node.js:
+Si solo cambias el nombre de la variable, conserva el valor anterior. Si cambia la clave o el origen público, la aplicación no encontrará las salas del entorno anterior.
+
+Si aún no tienes una clave para `COLONYWAR_ROOM_STATE_KEY`, ejecuta esto **una sola vez en una terminal privada de tu equipo** con Node.js:
 
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
@@ -47,7 +49,7 @@ Copia los **43 caracteres** resultantes al campo de Vercel. No compartas la clav
 3. En hasta tres perfiles de navegador independientes, abre el mismo `/online` y usa el mismo código. Cada invitado debe ocupar un puesto distinto. Inicia la partida desde el primer perfil, haz una jugada y recarga el segundo: **debe volver al mismo asiento y mostrar la jugada**.
 4. En otro perfil sin sesión, comprueba que no se vea la sala y que no se pueda entrar si está llena, si la partida comenzó o si el código caducó o se reemplazó. En la pestaña **Red** de las herramientas del navegador, la respuesta de `/api/v1/private-room` debe llevar `Cache-Control: no-store`.
 
-Si la web carga pero las salas no están disponibles, revisa primero que estés en **Production**, que uses exactamente el dominio de `RISKON_PUBLIC_ORIGIN` y que hayas vuelto a desplegar después de guardar las variables. No habilites los secretos en **Preview** para resolverlo.
+Si la web carga pero las salas no están disponibles, revisa primero que estés en **Production**, que uses exactamente el dominio de `COLONYWAR_PUBLIC_ORIGIN` y que hayas vuelto a desplegar después de guardar las variables. No habilites los secretos en **Preview** para resolverlo.
 
 Si el `503` persiste incluso en una ventana privada, abre **Logs** en el proyecto de Vercel, selecciona **Production** y busca `[private-room]` justo después de volver a cargar `/online`. Un aviso `startup_failed` identifica la comprobación de arranque que falló; `request_failed` identifica un error inesperado al procesar la solicitud. La API sigue devolviendo el mismo error genérico. Comparte solo el código del aviso, nunca valores de variables, claves ni tokens.
 

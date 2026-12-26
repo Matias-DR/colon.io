@@ -14,10 +14,10 @@ export function createVercelRoomHandler(env = process.env, { fetch, now, warn = 
 
   let stage = 'invalid_public_origin';
   try {
-    const origin = new URL(env.RISKON_PUBLIC_ORIGIN);
-    if (origin.protocol !== 'https:' || origin.origin !== env.RISKON_PUBLIC_ORIGIN) return failStartup(stage);
+    const origin = new URL(env.COLONYWAR_PUBLIC_ORIGIN);
+    if (origin.protocol !== 'https:' || origin.origin !== env.COLONYWAR_PUBLIC_ORIGIN) return failStartup(stage);
     stage = 'invalid_room_state_key';
-    const secret = env.RISKON_ROOM_STATE_KEY ?? '';
+    const secret = env.COLONYWAR_ROOM_STATE_KEY ?? '';
     if (!/^[A-Za-z0-9_-]{43}$/.test(secret)) return failStartup(stage);
     const key = Buffer.from(secret, 'base64url');
     if (key.toString('base64url') !== secret) return failStartup(stage);

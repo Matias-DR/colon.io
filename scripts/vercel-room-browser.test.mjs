@@ -18,8 +18,8 @@ const mime = { js: 'application/javascript', css: 'text/css', html: 'text/html',
 test('two browser profiles play and reconnect using the production Vite entry and stateless Function', { timeout: 45_000 }, async t => {
   const redis = roomRedisFixture(Date.now);
   const env = {
-    VERCEL_ENV: 'production', RISKON_PUBLIC_ORIGIN: origin,
-    RISKON_ROOM_STATE_KEY: Buffer.alloc(32, 41).toString('base64url'),
+    VERCEL_ENV: 'production', COLONYWAR_PUBLIC_ORIGIN: origin,
+    COLONYWAR_ROOM_STATE_KEY: Buffer.alloc(32, 41).toString('base64url'),
     UPSTASH_REDIS_REST_URL: 'https://browser-fixture.upstash.io', UPSTASH_REDIS_REST_TOKEN: 'synthetic-test-only-token',
   };
   const deps = { fetch: async (_url, options) => Response.json({ result: await redis.command(JSON.parse(options.body)) }) };
