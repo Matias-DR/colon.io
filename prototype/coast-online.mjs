@@ -114,7 +114,7 @@ export function mountPrivateRooms() {
   }
 
   let quiet = true;
-  function paint() {
+  function paint({ rulesFocus } = {}) {
     const room = current.room;
     const locked = sending || connection !== 'ready';
     const message = notice ? t(...problems[notice]) : '';
@@ -177,7 +177,8 @@ export function mountPrivateRooms() {
       if (share) share.textContent = invite.code;
       const progress = lobby.querySelector('#coast-invite-progress');
       if (progress) progressRoot = createRoot(progress);
-      if (changedStage || (focus && !document.getElementById(focus))) document.getElementById('coast-room-title').focus();
+      if (rulesFocus) lobby.querySelector(rulesFocus).focus({ preventScroll: true });
+      else if (changedStage || (focus && !document.getElementById(focus))) document.getElementById('coast-room-title').focus();
       else if (focus) document.getElementById(focus)?.focus();
     }
     if (progressRoot) updateProgress();
@@ -334,7 +335,7 @@ export function mountPrivateRooms() {
   lobby.addEventListener('submit', async event => {
     event.preventDefault();
     if (event.target.id === 'coast-settings') {
-      if (await send('configure', { settings: readSettings(event.target) })) lobby.querySelector('#coast-edit')?.focus();
+      if (await send('configure', { settings: readSettings(event.target) })) lobby.querySelector('#coast-edit')?.focus({ preventScroll: true });
       return;
     }
     if (event.target.id !== 'coast-join') return;
@@ -350,8 +351,7 @@ export function mountPrivateRooms() {
     if (['edit', 'cancel', 'defaults'].includes(type)) {
       rulesDraft = type === 'cancel' ? null : type === 'defaults' ? DEFAULT_SETTINGS : current.room.settings ?? DEFAULT_SETTINGS;
       lobbyKey = null;
-      paint();
-      lobby.querySelector(rulesDraft ? '#coast-setting-maxPlayers' : '#coast-edit').focus();
+      paint({ rulesFocus: rulesDraft ? '#coast-setting-maxPlayers' : '#coast-edit' });
     }
     if (['create','invite','start','leave'].includes(type)) void send(type);
     if (type === 'copy' && invite?.code) {

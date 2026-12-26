@@ -88,6 +88,7 @@ html.ac-page:has(.ac-lobby) { scroll-padding-top: 4rem; }
 .ac-invite-line { display: grid; grid-template-columns: minmax(0,1fr); width: 100%; gap: 8px; }
 #amber-coast #coast-copy { height: auto; padding-block: 8px; white-space: normal; }
 #coast-invite-code { font-size: 1rem; overflow-wrap: anywhere; user-select: text; }
+#coast-invite-progress,
 #coast-invite-progress [data-slot="progress"] { height: 6px; }
 #coast-copy svg { position: absolute; inset: 0; margin: auto; visibility: hidden; }
 .ac-controlset[inert] { opacity: .55; }

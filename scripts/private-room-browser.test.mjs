@@ -87,6 +87,36 @@ test('the root and old seed URLs open the private lobby and a lone host cannot s
   assert.equal(await page.locator('#coast-map').count(), 0);
 });
 
+test('room rules keep the lobby scroll position when edited, reset, cancelled or saved', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { page } = await open(t, { viewport: { width: 390, height: 540 } });
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
+  await page.goto(web.origin + '/?lang=en');
+  await page.locator('#coast-create').click();
+  await page.locator('#coast-edit').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const action of ['edit', 'defaults', 'cancel', 'edit', 'save']) {
+    const button = page.locator('#coast-' + action);
+    const before = await button.evaluate(el => {
+      el.scrollIntoView({ block: 'center' });
+      return window.scrollY;
+    });
+    assert.ok(before > 0, action);
+    await button.click();
+    const focus = action === 'edit' || action === 'defaults' ? 'coast-setting-maxPlayers' : 'coast-edit';
+    await page.locator('#' + focus).waitFor();
+    const after = await page.evaluate(() => ({
+      y: window.scrollY, max: document.documentElement.scrollHeight - innerHeight,
+      focus: document.activeElement.id,
+    }));
+    assert.equal(after.focus, focus);
+    // Closing the taller form can shorten the page below the previous offset.
+    assert.equal(after.y, Math.min(before, after.max), action);
+  }
+});
+
 test('host edits match settings while a guest joins and both play the saved rules', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
