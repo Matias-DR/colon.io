@@ -158,20 +158,28 @@ test('the online entry presents a labeled POST form without a local fallback', a
   await page.route(url => url.pathname === api, route => route.fulfill({ json: { room: null } }));
   await page.goto(web.origin + '/online?lang=es');
   await page.getByRole('heading', { name: 'Sala privada', exact: true }).waitFor();
-  const join = page.getByRole('form', { name: 'Unirse con código' });
+  const join = page.getByRole('form', { name: 'O únete con un código', exact: true });
+  assert.equal(await join.count(), 1);
   assert.equal(await join.getAttribute('method'), 'post');
   assert.equal(await join.getByLabel('Código de invitación').isVisible(), true);
+  assert.doesNotMatch(await join.innerText(), /Código de invitación/i);
   assert.doesNotMatch(await page.locator('main').innerText(), /MESA EN LÍNEA|Invitar a amigos|Abre una mesa|Solo por invitación/i);
   await page.setViewportSize({ width: 1024, height: 800 });
   const card = page.locator('main [data-slot="card"]');
   assert.equal(await card.count(), 1);
+  const nickname = await card.getByLabel('Apodo').boundingBox();
   const create = await card.getByRole('button', { name: 'Crear sala privada' }).boundingBox();
   const rule = await card.locator('[data-slot="separator"][data-orientation="horizontal"]').boundingBox();
   assert.ok(rule.height > 0 && rule.width === create.width);
-  assert.ok(create.y + create.height < rule.y && rule.y + rule.height < (await join.boundingBox()).y);
+  assert.ok(nickname.y + nickname.height < rule.y && rule.y + rule.height < create.y);
+  assert.ok(create.y + create.height < (await join.boundingBox()).y);
   await page.setViewportSize({ width: 320, height: 700 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.equal(await page.getByRole('link', { name: 'Partida local' }).count(), 0);
+  await chooseLanguage(page, 'en');
+  const englishJoin = page.getByRole('form', { name: 'Or join with a code', exact: true });
+  assert.ok(await englishJoin.getByLabel('Invitation code').isVisible());
+  assert.doesNotMatch(await englishJoin.innerText(), /Invitation code/i);
 });
 
 test('join requires a complete invitation and stays disabled after a rejected code until edited', async t => {

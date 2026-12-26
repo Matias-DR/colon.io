@@ -1,5 +1,9 @@
 # Current handoff
 
+## Shared room nickname · 2026-12-26
+
+The [private room](private-online-rooms.md) card separates the shared nickname from both actions. “Or join with a code” introduces the field, which keeps its accessible name in both languages. See `prototype/coast-online.mjs` and `scripts/private-room-browser.test.mjs`. Verified the layout at 320 and 1024 px. Build and 129 Node tests passed. Chromium stalled; the failed and remaining checks passed in groups after rebuilding for concurrent lobby changes. **Next:** check the entry flow with a phone keyboard.
+
 ## Sticky lobby header · 2026-12-26
 
 The COLONYWAR lobby header stays visible during scroll. See `prototype/coast-online.css` and `scripts/coast-theme.test.cjs`. Reproduced the header scrolling away; verified its position and language control at 320–1280 px. Isolated build and 129 Node tests passed. Chromium: 126/127 initially; room rules scroll and header checks both passed after rebuilding. **Next:** check keyboard navigation on a phone.
