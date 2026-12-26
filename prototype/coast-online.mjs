@@ -148,9 +148,9 @@ export function mountPrivateRooms() {
       languageRoot?.unmount();
       clearProgress();
       document.documentElement.lang = lang;
-      document.title = t('Private room', 'Sala privada') + ' — Riskon';
+      document.title = t('Private room', 'Sala privada') + ' — COLONYWAR';
       lobby.innerHTML = `<header class="ac-top"><div class="ac-width ac-bar">
-        <a class="ac-brand" href="/?lang=${lang}">${icon('rose',31)}<strong>RISKON</strong></a>
+        <a class="ac-brand" href="/?lang=${lang}">${icon('rose',31)}<strong>COLONYWAR</strong></a>
         <nav aria-label="${t('Settings', 'Configuración')}">
         ${soundControls(lang, 'outline')}
         <div data-language-picker></div></nav>

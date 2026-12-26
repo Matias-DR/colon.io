@@ -23,7 +23,8 @@ test("Coast opens directly on a responsive private lobby without a text flash", 
   assert.equal(await page.locator('[aria-busy="true"]').count(), 1);
   await request.continue();
   await page.locator("#coast-create").waitFor();
-  assert.equal(await page.locator(".ac-brand").innerText(), "RISKON");
+  assert.equal(await page.locator(".ac-brand").innerText(), "COLONYWAR");
+  assert.equal(await page.title(), "Sala privada — COLONYWAR");
   assert.equal(await page.locator(".ac-table-tag,.ac-topline,.ac-main .ac-sub,.ac-over,footer").count(), 0);
   assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).fontSize), "18px");
   assert.equal(await page.locator("header nav a").count(), 0);
@@ -46,6 +47,8 @@ test("Coast keeps the mobile chart keyboard accessible without a location picker
   await roomFixture(page);
   await page.goto(web.origin + "/?lang=es");
   await page.locator("#coast-seats [aria-current=true]").waitFor();
+  assert.equal(await page.locator(".ac-brand").innerText(), "COLONYWAR");
+  assert.equal(await page.title(), "Costa Ámbar — COLONYWAR");
   const map = await page.locator("#coast-map").boundingBox();
   const header = await page.locator("header.ac-bar").boundingBox();
   const seats = await page.locator("#coast-seats").boundingBox();

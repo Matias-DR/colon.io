@@ -1,6 +1,6 @@
 const messages = {
   title: ["The Tidal Atlas", "Atlas de las Mareas"],
-  series: ["Riskon.io / Chart 03", "Riskon.io / Carta 03"],
+  series: ["COLONYWAR / Chart 03", "COLONYWAR / Carta 03"],
   back: ["All boards", "Todos los tableros"],
   skip: ["Skip to turn controls", "Ir a los controles del turno"],
   rules: ["Rules", "Reglas"],

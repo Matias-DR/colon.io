@@ -104,8 +104,8 @@ test("direct file launch shows bilingual preview instructions instead of inactiv
   const page = await browser.newPage();
   t.after(() => page.close());
   await page.goto(pathToFileURL(resolve(webRoot, "index.html")).href);
-  assert.equal(await page.title(), "Amber Coast — Riskon.io");
-  assert.equal(await page.getByRole("heading", { name: "Riskon.io", exact: true }).isVisible(), true);
+  assert.equal(await page.title(), "Amber Coast — COLONYWAR");
+  assert.equal(await page.getByRole("heading", { name: "COLONYWAR", exact: true }).isVisible(), true);
   assert.equal(await text(page, '[data-launch-title]'), "Amber Coast / Costa Ámbar");
   const instructions = page.getByRole("main");
   assert.equal(await instructions.getByText(/opening this HTML file directly/i).isVisible(), true);
@@ -118,8 +118,8 @@ test("direct file launch shows bilingual preview instructions instead of inactiv
 
 test("opens the shadcn picker by keyboard and click, and translates the interface", async (t) => {
   const page = await openMatch(t);
-  assert.equal(await page.title(), "The Estuary — Riskon.io");
-  assert.equal(await text(page, '[data-i18n="fieldTrial"]'), "Riskon.io field trial");
+  assert.equal(await page.title(), "The Estuary — COLONYWAR");
+  assert.equal(await text(page, '[data-i18n="fieldTrial"]'), "COLONYWAR field trial");
   assert.equal(await page.locator("#startup").isVisible(), false);
   const picker = page.getByRole("combobox", { name: "Language" });
   assert.equal(await picker.getAttribute("data-slot"), "select-trigger");
@@ -131,9 +131,9 @@ test("opens the shadcn picker by keyboard and click, and translates the interfac
   assert.equal(await pickerIsOpen(page), false);
   assert.equal(await picker.textContent(), "English");
   await changeLanguage(page, "es");
-  assert.equal(await page.title(), "El estuario — Riskon.io");
-  assert.equal(await page.getByRole("heading", { name: "Riskon.io", exact: true }).isVisible(), true);
-  assert.equal(await text(page, '[data-i18n="fieldTrial"]'), "Prueba de campo de Riskon.io");
+  assert.equal(await page.title(), "El estuario — COLONYWAR");
+  assert.equal(await page.getByRole("heading", { name: "COLONYWAR", exact: true }).isVisible(), true);
+  assert.equal(await text(page, '[data-i18n="fieldTrial"]'), "Prueba de campo de COLONYWAR");
   assert.equal(await page.getByRole("combobox", { name: "Idioma" }).count(), 1);
   assert.equal(await text(page, "#command-title"), "Elige cómo jugar");
   assert.match(await text(page, "#map-title"), /Vado de Piedra/);

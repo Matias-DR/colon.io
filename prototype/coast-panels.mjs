@@ -28,7 +28,7 @@ export function shell(lang) {
     </div>`)}<ol id="coast-seats"></ol>
   </section>`;
   return `<header class="ac-bar ac-match-bar">
-    <div class="ac-identity"><a class="ac-brand" href="?lang=${lang}">${icon('rose',36)}<strong>RISKON</strong></a>
+    <div class="ac-identity"><a class="ac-brand" href="?lang=${lang}">${icon('rose',36)}<strong>COLONYWAR</strong></a>
       <h1>${t('Amber Coast','Costa Ámbar')}</h1></div>
     <nav aria-label="${t('Table controls','Controles de mesa')}">${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav') }
     <div data-language-picker></div>

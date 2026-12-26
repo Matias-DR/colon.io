@@ -56,6 +56,8 @@ test("the option opens a large playable chart without replacing a classic save",
   await page.reload();
   await page.getByRole("link", { name: "The Tidal Atlas · 3 players" }).click();
   await page.locator("#tidal-atlas .atlas-chart").waitFor();
+  assert.equal(await page.title(), "The Tidal Atlas — COLONYWAR");
+  assert.equal(await page.locator(".atlas-kicker").first().textContent(), "COLONYWAR / Chart 03");
   assert.equal(await page.locator("svg [data-route-id]").count(), 69);
   assert.equal(await page.locator("svg [data-site]").count(), 42);
   assert.equal(await page.locator("svg [data-district]").count(), 6);

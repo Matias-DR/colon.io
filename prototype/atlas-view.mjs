@@ -109,7 +109,7 @@ export function mountAtlas() {
 
   function localize() {
     document.documentElement.lang = language ? "es" : "en";
-    document.title = t("title") + " — Riskon.io";
+    document.title = t("title") + " — COLONYWAR";
     for (const node of root.querySelectorAll("[data-copy]")) node.textContent = t(node.dataset.copy);
     for (const node of root.querySelectorAll("[data-tool]")) {
       node.setAttribute("aria-label", t(node.dataset.tool));

@@ -134,7 +134,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     clock.unmount();
     hideSeed();
     document.documentElement.lang=lang;
-    document.title=t('Amber Coast','Costa Ámbar')+' — Riskon.io';
+    document.title=t('Amber Coast','Costa Ámbar')+' — COLONYWAR';
     root.innerHTML=shell(lang);
     languageRoot = mountCoastLanguage(root, lang, changeLanguage, { 'data-ui': 'language' });
     root.append(robber);

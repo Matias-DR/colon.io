@@ -800,7 +800,10 @@ body:has(#match.board:not([hidden])) > footer { display: none; }
   .board .tide { font-size: .72rem; }
 }
 
-@media (max-width: 24rem) {
+@media (max-width: 28rem) {
+  body:has(#match.board:not([hidden])) > .masthead h1 {
+    font-size: clamp(1.15rem, 6vw, 1.65rem);
+  }
   .masthead-controls label {
     position: absolute;
     inline-size: 1px;

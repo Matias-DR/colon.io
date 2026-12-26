@@ -1,5 +1,5 @@
 const messages = {
-  pageTitle: ["The Estuary — Riskon.io", "El estuario — Riskon.io"],
+  pageTitle: ["The Estuary — COLONYWAR", "El estuario — COLONYWAR"],
   board: ["Estuary strategy game", "Estrategia en el estuario"],
   edition: ["Local playtest", "Prueba local"],
   language: ["Language", "Idioma"],
@@ -102,7 +102,7 @@ const messages = {
     "The game saves confirmed moves in this browser. After reloading, choose Continue. Unrevealed contest choices are not saved.",
     "El juego guarda las jugadas confirmadas en este navegador. Si recargas la página, elige Continuar. Las elecciones de una disputa que aún no se han revelado no se guardan.",
   ],
-  fieldTrial: ["Riskon.io field trial", "Prueba de campo de Riskon.io"],
+  fieldTrial: ["COLONYWAR field trial", "Prueba de campo de COLONYWAR"],
   provisional: ["Rules and balance may change.", "Las reglas y el equilibrio pueden cambiar."],
   beforeTurn: ["Before the first turn", "Antes del primer turno"],
   roundTurn: ["Round {round} of {rounds} · Player {seat}", "Ronda {round} de {rounds} · Jugador {seat}"],
