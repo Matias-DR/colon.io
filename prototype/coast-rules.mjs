@@ -87,11 +87,12 @@ function validRandom(random) {
   return Number.isFinite(value) ? Math.min(Math.max(value, 0), 1 - Number.EPSILON) : 0;
 }
 
-export function createMatch(board, { players = 4, random = Math.random, checkpointState } = {}) {
+export function createMatch(board, { players = 4, random = Math.random, checkpointState, settings = {} } = {}) {
   if (!board?.vertices || !board?.edges || !board?.tiles
     || !Number.isInteger(players) || players < 2 || players > 4) {
     throw new TypeError('Invalid board or player count');
   }
+  const { victoryPoints = 10, discardLimit = 7, playerTrades = true } = settings;
 
   const playerStates = checkpointState?.players ?? Array.from({ length: players }, (_, id) => ({
     id,
@@ -175,6 +176,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
   }
 
   function tradeActions(seat) {
+    if (!playerTrades) return [];
     const { from, to, replies } = state.offer;
     if (seat === from && replies) {
       const actions = [{ type: 'cancel' }];
@@ -307,10 +309,12 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
       }
     }
 
-    for (const give of RESOURCES) {
-      for (const get of RESOURCES) {
-        if (give === get || player.resources[give] < 1) continue;
-        actions.push({ type: 'offer', give: { [give]: 1 }, get: { [get]: 1 } });
+    if (playerTrades) {
+      for (const give of RESOURCES) {
+        for (const get of RESOURCES) {
+          if (give === get || player.resources[give] < 1) continue;
+          actions.push({ type: 'offer', give: { [give]: 1 }, get: { [get]: 1 } });
+        }
       }
     }
 
@@ -367,7 +371,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
       player.publicPoints = player.points - player.development.vp;
     }
     const activePlayer = playerStates[state.turn];
-    if (activePlayer.points < 10) return;
+    if (activePlayer.points < victoryPoints) return;
     state.winner = activePlayer.id;
     state.phase = 'finished';
     for (const player of playerStates) player.publicPoints = player.points;
@@ -426,7 +430,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     for (let offset = 0; offset < players; offset++) {
       const seat = (state.turn + offset) % players;
       const handSize = resourceTotal(playerStates[seat].resources);
-      if (handSize > 7) {
+      if (handSize > discardLimit) {
         state.discardQueue.push({ seat, remaining: Math.floor(handSize / 2) });
       }
     }
@@ -633,7 +637,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
       }
       case 'offer': {
         const directed = Object.hasOwn(action, 'player');
-        if (state.phase !== 'main' || directed && (!Number.isInteger(action.player)
+        if (!playerTrades || state.phase !== 'main' || directed && (!Number.isInteger(action.player)
           || action.player < 0 || action.player >= players || action.player === playerId)
           || !validBundle(action.give) || !validBundle(action.get)) return false;
         if (RESOURCES.some(resource =>

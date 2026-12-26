@@ -147,9 +147,9 @@ function validCheckpoint(checkpoint) {
   }
 }
 
-function createMatchAdapter({ players, seed, random, state, journal: savedJournal = [], nextEvent: savedNextEvent = 1 }) {
+function createMatchAdapter({ players, seed, random, settings, state, journal: savedJournal = [], nextEvent: savedNextEvent = 1 }) {
   const board = generateIsland(seed);
-  const engine = createMatch(board, { players, random: random ?? secureRandom, checkpointState: state });
+  const engine = createMatch(board, { players, random: random ?? secureRandom, checkpointState: state, settings });
   const journal = clone(savedJournal);
   let nextEvent = savedNextEvent;
 
@@ -213,10 +213,10 @@ function createMatchAdapter({ players, seed, random, state, journal: savedJourna
   return Object.freeze({ view, act, checkpoint });
 }
 
-export function restoreOnlineMatch(checkpoint, { random } = {}) {
+export function restoreOnlineMatch(checkpoint, { random, settings } = {}) {
   if (!validCheckpoint(checkpoint)) throw new TypeError('Invalid match checkpoint');
   if (random !== undefined && typeof random !== 'function') throw new TypeError('Invalid random source');
-  return createMatchAdapter({ players: checkpoint.players, seed: checkpoint.seed, random,
+  return createMatchAdapter({ players: checkpoint.players, seed: checkpoint.seed, random, settings,
     state: clone(checkpoint.state), journal: checkpoint.journal, nextEvent: checkpoint.nextEvent });
 }
 
@@ -239,7 +239,7 @@ function visibleOffer(state, seat) {
   };
 }
 
-export function createOnlineMatch({ players, seed, random } = {}) {
+export function createOnlineMatch({ players, seed, random, settings } = {}) {
   if (!Number.isInteger(players) || players < 2 || players > 4) {
     throw new TypeError('Invalid player count');
   }
@@ -249,5 +249,5 @@ export function createOnlineMatch({ players, seed, random } = {}) {
     throw new TypeError('Invalid seed');
   }
   if (random !== undefined && typeof random !== 'function') throw new TypeError('Invalid random source');
-  return createMatchAdapter({ players, seed: publicSeed, random });
+  return createMatchAdapter({ players, seed: publicSeed, random, settings });
 }

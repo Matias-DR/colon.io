@@ -22,6 +22,35 @@ function opening(match, players) {
   assert.equal(sites.length > 0, true);
 }
 
+test('restoring with room settings enforces rules without changing checkpoint or view shapes', () => {
+  const settings = { victoryPoints: 5, discardLimit: 3, playerTrades: false };
+  const game = createOnlineMatch({ players: 2, seed: 'settings', settings, random: () => 0 });
+  opening(game, 2);
+  const saved = game.checkpoint();
+  assert.deepEqual(Object.keys(saved).sort(), ['journal', 'nextEvent', 'players', 'seed', 'state', 'version']);
+  assert.equal(Object.hasOwn(game.view(0), 'settings'), false);
+  saved.state.players[0].resources = { wood: 4, brick: 0, sheep: 0, wheat: 0, ore: 0 };
+  const rolls = [0, 5 / 6]; let i = 0;
+  const restored = restoreOnlineMatch(saved, { settings, random: () => rolls[i++ % 2] });
+  assert.equal(restored.act(0, { type: 'roll' }), true);
+  assert.equal(restored.view(0).state.phase, 'discard');
+  assert.equal(restored.view(0).state.discardRemaining, 2);
+
+  const main = game.checkpoint(); main.state.phase = 'main';
+  main.state.players[0].resources = { wood: 4, brick: 0, sheep: 0, wheat: 0, ore: 0 };
+  const noTrades = restoreOnlineMatch(main, { settings });
+  assert(!noTrades.view(0).legal.some(action => action.type === 'offer'));
+  assert.equal(noTrades.act(0, { type: 'offer', give: { wood: 1 }, get: { brick: 1 } }), false);
+  assert(noTrades.view(0).legal.some(action => action.type === 'bank'));
+
+  const win = game.checkpoint();
+  for (let vertex = 0; vertex < 5; vertex++) win.state.buildings[vertex] = { owner: 0, kind: 'settlement' };
+  assert.equal(restoreOnlineMatch(win, { settings, random: () => 0 }).act(0, { type: 'roll' }), true);
+  const winner = restoreOnlineMatch(win, { settings, random: () => 0 });
+  winner.act(0, { type: 'roll' });
+  assert.equal(winner.view(0).state.winner, 0);
+});
+
 test('2- and 4-seat matches complete legal openings and advance through server rolls', () => {
   for (const players of [2, 4]) {
     const match = createOnlineMatch({ players, seed: `opening-${players}`, random: () => 0 });

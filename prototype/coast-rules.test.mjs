@@ -12,6 +12,32 @@ function fixture() {
 }
 const passSetup = (m) => { const vertices=[0,4,8,12,14,10,6,2], edges=[0,4,8,12,14,10,6,2]; for(let i=0;i<vertices.length;i++){m.act({type:'settlement',vertex:vertices[i]});m.act({type:'road',edge:edges[i]});} };
 
+test('configured victory points determine when the active player wins', () => {
+ const m=createMatch(fixture(),{random:()=>0,settings:{victoryPoints:5}}); passSetup(m);
+ for(const vertex of [0,4,8,12,14]) m.state.buildings[vertex]={owner:0,kind:'settlement'};
+ assert.equal(m.act({type:'roll'}),true);
+ assert.equal(m.state.winner,0); assert.equal(m.state.phase,'finished');
+});
+
+test('configured discard limit triggers only above the limit and discards half', () => {
+ let rolling=false, i=0; const m=createMatch(fixture(),{settings:{discardLimit:3},random:()=>rolling?[0,5/6][i++%2]:0});
+ passSetup(m); m.state.players[0].resources={wood:4,brick:0,sheep:0,wheat:0,ore:0};
+ m.state.players[1].resources={wood:3,brick:0,sheep:0,wheat:0,ore:0}; rolling=true;
+ assert.equal(m.act({type:'roll'}),true); assert.equal(m.state.phase,'discard');
+ assert.deepEqual(m.state.discardQueue,[{seat:0,remaining:2}]);
+});
+
+test('disabled player trades reject both offer forms while retaining bank trades', () => {
+ const m=createMatch(fixture(),{random:()=>0,settings:{playerTrades:false}}); passSetup(m); m.act({type:'roll'});
+ m.state.players[0].resources.wood=4;
+ assert(!m.legalActions().some(a=>a.type==='offer'));
+ const before=structuredClone(m.state);
+ for(const extra of [{},{player:1}]) assert.equal(m.act({type:'offer',give:{wood:1},get:{brick:1},...extra}),false);
+ assert.deepEqual(m.state,before);
+ assert(m.legalActions().some(a=>a.type==='bank'&&a.give==='wood'&&a.get==='brick'));
+ assert.equal(m.act({type:'bank',give:'wood',get:'brick'}),true);
+});
+
 test('setup snake, production, legal graph constraints and atomic invalid action', () => {
  const m=createMatch(fixture(),{random:()=>0});
  assert.equal(m.state.actor,0); assert(m.legalActions().some(a=>a.type==='settlement'));
