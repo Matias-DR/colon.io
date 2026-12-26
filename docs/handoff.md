@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast inventory icons · 2026-12-26
+
+[Development cards](amber-coast.md) now share the resource grid and show five distinct icons at every size. See `art/coast-development.blend`, `prototype/coast-development.webp`, `prototype/coast-panels.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Reproduced hidden icons at 320 px and overlapping names at 670 px. Isolated build and 129 Node tests passed. Chromium: 103 passed initially; the updated purchase check and 22 remaining room checks passed separately after a stall. **Next:** check the compact hand on a physical phone.
+
 ## Coast discard sound · 2026-12-26
 
 [Amber Coast](amber-coast.md) plays a double card swish and high chime only when it becomes your turn to discard. See `prototype/coast-{foley,sound-events}.mjs`, their tests and the Coast browser fixture and tests. Reproduced the missing cue. Isolated build, 129 Node and 124 Chromium tests passed. **Next:** check the contrast with the robber prompt on a phone speaker.

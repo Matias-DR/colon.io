@@ -44,6 +44,8 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 **Your resources** stays fixed against the left and bottom edges, even when folded. This browser remembers folded sections across turns, language changes and reloads. If storage is unavailable, changes last only while the game is open.
 
+Owned development cards line up beneath resources. Look for the sword and shield (Knight), hammer (Road building), harvest basket (Year of plenty), coins (Monopoly) and star medal (Victory point). Each number shows how many you hold. Narrow layouts keep the icons and counts visible even when names do not fit.
+
 **Reset layout:** Use the circular arrow next to **+** to restore the default folded sections without changing the match or zoom.
 
 | Decision | Rule |

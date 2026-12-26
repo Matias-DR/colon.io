@@ -85,10 +85,27 @@ function turnAction(s,mode,t) {
   }
 }
 
+function handFace(art,name,count) {
+  return `<span class="ac-resource-art">${art}</span><span>${name}</span><b>${count}</b>`;
+}
+
+function developmentCard(type,count,lang,enabled) {
+  const t=dict(lang), name=label(type,lang);
+  const caption={
+    'road-building':t('Roads','Caminos'),
+    plenty:t('Plenty','Cosecha'),
+    vp:t('Victory','Victoria'),
+  }[type] ?? name;
+  const art='<span class="ac-icon" aria-hidden="true"></span>';
+  return btn('dev',handFace(art,caption,count),'ac-resource ac-card',{
+    'data-card':type, disabled:!enabled, title:name, 'aria-label':`${name}: ${count}`,
+  });
+}
+
 function resourceHand(cards,lang,discarding) {
   const t=dict(lang);
   const row=RESOURCES.map(r=>{
-    const face=`<span class="ac-resource-art">${icon(r,37)}</span><span>${label(r,lang)}</span><b>${cards[r]}</b>`;
+    const face=handFace(icon(r,37),label(r,lang),cards[r]);
     if(!discarding) return `<div class="ac-resource ac-${r}" data-resource="${r}">${face}</div>`;
     return btn('discard-add',face,`ac-resource ac-${r}`,{'data-resource':r});
   }).join('');
@@ -254,7 +271,8 @@ export function commandPanel(match,legal,mode,lang,table = {}) {
   let specials='';
   if((phase==='roll'||phase==='main') && !mapMode) {
     const cards=Object.keys(p.development).filter(k=>p.development[k]>0);
-    if(cards.length) specials=`<div class="ac-specials">${cards.map(k=>btn('dev',icon('cards',37)+`<span>${label(k,lang)}</span><b>×${p.development[k]}</b>`,'ac-card',{'data-card':k,disabled:!available(k)})).join('')}</div>`;
+    if(cards.length) specials=`<div class="ac-specials">${cards.map(k=>
+      developmentCard(k,p.development[k],lang,available(k))).join('')}</div>`;
   }
   const html=[
     title && `<h2>${title}</h2>`,

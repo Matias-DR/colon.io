@@ -510,7 +510,7 @@ test('special cards share the resource hand without scrolling or covering turn a
   const page = await open(t, 320, 'monopoly');
   const command = page.locator('#coast-command');
   const hand = page.locator('#coast-hand');
-  for (const [width, height] of [[320, 640], [640, 320], [844, 390], [1280, 620]]) {
+  for (const [width, height] of [[320, 640], [640, 320], [670, 700], [844, 390], [1280, 620], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => {
@@ -523,7 +523,22 @@ test('special cards share the resource hand without scrolling or covering turn a
     ]), ['visible', true, true]);
     assert.equal(await hand.locator('[data-card]').count(), 5);
     assert.equal(await hand.locator('[data-card=vp]').isDisabled(), true);
-    assert.match(await hand.locator('[data-card=knight]').innerText(), /×2/);
+    const cards = await hand.locator('[data-resource], [data-card]').evaluateAll(items => items.map(item => {
+      const icon = item.querySelector('.ac-icon');
+      const box = item.getBoundingClientRect();
+      const art = icon.getBoundingClientRect();
+      const style = getComputedStyle(icon);
+      return {
+        shape: { x:box.x, width:box.width, height:box.height, iconWidth:art.width, iconHeight:art.height },
+        sprite: style.backgroundImage === 'none' ? null : style.backgroundPosition,
+        count: item.querySelector('b').textContent,
+      };
+    }));
+    assert.deepEqual(cards.slice(5).map(card => card.shape), cards.slice(0,5).map(card => card.shape));
+    const specials = cards.slice(5);
+    assert.ok(specials.every(card => card.sprite && card.shape.iconWidth > 0));
+    assert.equal(new Set(specials.map(card => card.sprite)).size, 5);
+    assert.deepEqual(specials.map(card => card.count), ['2', '1', '1', '1', '1']);
     assert.equal(await hand.evaluate(el => [el, ...el.querySelectorAll('[data-card]')].every(card =>
       card.scrollWidth <= card.clientWidth && card.scrollHeight <= card.clientHeight)), true);
     assert.equal(await page.locator('#coast-command button, #coast-hand [data-card]').evaluateAll(items =>
@@ -560,18 +575,23 @@ test('building and development choices use the resource card layout and keep the
     ['2 Trigo','3 Mineral'], ['1 Lana','1 Trigo','1 Mineral'],
   ]);
   await page.locator('[data-build=buy]').click();
-  assert.match(await page.locator('[data-ui=dev]').innerText(), /×1/);
+  assert.equal(await page.locator('[data-ui=dev] b').innerText(), '1');
   const cards = page.locator('[data-build], [data-ui=dev]');
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height:720 });
     assert.equal(await cards.evaluateAll(items => {
-      const reference = getComputedStyle(document.querySelector('[data-resource]'));
+      const resource = document.querySelector('#coast-hand [data-resource]');
+      const reference = getComputedStyle(resource);
+      const resourceArt = resource.querySelector('.ac-icon').getBoundingClientRect();
       return items.length === 5 && items.every(item => {
         const style = getComputedStyle(item);
         const art = item.querySelector('.ac-icon').getBoundingClientRect();
+        const aligned = item.hasAttribute('data-card')
+          ? item.offsetWidth === resource.offsetWidth && item.offsetHeight === resource.offsetHeight &&
+            art.width === resourceArt.width && art.left === resourceArt.left
+          : art.width >= 28 && Math.abs(art.left + art.width/2 - item.getBoundingClientRect().left - item.offsetWidth/2) < 1;
         return style.borderTopWidth === reference.borderTopWidth && style.borderRadius === reference.borderRadius &&
-          style.backgroundImage.includes('gradient') && art.width >= 28 &&
-          Math.abs(art.left + art.width/2 - item.getBoundingClientRect().left - item.offsetWidth/2) < 1 &&
+          style.backgroundImage.includes('gradient') && aligned &&
           item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight;
       });
     }), true);
