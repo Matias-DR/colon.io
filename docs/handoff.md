@@ -1,5 +1,9 @@
 # Current handoff
 
+## Private match settings · 2026-12-26
+
+After creating a room, the host can [edit six rules](private-online-rooms.md#interface-v1). Guests see the saved values. Starting freezes them. See [verification](../odd/tasks/host-match-settings.md), `prototype/coast-{settings,room-settings,online,rules}.mjs` and `server/private-room-api.mjs`. Isolated build and 126 Node tests passed. Chromium stalled; remaining cases passed in groups, including one timing retry. Independent API, restore and 320 px checks passed. **Next:** try editing and starting on a physical phone.
+
 ## Coast match layout · 2026-12-22
 
 [Amber Coast](amber-coast.md) has a fixed header, a right shadcn sidebar for the turn, players and log, and bottom-center dice. Only the hand moves. See `prototype/coast-{panels,app,widgets}.mjs`, `coast.css`, `components/ui/sidebar.jsx` and `ui/primitives.jsx`. Isolated build and 118 Node checks passed. Chromium: 119/120 initially; both Coast theme checks passed after accounting for the mobile header. **Next:** check folding the log and rolling on a physical phone in landscape.
