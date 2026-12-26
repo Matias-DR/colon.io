@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast discard sound · 2026-12-26
+
+[Amber Coast](amber-coast.md) plays a double card swish and high chime only when it becomes your turn to discard. See `prototype/coast-{foley,sound-events}.mjs`, their tests and the Coast browser fixture and tests. Reproduced the missing cue. Isolated build, 129 Node and 124 Chromium tests passed. **Next:** check the contrast with the robber prompt on a phone speaker.
+
 ## COLONYWAR · 2026-12-26
 
 Web titles and headers now use **COLONYWAR**. The Estuary title scales down on phones. Both `server/serve.mjs` and `server/vercel-private-room.mjs` read `COLONYWAR_PUBLIC_ORIGIN`; the Function also requires `COLONYWAR_ROOM_STATE_KEY`. Builds, 128 Node tests, the local Vercel browser fixture and independent configuration checks passed. Chromium: 109 passed before a stalled room group was stopped; 13 remaining cases and 31 checks including the corrected header passed separately. **Next:** the owner confirms [Production variables](vercel-private-rooms.md) and deploys the matching code. Keep the existing key value. A new origin or key isolates previous rooms.

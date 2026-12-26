@@ -1281,6 +1281,20 @@ async function listenForCues(page) {
   await page.locator('[data-ui=zoom-in]').click();
 }
 
+test('discard prompt sounds once before card selection and differs from robber placement', async t => {
+  const page = await open(t, 1280, 'roll-to-discard');
+  await listenForCues(page);
+  await page.locator('.ac-roll').click();
+  await page.locator('#amber-coast[data-phase=discard]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>cues), [.76, .54]);
+  const hand = page.locator('#coast-hand');
+  for (let i = 0; i < 4; i++) await hand.locator('[data-resource=wood]').click();
+  assert.deepEqual(await page.evaluate(()=>cues), [.76, .54]);
+  await hand.getByRole('button', { name:'Descartar', exact:true }).click();
+  await page.locator('#amber-coast[data-phase=robber]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>cues), [.76, .54, .58]);
+});
+
 test('a seven sounds the placement prompt separately from the roll and the move', async t => {
   const page = await open(t, 1280, 'roll');
   await listenForCues(page);

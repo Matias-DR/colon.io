@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SAMPLE_RATE, renderCue } from './coast-foley.mjs';
 
-const names = ['roll', 'harvest', 'road', 'settlement', 'city', 'buy', 'offer', 'accept', 'decline', 'robberPrompt', 'robber', 'steal', 'turn', 'warning', 'tick', 'join', 'leave', 'start', 'victory'];
+const names = ['roll', 'harvest', 'road', 'settlement', 'city', 'buy', 'offer', 'accept', 'decline', 'discardPrompt', 'robberPrompt', 'robber', 'steal', 'turn', 'warning', 'tick', 'join', 'leave', 'start', 'victory'];
 
 test('every cue is deterministic, audible, bounded mono PCM with quiet boundaries', () => {
   assert.ok(SAMPLE_RATE >= 22050);

@@ -26,12 +26,12 @@ async function roomFixture(page, stage = 'opening') {
     // Double threes pay wood to both the viewer and a rival.
     game = restoreOnlineMatch(game.checkpoint(), { random:()=>.4 });
   }
-  if (['discard', 'waiting-for-discard', 'guest-discard'].includes(stage)) {
+  if (['roll-to-discard', 'discard', 'waiting-for-discard', 'guest-discard'].includes(stage)) {
     const saved = game.checkpoint();
-    const discarder = stage === 'discard' ? 0 : 1;
+    const discarder = stage === 'discard' || stage === 'roll-to-discard' ? 0 : 1;
     saved.state.players[discarder].resources = { wood:4, brick:1, sheep:0, wheat:2, ore:2 };
     game = restoreOnlineMatch(saved, { random });
-    move(0, { type:'roll' });
+    if (stage !== 'roll-to-discard') move(0, { type:'roll' });
   }
   if (['main', 'build', 'monopoly', 'offer', 'trading'].includes(stage)) {
     move(0, { type:'roll' });

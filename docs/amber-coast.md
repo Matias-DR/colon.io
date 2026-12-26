@@ -65,7 +65,9 @@ The reference for the mechanics is the [Colonist base rules](https://colonist.io
 
 ### Sound settings
 
-After your first interaction, dice tumble, paid resources slide into your hand as a single batch, pieces land with different weights, and buying a card sounds like drawing from a deck. Trades, moving the robber and theft have their own cues. If you roll a seven, a descending chime tells you when to place the robber, after everyone has finished discarding.
+After your first interaction, dice tumble, paid resources slide into your hand as a single batch, pieces land with different weights, and buying a card sounds like drawing from a deck. Trades, moving the robber and theft have their own cues.
+
+After a seven, only the player who needs to discard next hears two quick card swishes and a high chime. Selecting cards does not repeat the sound. Once everyone has finished discarding, a descending chime tells the roller to place the robber.
 
 Only you hear your turn's countdown: a double chime at ten seconds, then a tick each second down to one, even if another player is discarding or responding to an offer. A separate chime marks the start of your turn, and a short melody plays if you win.
 

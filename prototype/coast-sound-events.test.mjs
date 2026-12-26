@@ -21,6 +21,19 @@ test('confirmed physical actions have distinct cues; one collection per paid bat
   assert.deepEqual(cues([]), []);
 });
 
+test('only the next discarder gets a prompt, not a repeat for each card', () => {
+  const discard = { ...state, phase:'discard', dice:[4, 3] };
+  const guest = { ...discard, actor:1 };
+  assert.deepEqual(cues([action('roll')], { state:discard }), ['roll', 'discardPrompt']);
+  assert.deepEqual(cues([action('roll')], { state:guest, viewer:1 }), ['discardPrompt']);
+  for (const type of ['discard', 'discard-set']) {
+    assert.deepEqual(cues([action(type)], { state:guest, viewer:1 }), ['discardPrompt']);
+    assert.deepEqual(cues([action(type)], { state:guest }), []);
+  }
+  assert.deepEqual(cues([action('discard')], { state:discard }), []);
+  assert.deepEqual(cues([], { state:discard }), []);
+});
+
 test('a seven prompts only the player placing the robber, after any required discards', () => {
   const robber = { ...state, phase:'robber', dice:[4, 3] };
   const roll = action('roll');

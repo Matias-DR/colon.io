@@ -18,10 +18,16 @@ export function matchSounds({ entries, viewer, state, previousKey, harvested, fl
     if (mine && a.type === 'bank') foreground = 'accept';
   }
   if (foreground) sounds.push({ name: foreground });
+  const last = entries.at(-1);
+  const lastAction = last?.a.type;
+  const discarded = lastAction === 'discard' || lastAction === 'discard-set';
+  // Single-card discards can leave the same player at the front of the queue.
+  if (state.phase === 'discard' && state.actor === viewer &&
+      (lastAction === 'roll' || (discarded && last.actor !== viewer))) {
+    sounds.push({ name: 'discardPrompt', delay: foreground === 'roll' ? .70 : 0 });
+  }
   // A knight can also enter this phase, even after a seven in the same turn.
-  const lastAction = entries.at(-1)?.a.type;
-  if (state.phase === 'robber' && state.actor === viewer &&
-      ['roll', 'discard', 'discard-set'].includes(lastAction)) {
+  if (state.phase === 'robber' && state.actor === viewer && (lastAction === 'roll' || discarded)) {
     sounds.push({ name: 'robberPrompt', delay: foreground === 'roll' ? .70 : 0 });
   }
   if (harvested) {
