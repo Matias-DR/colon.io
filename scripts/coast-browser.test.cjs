@@ -550,19 +550,56 @@ test('special cards share the resource hand without scrolling or covering turn a
   }
 });
 
-test('a development card requires a resource selection and submits the chosen action', async t => {
+test('Monopoly explains what every rival gives up in both languages', async t => {
   const page = await open(t, 360, 'monopoly');
   await page.locator('[data-card=monopoly]').click();
+  const form = page.locator('#coast-card');
+  assert.match(await form.innerText(), /Elige un recurso\. Tus rivales te darán todas sus cartas de ese tipo\./);
+  await page.keyboard.press('Escape');
+  await chooseLanguage(page, 'en');
+  await page.locator('[data-card=monopoly]').click();
+  assert.match(await form.innerText(), /Choose a resource\. Your opponents give you all their cards of that type\./);
+});
+
+test('Monopoly shows five illustrated cards and submits only the confirmed resource', async t => {
+  const page = await open(t, 320, 'monopoly');
+  await page.locator('[data-card=monopoly]').click();
+  const form = page.locator('#coast-card');
+  assert.equal(await form.getByRole('combobox').count(), 0);
+  assert.equal(await form.getByRole('radio').count(), 5);
+  const submit = form.getByRole('button', { name:'Jugar carta' });
+  assert.ok(await submit.isDisabled());
+  assert.equal(await form.evaluate(el => el.checkValidity()), false);
+  for (const name of ['Madera', 'Ladrillo', 'Lana', 'Trigo', 'Mineral']) {
+    const card = form.locator('label').filter({ hasText:name });
+    assert.ok(await card.locator('.ac-icon').isVisible());
+    assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth));
+  }
+  assert.ok(await page.locator('#coast-dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await form.getByRole('radio', { name:'Madera' }).click();
+  await form.getByRole('radio', { name:'Mineral' }).click();
+  assert.ok(await form.getByRole('radio', { name:'Mineral' }).isChecked());
+  assert.equal(await form.getByRole('radio', { checked:true }).count(), 1);
+  assert.equal(await form.evaluate(el => el.checkValidity()), true);
+  const sent = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/v1/private-room'));
+  await submit.click();
+  assert.deepEqual((await sent).postDataJSON().action, { type:'monopoly', resource:'ore' });
+  await form.waitFor({ state:'hidden' });
+});
+
+test('Year of Plenty still requires a pair and submits the chosen resources', async t => {
+  const page = await open(t, 360, 'monopoly');
+  await page.locator('[data-card=plenty]').click();
   const form = page.locator('#coast-card');
   const picker = form.getByRole('combobox', { name: 'Elige recursos' });
   assert.equal(await picker.getAttribute('data-slot'), 'select-trigger');
   assert.equal(await form.evaluate(el => el.checkValidity()), false);
   await picker.click();
-  await page.getByRole('option', { name:'Madera', exact:true }).click();
+  await page.getByRole('option', { name:'Madera + Ladrillo', exact:true }).click();
   assert.equal(await form.evaluate(el => el.checkValidity()), true);
   const sent = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/v1/private-room'));
   await form.locator('[type=submit]').click();
-  assert.deepEqual((await sent).postDataJSON().action, { type:'monopoly', resource:'wood' });
+  assert.deepEqual((await sent).postDataJSON().action, { type:'plenty', first:'wood', second:'brick' });
   await form.waitFor({ state:'hidden' });
 });
 

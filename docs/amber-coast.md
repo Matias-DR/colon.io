@@ -57,7 +57,7 @@ Owned development cards line up beneath resources. Look for the sword and shield
 | Bank and ports | Open **Trade** to see your best rate for each resource, even if you’re short on cards. A generic port (3:1) replaces the bank (4:1). Each specialized port adds a separate 2:1 choice, such as **Timber 2:1**. Select a rate, choose what to give and receive, then confirm with **Make exchange**. Only exchanges you can pay for and the bank can supply are enabled. |
 | When seven appears | A hand above the chosen limit (default seven cards) discards half, rounded down. Move the robber to another tile and, if possible, take one random card from an adjacent rival. |
 | What earns points | Settlements count one and cities two. The longest uninterrupted road (at least five) and largest army (at least three played knights) each count two. Victory cards count for their owner without announcing them to rivals during play. |
-| Development cards | Play one per turn, not on its purchase turn. Knights move the robber; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank; Monopoly collects one resource type from rivals. |
+| Development cards | Play one per turn, not on its purchase turn. Knights move the robber; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank. For Monopoly, select a resource card and confirm with **Play card**. Every rival gives you all their cards of that type. |
 
 The coast, neighboring hexes, production numbers, ports and legal road network are generated together. The generator checks for eight nonadjacent opening sites with useful production across at least two resources. This is a playability check, not proof of equal win rates.
 
