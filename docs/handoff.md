@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast turn sounds · 2026-12-26
+
+[Amber Coast](amber-coast.md) now prompts the roller when a seven needs placement, after any discards. Only the turn owner hears seconds ten through one. See `prototype/coast-{app,turn-clock,sound-events,foley}.*` and the Coast browser fixture and tests. Reproduced missing cues; isolated build and 127 Node tests passed. Chromium: 122/123 initially; all three focused cases passed after pausing the test clock during language changes. **Next:** check cue balance on a phone speaker.
+
 ## Private match settings · 2026-12-26
 
 After creating a room, the host can [edit six rules](private-online-rooms.md#interface-v1). Guests see the saved values. Starting freezes them. See [verification](../odd/tasks/host-match-settings.md), `prototype/coast-{settings,room-settings,online,rules}.mjs` and `server/private-room-api.mjs`. Isolated build and 126 Node tests passed. Chromium stalled; remaining cases passed in groups, including one timing retry. Independent API, restore and 320 px checks passed. **Next:** try editing and starting on a physical phone.

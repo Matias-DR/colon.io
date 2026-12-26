@@ -65,6 +65,10 @@ The reference for the mechanics is the [Colonist base rules](https://colonist.io
 
 ### Sound settings
 
-After your first interaction, dice tumble, paid resources slide into your hand as a single batch, pieces land with different weights, and buying a card sounds like drawing from a deck. Trades, moving the robber and theft have their own cues. Listen for a chime when your turn starts, a single warning in the last ten seconds and a short melody if you win. The [private lobby](private-online-rooms.md) signals arrivals, departures and match start. Panning, zooming, refreshes and reconnects do not replay sounds. All cues are synthesized locally. If browser audio is unavailable, play continues silently.
+After your first interaction, dice tumble, paid resources slide into your hand as a single batch, pieces land with different weights, and buying a card sounds like drawing from a deck. Trades, moving the robber and theft have their own cues. If you roll a seven, a descending chime tells you when to place the robber, after everyone has finished discarding.
+
+Only you hear your turn's countdown: a double chime at ten seconds, then a tick each second down to one, even if another player is discarding or responding to an offer. A separate chime marks the start of your turn, and a short melody plays if you win.
+
+The [private lobby](private-online-rooms.md) signals arrivals, departures and match start. Panning, zooming, refreshes and reconnects do not replay sounds. All cues are synthesized locally. If browser audio is unavailable, play continues silently.
 
 The speaker beside the map zoom controls opens volume and mute settings. The private lobby has the same control in its header. Labels follow the selected language. Volume defaults to 60%; muting preserves the selected level. Preferences are saved in this browser when storage is available, and otherwise last for the current page. Keyboard users can open the settings, adjust the slider with arrow keys, and dismiss the popover with Escape.

@@ -4,8 +4,9 @@ const cues = {
   roll: [0.76, 0.50], harvest: [0.48, 0.30], road: [0.22, 0.43],
   settlement: [0.33, 0.40], city: [0.49, 0.48], buy: [0.31, 0.29],
   offer: [0.40, 0.28], accept: [0.38, 0.32], decline: [0.30, 0.29],
-  robber: [0.51, 0.38], steal: [0.36, 0.31], turn: [0.61, 0.27],
-  warning: [0.35, 0.25], join: [0.43, 0.30], leave: [0.43, 0.27],
+  robberPrompt: [0.58, 0.32], robber: [0.51, 0.38], steal: [0.36, 0.31],
+  turn: [0.61, 0.27], warning: [0.35, 0.25], tick: [0.14, 0.21],
+  join: [0.43, 0.30], leave: [0.43, 0.27],
   start: [0.80, 0.36], victory: [1.65, 0.42],
 };
 
@@ -118,6 +119,9 @@ export function renderCue(name, variation = 0) {
       note(0.01, 72, 0.70, 0.25); note(0.12, 79, 0.75, 0.25); break;
     case 'decline':
       note(0.01, 74, 0.66, 0.22); note(0.11, 71, 0.55, 0.18); break;
+    case 'robberPrompt':
+      hit(0.01, 0.42, 310, 'stone');
+      note(0.02, 69, 0.67, 0.24); note(0.17, 63, 0.74, 0.40); break;
     case 'robber':
       hit(0.01, 0.63, 310, 'stone'); slide(0.045, 0.32, 0.75, 51);
       hit(0.37, 0.62, 350, 'stone'); break;
@@ -127,6 +131,8 @@ export function renderCue(name, variation = 0) {
       note(0.01, 74, 0.8, 0.40); note(0.14, 81, 0.62, 0.45); break;
     case 'warning':
       note(0.01, 71, 0.63, 0.23); note(0.15, 71, 0.42, 0.19); break;
+    case 'tick':
+      hit(0.01, 0.65, 740); note(0.01, 71, 0.38, 0.12); break;
     case 'join':
       note(0.01, 67, 0.65, 0.26); note(0.14, 74, 0.62, 0.28); break;
     case 'leave':

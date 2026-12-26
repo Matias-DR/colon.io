@@ -6,7 +6,7 @@ async function roomFixture(page, stage = 'opening') {
   const { createOnlineMatch, restoreOnlineMatch } = await import('../server/coast-match.mjs');
   const { randomStream } = await import('../prototype/coast-shared.mjs');
   const seed = 'COBRE-27';
-  const viewer = stage === 'guest-harvest' ? 2 : 0;
+  const viewer = stage === 'guest-harvest' ? 2 : stage === 'guest-discard' ? 1 : 0;
   const random = randomStream('match/v1/' + seed);
   let game = createOnlineMatch({ players: 4, seed, random });
   let revision = 1;
@@ -26,9 +26,10 @@ async function roomFixture(page, stage = 'opening') {
     // Double threes pay wood to both the viewer and a rival.
     game = restoreOnlineMatch(game.checkpoint(), { random:()=>.4 });
   }
-  if (stage === 'discard') {
+  if (['discard', 'waiting-for-discard', 'guest-discard'].includes(stage)) {
     const saved = game.checkpoint();
-    saved.state.players[0].resources = { wood:4, brick:1, sheep:0, wheat:2, ore:2 };
+    const discarder = stage === 'discard' ? 0 : 1;
+    saved.state.players[discarder].resources = { wood:4, brick:1, sheep:0, wheat:2, ore:2 };
     game = restoreOnlineMatch(saved, { random });
     move(0, { type:'roll' });
   }

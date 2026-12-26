@@ -1269,8 +1269,7 @@ test('audio playback keeps the first placement while the device starts', async t
   assert.equal(await page.evaluate(()=>plays), 1);
 });
 
-test('sound effects warn once in the last ten seconds without replay on redraw', async t => {
-  const page = await open(t);
+async function listenForCues(page) {
   await page.evaluate(()=>{
     window.cues = [];
     const start = AudioBufferSourceNode.prototype.start;
@@ -1280,10 +1279,49 @@ test('sound effects warn once in the last ten seconds without replay on redraw',
     };
   });
   await page.locator('[data-ui=zoom-in]').click();
+}
+
+test('a seven sounds the placement prompt separately from the roll and the move', async t => {
+  const page = await open(t, 1280, 'roll');
+  await listenForCues(page);
+  await page.locator('.ac-roll').click();
+  await page.locator('#amber-coast[data-phase=robber]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>cues), [.76, .58]);
+  await page.locator('#coast-map [data-id="18"][data-kind=tile]').click();
+  await page.locator('#amber-coast[data-phase=main]').waitFor();
+  assert.deepEqual(await page.evaluate(()=>cues), [.76, .58, .51]);
+});
+
+test('only the turn owner hears seconds ten through one while a guest discards', async t => {
+  for (const stage of ['waiting-for-discard', 'guest-discard']) {
+    const page = await open(t, 1280, stage);
+    await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1500));
+    await page.reload();
+    await page.locator('#amber-coast[data-phase=discard]').waitFor();
+    await listenForCues(page);
+    await page.clock.fastForward(79_000);
+    assert.deepEqual(await page.evaluate(()=>cues), []);
+    const expected = [];
+    for (let second = 10; second >= 0; second--) {
+      await page.clock.fastForward(1000);
+      if (stage === 'waiting-for-discard' && second > 0) expected.push(second === 10 ? .35 : .14);
+      assert.deepEqual(await page.evaluate(()=>cues), expected, stage + ': ' + second);
+    }
+  }
+});
+
+test('setup countdown skips missed seconds without replay on redraw', async t => {
+  const page = await open(t);
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1500));
+  await page.reload();
+  await page.locator('#amber-coast[data-room-revision]').waitFor();
+  await listenForCues(page);
   await page.clock.fastForward(81_000);
+  assert.deepEqual(await page.evaluate(()=>cues), [.14]);
   await chooseLanguage(page, 'en');
+  assert.deepEqual(await page.evaluate(()=>cues), [.14]);
   await page.clock.fastForward(3000);
-  assert.deepEqual(await page.evaluate(()=>cues), [.35]);
+  assert.deepEqual(await page.evaluate(()=>cues), [.14, .14]);
 });
 
 test('sound controls retain volume and mute across repaint and language changes', async t => {

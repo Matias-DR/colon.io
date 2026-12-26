@@ -90,8 +90,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if (panel?.kind==='tile') positionRobber();
   });
   root.addEventListener('pointerleave',()=>{pointerX=null;positionRobber();});
-  const clock = createTurnClock(t, () => {
-    if(match.state.actor === viewer) playSound('warning');
+  const clock = createTurnClock(t, seconds => {
+    const { phase, actor, turn } = match.state;
+    // Setup follows the placement order. Discards and offers don't transfer the turn.
+    const owner = phase.startsWith('setup-') ? actor : turn;
+    if (owner === viewer) playSound(seconds === 10 ? 'warning' : 'tick');
   });
 
   function dismissSeed(event) {

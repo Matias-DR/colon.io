@@ -18,6 +18,12 @@ export function matchSounds({ entries, viewer, state, previousKey, harvested, fl
     if (mine && a.type === 'bank') foreground = 'accept';
   }
   if (foreground) sounds.push({ name: foreground });
+  // A knight can also enter this phase, even after a seven in the same turn.
+  const lastAction = entries.at(-1)?.a.type;
+  if (state.phase === 'robber' && state.actor === viewer &&
+      ['roll', 'discard', 'discard-set'].includes(lastAction)) {
+    sounds.push({ name: 'robberPrompt', delay: foreground === 'roll' ? .70 : 0 });
+  }
   if (harvested) {
     const delay = flightDelayMs ? flightDelayMs / 1000 : foreground === 'roll' ? .70 : .16;
     sounds.push({ name: 'harvest', delay });

@@ -21,6 +21,19 @@ test('confirmed physical actions have distinct cues; one collection per paid bat
   assert.deepEqual(cues([]), []);
 });
 
+test('a seven prompts only the player placing the robber, after any required discards', () => {
+  const robber = { ...state, phase:'robber', dice:[4, 3] };
+  const roll = action('roll');
+  assert.deepEqual(cues([roll], { state:robber }), ['roll', 'robberPrompt']);
+  assert.deepEqual(cues([roll], { state:robber, viewer:1 }), []);
+  assert.deepEqual(cues([roll], { state:{ ...robber, phase:'discard', actor:1 } }), ['roll']);
+  for (const type of ['discard', 'discard-set']) {
+    assert.deepEqual(cues([action(type, 1)], { state:robber }), ['robberPrompt']);
+  }
+  assert.deepEqual(cues([action('knight')], { state:robber }), []);
+  assert.deepEqual(cues([], { state:robber }), []);
+});
+
 test('trade notifications concern the participants only', () => {
   assert.deepEqual(cues([{ actor:0, a:{ type:'offer' } }], { viewer:2 }), ['offer']);
   assert.deepEqual(cues([action('confirm', 0, 2)], { viewer:2 }), ['accept']);
