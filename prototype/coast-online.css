@@ -4,14 +4,14 @@ html.ac-page:has(.ac-lobby) { scroll-padding-top: 4rem; }
 #amber-coast .ac-lobby-main { width: min(820px,calc(100% - 32px)); padding-block: clamp(30px,7vw,76px); }
 #amber-coast .ac-lobby-main:has(.ac-lobby-card) { max-width: 460px; }
 #amber-coast.ac-lobby .ac-lobby-main:has(.ac-lobby-table) { max-width: 820px; padding-block: clamp(16px, 3vw, 36px); }
-#amber-coast .ac-lobby-main h1 { margin: 8px 0 10px; }
+#amber-coast .ac-lobby-main h1:not(.sr-only) { margin: 8px 0 10px; }
 .ac-lobby-main h1:focus { outline: none; }
 .ac-lobby .ac-bar nav { gap: 3px; }
 .ac-lobby-table, .ac-lobby-card { display: grid; min-width: 0; align-content: start; gap: 12px; padding: clamp(16px,4vw,28px); background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-top: 2px solid var(--primary); border-radius: var(--radius); }
 .ac-lobby-card { gap: 20px; }
 .ac-lobby-card form, .ac-nickname { display: grid; gap: 12px; }
 .ac-lobby-main h2 { font-size: 1.25rem; font-weight: 600; }
-.ac-lobby-card, .ac-lobby-table { margin-block-start: 1.5rem; }
+.ac-lobby-table { margin-block-start: 1.5rem; }
 .ac-lobby-table { justify-items: start; }
 .ac-lobby-actions { display: flex; width: 100%; gap: 12px; }
 .ac-lobby-actions #coast-leave { margin-inline-start: auto; }

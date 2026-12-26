@@ -1,5 +1,9 @@
 # Current handoff
 
+## Private room entry · 2026-12-26
+
+The entry title is now screen-reader only, without a gap above the card. The waiting room keeps its visible heading. See `prototype/coast-online.mjs`, `prototype/coast-online.css` and `scripts/private-room-browser.test.mjs`. Verified at 320 and 1024 px. Build and 129 Node tests passed. Chromium stalled after 105 passes; all 22 remaining tests passed separately. **Next:** check focus announcements on a phone.
+
 ## Room rules scroll · 2026-12-26
 
 Editing, resetting, cancelling and saving [room rules](private-online-rooms.md) keep the viewport in place, up to the shorter page’s scroll limit. See `prototype/coast-online.mjs`, `prototype/coast-online.css` and `scripts/private-room-browser.test.mjs`. Reproduced and verified at 390 and 1024 px. Build and 129 Node tests passed. Chromium: 126/127; the victory seal timeout passed on isolated retry. **Next:** check with a phone keyboard.

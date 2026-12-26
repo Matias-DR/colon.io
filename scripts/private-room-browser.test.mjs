@@ -75,11 +75,13 @@ test('the root and old seed URLs open the private lobby and a lone host cannot s
     await page.goto(web.origin + url);
     await page.locator('#amber-coast').waitFor();
     assert.equal(await page.locator('#coast-map').count(), 0);
-    assert.ok(await page.getByRole('heading', { name: 'Private room', exact: true }).isVisible());
+    const title = page.getByRole('heading', { name: 'Private room', exact: true });
+    assert.ok((await title.boundingBox()).height <= 1, 'The entry title is for screen readers only');
     assert.equal(await page.getByRole('link', { name: 'Local play' }).count(), 0);
   }
   await page.locator('#coast-create').click();
   await page.locator('#coast-copy').waitFor();
+  assert.ok((await page.getByRole('heading', { name: 'Private lobby' }).boundingBox()).height > 1);
   assert.ok(await page.locator('#coast-start').isDisabled());
   await page.goto(web.origin + '/?lang=en');
   await page.locator('#coast-start').waitFor();
@@ -187,7 +189,8 @@ test('the online entry presents a labeled POST form without a local fallback', a
   });
   await page.route(url => url.pathname === api, route => route.fulfill({ json: { room: null } }));
   await page.goto(web.origin + '/online?lang=es');
-  await page.getByRole('heading', { name: 'Sala privada', exact: true }).waitFor();
+  const title = page.getByRole('heading', { name: 'Sala privada', exact: true });
+  assert.ok((await title.boundingBox()).height <= 1, 'The entry title is for screen readers only');
   const join = page.getByRole('form', { name: 'O únete con un código', exact: true });
   assert.equal(await join.count(), 1);
   assert.equal(await join.getAttribute('method'), 'post');

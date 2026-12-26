@@ -155,7 +155,7 @@ export function mountPrivateRooms() {
         ${soundControls(lang, 'outline')}
         <div data-language-picker></div></nav>
         </div></header><main class="ac-width ac-lobby-main">
-        <h1 id="coast-room-title" tabindex="-1">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
+        <h1 id="coast-room-title" tabindex="-1" class="${room ? '' : 'sr-only'}">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
         <p role="status" hidden>${t('Cannot reach the room server. Retrying…', 'No se pudo conectar con el servidor de salas. Reintentando…')}</p>
         ${room ? lobbyTable(room) : card(`
           <div class="ac-nickname">
