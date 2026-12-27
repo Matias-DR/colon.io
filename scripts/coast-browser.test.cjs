@@ -193,6 +193,24 @@ test('dragging the resource heading moves neither the hand nor the chart', async
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'main');
 });
 
+test('panel fold buttons only show a background on hover', async t => {
+  const page = await open(t);
+  await page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
+  await page.locator('#coast-log').waitFor();
+  for (const target of ['coast-seats', 'coast-hand', 'coast-log']) {
+    const toggle = page.locator(`.ac-fold[aria-controls="${target}"]`);
+    const background = () => toggle.evaluate(el => getComputedStyle(el).backgroundColor);
+    for (const expanded of ['true', 'false']) {
+      await page.mouse.move(0, 0);
+      assert.equal(await toggle.getAttribute('aria-expanded'), expanded);
+      assert.equal(await background(), 'rgba(0, 0, 0, 0)', target);
+      await toggle.hover();
+      assert.notEqual(await background(), 'rgba(0, 0, 0, 0)', target);
+      await toggle.click();
+    }
+  }
+});
+
 test('the hand ignores saved coordinates and stays docked through folding, turns and resize', async t => {
   const page = await open(t);
   const hand = page.locator('.ac-hand-region');

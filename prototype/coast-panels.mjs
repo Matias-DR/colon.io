@@ -14,7 +14,7 @@ const btn = (key, text, style = '', attrs = {}) => button(text, {
 function widgetHeading(t, name, target, title = `<h2>${name}</h2>`) {
   return `<div class="ac-widget-heading">${title}
     ${button('<span aria-hidden="true"></span>', {
-      class:'ac-fold', variant:'ghost', size:'icon', 'aria-controls':target,
+      class:'ac-fold aria-expanded:not-hover:bg-transparent', variant:'ghost', size:'icon', 'aria-controls':target,
       'aria-label':t('Show or hide: ','Mostrar u ocultar: ')+name, 'aria-expanded':'true',
     })}</div>`;
 }

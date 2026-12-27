@@ -37,6 +37,17 @@ async function open(t, { url = "?board=atlas", width = 1280, height = 850, mobil
   return page;
 }
 
+test("the log fold button only shows a background on hover", async t => {
+  const page = await open(t);
+  const toggle = page.locator(".atlas-log button");
+  const background = () => toggle.evaluate(el => getComputedStyle(el).backgroundColor);
+  await toggle.press("Enter");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(await background(), "rgba(0, 0, 0, 0)");
+  await toggle.hover();
+  assert.notEqual(await background(), "rgba(0, 0, 0, 0)");
+});
+
 async function approachPine(page, onChart = false) {
   const first = onChart ? page.locator('svg [data-site="amber-inner"] .atlas-touch') : leg(page, "amber-spoke-inner");
   await first.click();

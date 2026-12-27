@@ -16,7 +16,7 @@ export function createDisclosure() {
       flushSync(() => root.render(
         <Collapsible>
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" className="group w-full justify-start px-0">
+            <Button variant="ghost" className="group w-full justify-start px-0 aria-expanded:not-hover:bg-transparent">
               <ChevronDown className="group-aria-expanded:rotate-180" data-icon="inline-start" />
               {title}
               {count > 0 && <Badge variant="secondary">{count}</Badge>}
