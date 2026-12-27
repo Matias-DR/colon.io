@@ -617,6 +617,8 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   await setMapZoom(page, 150);
   const wrap = page.locator('.ac-mapwrap');
   const scrollbarWidth = () => wrap.evaluate(e => getComputedStyle(e).scrollbarWidth);
+  const frameWidth = () => wrap.evaluate(e => getComputedStyle(e, '::after').borderWidth);
+  assert.equal(await frameWidth(), '0px', 'zooming must not draw a frame over the sea');
   assert.equal(await scrollbarWidth(), 'none');
   const scrollPosition = () => wrap.evaluate(e => [e.scrollLeft, e.scrollTop]);
   const [left, top] = await scrollPosition();
@@ -630,6 +632,7 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   assert.notEqual(newLeft, left, 'zoomed drag should pan horizontally');
   assert.notEqual(newTop, top, 'zoomed drag should pan vertically');
   await setMapZoom(page, 100);
+  assert.equal(await frameWidth(), '0px');
   assert.equal(await scrollbarWidth(), 'none');
   assert.equal((await page.locator('#coast-map').boundingBox()).width, before.width);
 });

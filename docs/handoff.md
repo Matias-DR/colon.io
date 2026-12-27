@@ -1,5 +1,9 @@
 # Current handoff
 
+## Map frame · 2026-12-27
+
+Removed the 1 px inset border that moved over the sea during zoom. See `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Verified no frame at 150% and 100%, with dragging and hidden scrollbars intact. Build and 129 Node tests passed. Chromium: 131/132 initially; the lobby sound and language outline check timed out and passed separately. **Next:** check touch panning on mobile Safari.
+
 ## Map scrollbars · 2026-12-27
 
 The Coast map hides both scrollbars without disabling scrolling. See `prototype/coast-chart.css` and `scripts/coast-browser.test.cjs`. Reproduced visible bars at 150% zoom, then verified both drag axes and the return to 100%. Build and 129 Node tests passed. Chromium stalled in private rooms; 111 passed initially and all 22 checks in the retry group passed separately. **Next:** check dragging on mobile Safari.
