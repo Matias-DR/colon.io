@@ -54,12 +54,23 @@ Open `http://127.0.0.1:8787/`. `npm run preview` starts this same room server. U
 
 For internet play, keep the Node listener on loopback. Set `COLONYWAR_PUBLIC_ORIGIN` to the exact HTTPS origin of a dedicated hostname, and terminate TLS at a reverse proxy on that host. Preserve the original `Host` and `Origin`; the app does not trust forwarding headers. Redirect HTTP to HTTPS at the edge, set HSTS, cap connections and per-client rates, and disable caching and logging of cookies, bodies, and authorization headers. Do not share the origin with untrusted content. Proxy setup and public deployment require a separate authorization and are not part of local verification.
 
+## Conquest commands
+
+Conquest adds public `state.military`: garrisons, tile control, sieges, orders,
+reinforcements, Dominion and the last battle. Military journal actions include
+their public vertex or source, destination and count. Attack and siege entries
+also include resolved battle dice and outcome. Other seats' hands remain
+private. `reinforce`, `recruit` and `muster` take a numeric `vertex`; `march`,
+`attack` and `siege` take `from` and `to` IDs (`v0` or `t0` style) and an integer
+`count`. Only legal commands for the acting seat are accepted.
+
 ## Interface v1
 
 The host may send `configure` in the lobby with the full `settings` object and the current room revision. Guests can read settings but cannot change them. A seat limit below current occupancy is rejected; existing codes remain valid until expiry or replacement, subject to the new limit. Settings cannot change after start.
 
 | Setting | Default | Allowed values |
 | --- | --- | --- |
+| `mode` | `conquest` | `conquest` or `classic` |
 | `maxPlayers` | 4 | Integer 2–4 |
 | `turnSeconds` | 90 | Integer 15–300 |
 | `victoryPoints` | 10 | Integer 5–15 |
@@ -67,7 +78,7 @@ The host may send `configure` in the lobby with the full `settings` object and t
 | `playerTrades` | true | Boolean |
 | `seed` | null | Null for a random island, or integer 0–4294967295 |
 
-Room views include the full settings object. Older stored rooms without settings use defaults; malformed settings fail restoration. Match deadlines use the configured duration and survive serverless restores.
+Room views include the full settings object. Older stored rooms without settings or with the six pre-mode settings restore as Classic; malformed settings fail restoration. The selected mode freezes at start and must match the restored checkpoint. Match deadlines use the configured duration and survive serverless restores.
 
 `GET /api/v1/private-room` returns `{room:null}` without a valid seat or `{room,csrf}` for the current seat. The API denies cross-origin reads and writes and sends `no-store`. `POST` requires JSON and the exact configured origin. Create takes `{type:'create'}`; join takes `{type:'join',invite}`. Every other request includes `roomId` and the current nonnegative integer `revision`, plus the `X-Riskon-CSRF` header from the seat response. Operations: `invite`, `configure`, `start`, `leave`, and `move` with an additional `action` object. No command accepts a seat or a game state from the browser. The auth cookie is host-only, `HttpOnly` and `SameSite=Strict`; public-origin mode also applies `Secure` and the `__Host-` prefix. Use a dedicated public hostname, not a shared hostname on another port.
 

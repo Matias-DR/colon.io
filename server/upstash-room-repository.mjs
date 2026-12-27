@@ -3,7 +3,7 @@ import { restoreOnlineMatch } from './coast-match.mjs';
 import { roomRateScope } from './private-room-api.mjs';
 import { PrivateRoomStore, ROOM_LIMIT, ROOM_MAX_AGE_MS, roomCredentialDigest, roomExpiresAt } from './private-room-store.mjs';
 import { commitRoom, takeRate } from './room-redis-scripts.mjs';
-import { DEFAULT_SETTINGS, validSettings } from '../prototype/coast-settings.mjs';
+import { restoreSettings } from '../prototype/coast-settings.mjs';
 
 const roomId = /^[A-Za-z0-9_-]{22}$/;
 const seatToken = /^[A-Za-z0-9_-]{43}$/;
@@ -148,12 +148,12 @@ function saveRoom(store, room) {
 
 function loadRoom(store, id, snapshot) {
   const { version, room, sessions } = snapshot ?? {};
+  const settings = restoreSettings(room?.settings);
   if (version !== 1 || room?.id !== id || !Number.isSafeInteger(room.created) || !Number.isSafeInteger(room.touched)
     || (room.turnDeadline !== undefined && (!Number.isSafeInteger(room.turnDeadline) || room.status !== 'match'))
     || room.created > room.touched || !Number.isSafeInteger(room.revision) || room.revision < 0
     || !Array.isArray(room.members) || room.members.length < 1 || room.members.length > 4
-    || (Object.hasOwn(room, 'settings') && !validSettings(room.settings))
-    || room.members.length > (room.settings ?? DEFAULT_SETTINGS).maxPlayers
+    || room.members.length > settings.maxPlayers
     || new Set(room.members).size !== room.members.length || room.members[0] !== room.host
     || !Array.isArray(sessions) || sessions.length !== room.members.length
     || !sessions.every((session, index) => digest.test(session?.id) && session.id === room.members[index]
@@ -165,7 +165,7 @@ function loadRoom(store, id, snapshot) {
   }
   // Do not let a transition mutate the loaded record used for CAS and pointer revocation.
   const restored = structuredClone(room);
-  restored.settings = { ...(room.settings ?? DEFAULT_SETTINGS) };
+  restored.settings = settings;
   restored.match = room.match ? restoreOnlineMatch(room.match, { settings: restored.settings }) : null;
   store.rooms.set(id, restored);
   for (const session of sessions) store.sessions.set(session.id, { ...session });

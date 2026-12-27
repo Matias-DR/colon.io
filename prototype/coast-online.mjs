@@ -194,7 +194,7 @@ export function mountPrivateRooms() {
       code.ariaInvalid = notice === 'invite_unavailable' ? 'true' : null;
       code.ariaDescription = notice === 'invite_unavailable' ? message : null;
     }
-    for (const field of lobby.querySelectorAll('#coast-settings input')) field.disabled = sending;
+    for (const field of lobby.querySelectorAll('#coast-settings input, #coast-settings select')) field.disabled = sending;
     for (const control of lobby.querySelectorAll('main button[data-room]')) {
       const action = control.dataset.room;
       control.disabled = locked || (action === 'join' && !canJoin()) ||

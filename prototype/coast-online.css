@@ -70,6 +70,8 @@ html.ac-page:has(.ac-lobby) { scroll-padding-top: 4rem; }
 .ac-settings dd { margin: 0; font-size: 1.125rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ac-settings-fields > div { display: grid; gap: 6px; grid-row: span 3; grid-template-rows: subgrid; }
 .ac-settings-fields label { align-self: end; }
+.ac-settings-fields select { width: 100%; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); }
+.ac-settings-fields select:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .ac-settings-fields label { line-height: 1.25; }
 #amber-coast.ac-lobby .ac-settings input[type="checkbox"] {
   appearance: none; width: 48px; min-height: 28px; align-self: center; border-radius: 20px;

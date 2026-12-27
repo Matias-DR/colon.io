@@ -131,11 +131,16 @@ test('host edits match settings while a guest joins and both play the saved rule
   const code = await host.locator('#coast-invite-code').textContent();
   await host.getByRole('button', { name: 'Editar reglas' }).click();
   const field = name => host.locator('#coast-settings [name="' + name + '"]');
+  assert.equal(await field('mode').inputValue(), 'conquest');
+  await field('mode').selectOption('classic');
+  assert.equal(await field('mode').inputValue(), 'classic');
   await field('turnSeconds').fill('5');
   await host.locator('#coast-save').click();
   assert.equal(await field('turnSeconds').evaluate(el => el.validity.rangeUnderflow), true);
   await host.getByRole('button', { name: 'Restablecer valores' }).click();
   assert.equal(await field('turnSeconds').inputValue(), '90');
+  assert.equal(await field('mode').inputValue(), 'conquest');
+  await field('mode').selectOption('classic');
   for (const [name, value] of Object.entries({ maxPlayers: 2, turnSeconds: 120, victoryPoints: 8, discardLimit: 9, seed: 0 })) {
     await field(name).fill(String(value));
   }
@@ -151,7 +156,7 @@ test('host edits match settings while a guest joins and both play the saved rule
   await guest.locator('#coast-crew-title').filter({ hasText: '2 / 2' }).waitFor();
   assert.equal(await guest.locator('.ac-lobby-seats li').count(), 2);
   assert.equal(await guest.locator('#coast-edit, #coast-settings').count(), 0);
-  assert.deepEqual(await guest.locator('.ac-settings dd').allTextContents(), ['2', '120 s', '8', '9', '0', 'Off']);
+  assert.deepEqual(await guest.locator('.ac-settings dd').allTextContents(), ['Classic', '2', '120 s', '8', '9', '0', 'Off']);
   await host.reload();
   await host.locator('#coast-start').waitFor();
   assert.ok(await host.locator('#coast-invite').isDisabled());

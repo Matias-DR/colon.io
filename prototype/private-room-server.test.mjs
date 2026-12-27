@@ -263,7 +263,7 @@ test('host configures a full lobby snapshot with revision and capacity guards', 
   const h = await harness(); t.after(h.close);
   const host = h.makeClient(), guest = h.makeClient(), third = h.makeClient();
   const opened = await host.request(undefined, { type: 'create' });
-  const defaults = { maxPlayers: 4, turnSeconds: 90, victoryPoints: 10, discardLimit: 7, playerTrades: true, seed: null };
+  const defaults = { maxPlayers: 4, turnSeconds: 90, victoryPoints: 10, discardLimit: 7, playerTrades: true, seed: null, mode: 'conquest' };
   assert.deepEqual(opened.data.room.settings, defaults);
   const command = (type, room, extra = {}) => ({ type, roomId: room.id, revision: room.revision, ...extra });
   const settings = { ...defaults, maxPlayers: 2, turnSeconds: 15, seed: 0 };
@@ -286,6 +286,28 @@ test('host configures a full lobby snapshot with revision and capacity guards', 
   const started = await host.request(undefined, command('start', joined.data.room));
   assert.equal(started.response.status, 200);
   assert.equal((await host.request(undefined, command('configure', started.data.room, { settings: defaults }))).response.status, 409);
+});
+
+test('mode is host-selected in the lobby and frozen when the match starts', async t => {
+  const h = await harness(); t.after(h.close);
+  const host = h.makeClient(), guest = h.makeClient();
+  const opened = await host.request(undefined, { type: 'create' });
+  assert.equal(opened.data.room.settings.mode, 'conquest');
+  const joined = await guest.request(undefined, { type: 'join', invite: opened.data.invite });
+  const command = (type, room, extra = {}) => ({ type, roomId: room.id, revision: room.revision, ...extra });
+  const room = joined.data.room;
+  const settings = { ...room.settings, mode: 'classic' };
+  assert.equal((await guest.request(undefined, command('configure', room, { settings }))).response.status, 403);
+  assert.equal((await host.request(undefined, command('configure', room, { settings: { ...settings, mode: 'other' } }))).response.status, 400);
+  const changed = await host.request(undefined, command('configure', room, { settings }));
+  assert.equal(changed.response.status, 200);
+  const started = await host.request(undefined, command('start', changed.data.room));
+  assert.equal(started.response.status, 200);
+  assert.equal(started.data.room.settings.mode, 'classic');
+  assert.equal(Object.hasOwn(started.data.room.match.state, 'military'), false);
+  assert.equal((await host.request(undefined, command('configure', started.data.room, {
+    settings: { ...settings, mode: 'conquest' },
+  }))).response.status, 409);
 });
 
 test('starting passes only the configured seed and settings to the match factory', async t => {

@@ -316,7 +316,7 @@ test('settings persist across handlers and cannot shrink below occupied seats', 
   const join = { type: 'join', invite: invited.data.invite };
   await send(handler(), join, guest);
   const joined = await send(handler(), join, second);
-  const settings = { maxPlayers: 2, turnSeconds: 45, victoryPoints: 12, discardLimit: 8, playerTrades: false, seed: 42 };
+  const settings = { maxPlayers: 2, turnSeconds: 45, victoryPoints: 12, discardLimit: 8, playerTrades: false, seed: 42, mode: 'classic' };
   const rejected = await send(handler(), command('configure', joined.data.room, { settings }), host);
   assert.equal(rejected.status, 409);
   const changed = await send(handler(), command('configure', joined.data.room, { settings: { ...settings, maxPlayers: 3 } }), host);
@@ -350,7 +350,12 @@ test('legacy snapshots use defaults and malformed persisted settings fail closed
   }
   editSnapshot(room => { delete room.settings; });
   const legacy = await send(handler(), null, host);
-  assert.deepEqual(legacy.data.room.settings, { maxPlayers: 4, turnSeconds: 90, victoryPoints: 10, discardLimit: 7, playerTrades: true, seed: null });
+  assert.deepEqual(legacy.data.room.settings, { maxPlayers: 4, turnSeconds: 90, victoryPoints: 10, discardLimit: 7, playerTrades: true, seed: null, mode: 'classic' });
+  editSnapshot(room => { const { mode, ...settings } = opened.data.room.settings; room.settings = settings; });
+  assert.equal((await send(handler(), null, host)).data.room.settings.mode, 'classic');
+  editSnapshot(room => { room.settings.mode = 'invalid'; });
+  assert.equal((await send(handler(), null, host)).status, 503);
+  editSnapshot(room => { delete room.settings; });
   await send(handler(), { type: 'join', invite: opened.data.invite }, guest);
   const lobby = await send(handler(), null, host);
   const started = await send(handler(), command('start', lobby.data.room), host);

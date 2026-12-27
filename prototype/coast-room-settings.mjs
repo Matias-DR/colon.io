@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, SETTINGS_LIMITS } from './coast-settings.mjs';
 
 export function readSettings(form) {
   const data = new FormData(form);
-  const settings = { playerTrades: data.has('playerTrades') };
+  const settings = { mode: data.get('mode'), playerTrades: data.has('playerTrades') };
   for (const key of Object.keys(SETTINGS_LIMITS)) {
     const value = data.get(key);
     settings[key] = value === '' ? null : Number(value);
@@ -15,6 +15,7 @@ export function roomSettings(room, draft, t) {
   const settings = room.settings ?? DEFAULT_SETTINGS;
   const random = t('Random', 'Aleatoria');
   const fields = {
+    mode: t('Game mode', 'Modo de juego'),
     maxPlayers: t('Player limit', 'Máximo de jugadores'),
     turnSeconds: t('Turn time', 'Tiempo por turno'),
     victoryPoints: t('Points to win', 'Puntos para ganar'),
@@ -26,9 +27,10 @@ export function roomSettings(room, draft, t) {
   const action = (id, text, variant = 'secondary') => button(text, {
     id: 'coast-' + id, 'data-room': id, variant, type: 'button',
   });
+  const modes = { conquest: t('Conquest', 'Conquista'), classic: t('Classic', 'Clásico') };
   if (!draft) {
     const display = {
-      ...settings, turnSeconds: settings.turnSeconds + ' s', seed: settings.seed ?? random,
+      ...settings, mode: modes[settings.mode ?? 'classic'], turnSeconds: settings.turnSeconds + ' s', seed: settings.seed ?? random,
       playerTrades: settings.playerTrades ? t('On', 'Activado') : t('Off', 'Desactivado'),
     };
     return `<section class="ac-settings" aria-labelledby="coast-settings-title">
@@ -53,6 +55,9 @@ export function roomSettings(room, draft, t) {
   return `<form id="coast-settings" class="ac-settings" aria-labelledby="coast-settings-title">
     <div class="ac-settings-head">${title}${action('defaults', t('Reset defaults', 'Restablecer valores'))}</div>
     <div class="ac-settings-fields">
+      <div>${label(fields.mode, { for: 'coast-setting-mode' })}
+        <select id="coast-setting-mode" name="mode">${Object.entries(modes).map(([key, name]) =>
+          `<option value="${key}" ${draft.mode === key ? 'selected' : ''}>${name}</option>`).join('')}</select></div>
       ${Object.keys(SETTINGS_LIMITS).map(number).join('')}
       <div>${label(fields.playerTrades, { for: 'coast-player-trades' })}
         <input id="coast-player-trades" type="checkbox" name="playerTrades" aria-describedby="coast-trade-hint" ${draft.playerTrades ? 'checked' : ''}>

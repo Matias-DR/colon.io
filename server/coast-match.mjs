@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { generateIsland } from '../prototype/coast-map.mjs';
 import { createMatch } from '../prototype/coast-rules.mjs';
+import { validBattle, validMilitary } from '../prototype/coast-military.mjs';
 import { RESOURCES } from '../prototype/coast-shared.mjs';
 
 const RESOURCE_SET = new Set(RESOURCES);
@@ -10,9 +11,11 @@ const MAX_BUNDLE_AMOUNT = 19;
 const JOURNAL_LIMIT = 24;
 const CHECKPOINT_VERSION = 1;
 const MATCH_PHASES = new Set(['setup-settlement', 'setup-road', 'roll', 'discard', 'robber', 'steal', 'free-road', 'offer', 'main', 'finished']);
+const EVENT_TYPES = new Set(['settlement', 'city', 'road', 'roll', 'buy', 'knight', 'road-building', 'accept', 'decline',
+  'cancel', 'end', 'discard', 'discard-set', 'robber', 'steal', 'confirm', 'pass', 'plenty', 'monopoly', 'bank',
+  'offer', 'reinforce', 'recruit', 'muster', 'march', 'attack', 'siege']);
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const isRecord = value => value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
-
 function secureRandom() {
   return randomInt(0, 0x1000000) / 0x1000000;
 }
@@ -24,15 +27,33 @@ function validateBundle(bundle) {
     && amount >= 0 && amount <= MAX_BUNDLE_AMOUNT) && entries.some(([, amount]) => amount > 0);
 }
 
+function validEventAction(action, board, players) {
+  if (!isRecord(action) || !EVENT_TYPES.has(action.type)) return false;
+  if (['reinforce', 'recruit', 'muster', 'march', 'attack', 'siege'].includes(action.type)) {
+    return validAction(action, board.vertices.length, board.edges.length, board.tiles.length, players);
+  }
+  const keys = Object.keys(action);
+  return keys.length === 1 && keys[0] === 'type' || keys.length === 2 && own(action, 'type')
+    && own(action, 'player') && ['steal', 'confirm', 'pass', 'offer'].includes(action.type)
+    && Number.isInteger(action.player) && action.player >= 0 && action.player < players;
+}
+
 function validAction(action, vertexCount, edgeCount, tileCount, playerCount) {
   if (!isRecord(action) || typeof action.type !== 'string') return false;
   const exact = keys => Object.keys(action).length === keys.length
     && keys.every(key => own(action, key));
   const index = (value, max) => Number.isInteger(value) && value >= 0 && value < max;
   const resource = value => RESOURCE_SET.has(value);
+  const location = value => typeof value === 'string' && /^(v|t)(0|[1-9]\d*)$/.test(value)
+    && (value[0] === 'v' ? index(Number(value.slice(1)), vertexCount) : index(Number(value.slice(1)), tileCount));
   switch (action.type) {
     case 'settlement': case 'city':
       return exact(['type', 'vertex']) && index(action.vertex, vertexCount);
+    case 'reinforce': case 'recruit': case 'muster':
+      return exact(['type', 'vertex']) && index(action.vertex, vertexCount);
+    case 'march': case 'attack': case 'siege':
+      return exact(['type', 'from', 'to', 'count']) && location(action.from) && location(action.to)
+        && Number.isInteger(action.count) && action.count >= 1 && action.count <= 10;
     case 'road':
       return exact(['type', 'edge']) && index(action.edge, edgeCount);
     case 'roll': case 'buy': case 'knight': case 'road-building': case 'accept': case 'decline': case 'cancel': case 'end':
@@ -100,6 +121,7 @@ function validCheckpoint(checkpoint) {
     const keys = ['phase', 'turn', 'actor', 'turnNumber', 'players', 'buildings', 'roads', 'robber', 'dice',
       'bank', 'winner', 'longestRoad', 'largestArmy', 'offer', 'deck', 'newDevelopment', 'setupIndex',
       'setupVertex', 'discardQueue', 'robberReturnPhase', 'freeRoadReturnPhase', 'freeRoads', 'playedDevelopment'];
+    if (own(state, 'military')) keys.push('military');
     if (Object.keys(state).length !== keys.length || !keys.every(key => own(state, key))
       || !MATCH_PHASES.has(state.phase)
       || !Number.isInteger(state.turn) || state.turn < 0 || state.turn >= checkpoint.players
@@ -125,6 +147,8 @@ function validCheckpoint(checkpoint) {
       || state.setupVertex !== null && (!Number.isInteger(state.setupVertex) || !board.vertices[state.setupVertex])
       || !Number.isInteger(state.freeRoads) || state.freeRoads < 0 || state.freeRoads > 2
       || typeof state.playedDevelopment !== 'boolean') return false;
+    if (own(state, 'military') && (!validMilitary(state.military, board, state)
+      || state.military.lastBattle !== null && !validBattle(state.military.lastBattle, board))) return false;
     if (state.players.some((player, id) => !isRecord(player) || player.id !== id
       || !counts(player.resources, RESOURCE_SET) || !counts(player.development, DEVELOPMENT_SET)
       || !Number.isInteger(player.points) || !Number.isInteger(player.publicPoints)
@@ -135,7 +159,12 @@ function validCheckpoint(checkpoint) {
       || !validOffer(state, owner)) return false;
     if (!checkpoint.journal.every(entry => isRecord(entry) && Number.isSafeInteger(entry.number)
       && Number.isInteger(entry.actor) && entry.actor >= 0 && entry.actor < checkpoint.players
-      && isRecord(entry.a) && typeof entry.a.type === 'string'
+      && Object.keys(entry).every(key => ['number', 'actor', 'a', 'dice', 'harvest', 'battle'].includes(key))
+      && validEventAction(entry.a, board, checkpoint.players)
+      && (entry.dice === undefined || entry.a.type === 'roll' && Array.isArray(entry.dice) && entry.dice.length === 2
+        && entry.dice.every(die => Number.isInteger(die) && die >= 1 && die <= 6))
+      && (entry.battle === undefined || ['attack', 'siege'].includes(entry.a.type) && validBattle(entry.battle, board)
+        && entry.battle.from === entry.a.from && entry.battle.to === entry.a.to && entry.battle.sent === entry.a.count)
       && (entry.harvest === undefined || Array.isArray(entry.harvest) && entry.harvest.length <= board.tiles.length * checkpoint.players
         && entry.harvest.every(item => isRecord(item) && owner(item.owner)
           && Number.isInteger(item.tile) && board.tiles[item.tile]?.resource === item.resource
@@ -177,6 +206,7 @@ function createMatchAdapter({ players, seed, random, settings, state, journal: s
         }
         return result;
       }),
+      ...(current.military && { military: clone(current.military) }),
     };
     if (current.winner !== null) projected.winnerPoints = current.players[current.winner].points;
     if (validSeat && current.phase === 'discard' && current.actor === seat && current.discardQueue[0]?.seat === seat) {
@@ -199,6 +229,9 @@ function createMatchAdapter({ players, seed, random, settings, state, journal: s
     if (!engine.act(clone(action), seat)) return false;
     const entry = { number: nextEvent++, actor: seat, a: safeEvent(action) };
     if (action.type === 'roll') entry.dice = clone(engine.state.dice);
+    if (['attack', 'siege'].includes(action.type) && engine.state.military?.lastBattle) {
+      entry.battle = clone(engine.state.military.lastBattle);
+    }
     const harvest = engine.harvest;
     if (harvest.length) entry.harvest = harvest;
     journal.push(entry);
@@ -216,6 +249,9 @@ function createMatchAdapter({ players, seed, random, settings, state, journal: s
 export function restoreOnlineMatch(checkpoint, { random, settings } = {}) {
   if (!validCheckpoint(checkpoint)) throw new TypeError('Invalid match checkpoint');
   if (random !== undefined && typeof random !== 'function') throw new TypeError('Invalid random source');
+  const mode = own(checkpoint.state, 'military') ? 'conquest' : 'classic';
+  if (settings?.mode !== undefined && settings.mode !== mode) throw new TypeError('Invalid match checkpoint mode');
+  settings = { ...settings, mode };
   return createMatchAdapter({ players: checkpoint.players, seed: checkpoint.seed, random, settings,
     state: clone(checkpoint.state), journal: checkpoint.journal, nextEvent: checkpoint.nextEvent });
 }
@@ -223,6 +259,10 @@ export function restoreOnlineMatch(checkpoint, { random, settings } = {}) {
 function safeEvent(action) {
   const event = { type: action.type };
   if (action.player !== undefined) event.player = action.player;
+  if (['reinforce', 'recruit', 'muster'].includes(action.type)) event.vertex = action.vertex;
+  if (['march', 'attack', 'siege'].includes(action.type)) {
+    Object.assign(event, { from: action.from, to: action.to, count: action.count });
+  }
   return event;
 }
 
@@ -249,5 +289,6 @@ export function createOnlineMatch({ players, seed, random, settings } = {}) {
     throw new TypeError('Invalid seed');
   }
   if (random !== undefined && typeof random !== 'function') throw new TypeError('Invalid random source');
+  if (settings?.mode !== undefined && !['classic', 'conquest'].includes(settings.mode)) throw new TypeError('Invalid match mode');
   return createMatchAdapter({ players, seed: publicSeed, random, settings });
 }
