@@ -38,7 +38,7 @@ export function shell(lang) {
             <span id="coast-seed" role="tooltip" hidden></span>
           </div>
           ${soundControls(lang)}
-          <span class="ac-zoom" aria-label="Zoom">${btn('zoom-out','−','',{'aria-label':t('Zoom out','Alejar mapa')})}${btn('zoom-in','+','',{'aria-label':t('Zoom in','Acercar mapa')})}</span>
+          <span class="ac-zoom" role="group" aria-label="Zoom"></span>
           ${btn('reset-layout',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/>
           </svg>`, '', {size:'icon', title:resetLayout, 'aria-label':resetLayout})}
@@ -288,6 +288,7 @@ export function rulesContent(lang,settings = DEFAULT_SETTINGS) {
   const t=dict(lang);
   return [
     [t('Arrange the board','Organizar el tablero'),t('Table and map controls stay at the top. Players and the voyage log are on the right. Your resources stay in the bottom-left corner. Use the chevron to fold a panel. This browser remembers which panels you fold. Choose Reset layout next to the zoom controls to restore the defaults.','Los controles de la mesa y del mapa están arriba. Los jugadores y la bitácora están a la derecha. Tus recursos permanecen en la esquina inferior izquierda. Usa la flecha del panel para plegarlo. Este navegador recuerda qué paneles pliegas. Usa Restablecer distribución junto al zoom para volver a la distribución predeterminada.')],
+    ['Zoom',t('Select the percentage to adjust zoom from 100% to 250%. Use the slider for fine adjustments or + and − for five points at a time. This browser remembers your zoom and sound settings.','Selecciona el porcentaje para ajustar el zoom del 100 % al 250 %. Usa el deslizador para ajustes precisos o + y − para cambiar de cinco en cinco puntos. Este navegador recuerda el zoom y la configuración de sonido.')],
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Turn clock','Tiempo del turno'),t(`Each turn lasts up to ${time}. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.`,`Cada turno dura hasta ${time}. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.`)],
     [t('Produce','Producir'),t(`Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over ${discardLimit} discard half, and the robber blocks a tile and steals a card.`,`Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de ${discardLimit} descarta la mitad. El ladrón bloquea un terreno y puede robar una carta.`)],

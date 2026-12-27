@@ -118,7 +118,7 @@ test('the language dropdown shows the current language and changes it only on se
 
 test('one fixed match header holds table and map controls', async t => {
   const page = await open(t, 1360, 'roll');
-  for (const [width,height] of [[1360,601],[320,640],[740,360]]) {
+  for (const [width,height] of [[1360,601],[320,640],[521,360],[740,360]]) {
     await page.setViewportSize({width,height});
     const header = page.locator('header.ac-bar');
     assert.equal(await header.evaluate(el => getComputedStyle(el).position), 'fixed');
@@ -126,10 +126,13 @@ test('one fixed match header holds table and map controls', async t => {
     assert.deepEqual([box.x,box.y,box.width], [0,0,width]);
     const language = await header.locator('[data-ui=language]').boundingBox();
     const reset = await header.locator('[data-ui=reset-layout]').boundingBox();
+    const leave = await header.locator('[data-ui=new]').boundingBox();
+    const seed = await header.locator('[data-ui=seed]').boundingBox();
+    assert.ok(leave.x + leave.width <= seed.x || leave.y + leave.height <= seed.y, 'map tools overlap leave');
     assert.ok(language.x >= reset.x + reset.width && language.x > width / 2);
     assert.ok(Math.abs(language.y + language.height / 2 - reset.y - reset.height / 2) < 2);
     for (const selector of ['.ac-brand','[data-ui=rules]','[data-ui=language]','[data-ui=new]',
-      '[data-ui=seed]','.ac-sound-trigger','[data-ui=zoom-out]','[data-ui=zoom-in]','[data-ui=reset-layout]']) {
+      '[data-ui=seed]','.ac-sound-trigger','[data-ui=zoom-out]','.ac-zoom-trigger','[data-ui=zoom-in]','[data-ui=reset-layout]']) {
       const item = await header.locator(selector).boundingBox();
       assert.ok(item.x >= 0 && item.x + item.width <= width && item.y + item.height <= box.height, selector);
     }
@@ -214,6 +217,40 @@ test('the hand ignores saved coordinates and stays docked through folding, turns
   await checkDock();
 });
 
+test('map zoom adjusts by single points, survives language changes and restores on return', async t => {
+  const page = await open(t);
+  const zoom = page.locator('.ac-zoom');
+  const trigger = zoom.locator('[popovertarget]');
+  const slider = zoom.getByRole('slider', { name: 'Zoom', exact: true });
+  const chart = page.locator('#coast-map');
+  const original = await chart.boundingBox();
+  const tile = chart.locator('.tile-ground').first();
+  const baseWidth = (await tile.boundingBox()).width;
+  assert.equal(await trigger.textContent(), '100%');
+  assert.ok(await zoom.locator('[data-ui=zoom-out]').isDisabled());
+  await trigger.click();
+  await slider.press('ArrowRight');
+  assert.equal(await zoom.locator('output').textContent(), '101%');
+  assert.ok(Math.abs((await tile.boundingBox()).width / baseWidth - 1.01) < .002);
+  await slider.press('End');
+  assert.equal(await trigger.textContent(), '250%');
+  assert.ok(await zoom.locator('[data-ui=zoom-in]').isDisabled());
+  await slider.press('Home');
+  await slider.press('ArrowRight');
+  await page.keyboard.press('Escape');
+  await zoom.locator('[data-ui=zoom-in]').click();
+  assert.equal(await trigger.textContent(), '106%');
+  await chooseLanguage(page, 'en');
+  assert.equal(await trigger.textContent(), '106%');
+  await page.reload();
+  await trigger.click();
+  assert.equal(await slider.getAttribute('aria-valuenow'), '106');
+  assert.ok(Math.abs((await chart.boundingBox()).width - original.width * 1.06) < 1);
+  await page.keyboard.press('Escape');
+  await zoom.locator('[data-ui=zoom-out]').click();
+  assert.equal(await trigger.textContent(), '101%');
+});
+
 test('the map toolbar restores defaults and forgets only the saved layout', async t => {
   const page = await open(t, 320);
   const toolbar = page.locator('.ac-charthead');
@@ -244,7 +281,7 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   assert.deepEqual(await log.boundingBox(), logDefault);
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-road');
   assert.deepEqual(await page.locator('#coast-map').boundingBox(), zoomed);
-  assert.deepEqual(await page.evaluate(() => ({...localStorage})), {'other-setting':'keep'});
+  assert.deepEqual(await page.evaluate(() => ({...localStorage})), {'other-setting':'keep','riskon.coast.v1.zoom':'105'});
   await page.reload();
   assert.deepEqual(await toolbar.boundingBox(), initial);
   await page.locator('#coast-log').waitFor({state:'attached'});
@@ -1456,6 +1493,8 @@ test('sound controls retain volume and mute across repaint and language changes'
   await chooseLanguage(page, 'en');
   await page.getByRole('button', { name: 'Sound settings' }).click();
   assert.equal(await volume.count(), 0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Sound settings' }).click();
   assert.equal(await page.getByRole('slider', { name: 'Volume' }).inputValue(), '25');
   await page.getByRole('button', { name: 'Unmute' }).click();
   await page.reload();

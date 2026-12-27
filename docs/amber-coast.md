@@ -36,7 +36,9 @@ You steal exactly one random resource card from the chosen adjacent rival. Each 
 
 The author taps the green check beside a name to confirm that trade, the gray skip icon to pass on that reply, or the red return arrow to withdraw the entire offer. The first confirmation closes the offer. If everyone declines, the author passes on all remaining replies, or time runs out, nobody pays.
 
-**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.
+**Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.
+
+**Zoom:** Select the percentage to open the slider (100–250%). Use the arrow keys for one percentage point at a time or **+** and **−** for five. Press **Escape** to close the slider. This browser remembers your zoom, volume and mute settings when local storage is available.
 
 **Island:** The server generates the shared map. Hover over or focus **?** to see its seed. Click or tap to copy just the seed. A brief check mark confirms the copy. Players cannot change the island or restart the match from the board. Leaving the match ends it for everyone; close the tab instead if you plan to reconnect.
 

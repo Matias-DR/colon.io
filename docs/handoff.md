@@ -1,5 +1,9 @@
 # Current handoff
 
+## Map zoom · 2026-12-27
+
+The [map percentage](amber-coast.md) opens a shadcn slider (100–250%, one-point steps). The buttons move five points. Zoom now survives language changes and reloads. Volume and mute already persisted. See `prototype/coast-zoom.jsx`, `prototype/components/ui/slider.jsx`, `prototype/coast-{app,panels}.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Checked touch and keyboard, including the 521 px header. Isolated build and 129 Node tests passed. Chromium: 128/129 after stopping a stalled lobby browser; both lobby sound checks passed separately. **Next:** check slider precision on a physical phone.
+
 ## Match header · 2026-12-27
 
 The [island seed](amber-coast.md) button copies just the seed and shows a check for 1.5 seconds on success. Language sits at the right end of the map controls. See `prototype/coast-{app,panels}.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Verified both changes at 320–1360 px with a clipboard stub. Build and 129 Node tests passed. Chromium: 126/130 after stopping a stalled lobby browser; the victory, zoom, toolbar and lobby sound cases passed separately after rebuilding. **Next:** check copying on a physical phone.

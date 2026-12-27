@@ -5,6 +5,7 @@ import { generateIsland } from './coast-map.mjs';
 import { renderIsland } from './coast-chart.mjs';
 import { previewMove } from './coast-preview.mjs';
 import { createCoastPan } from './coast-pan.mjs';
+import { createZoomControls } from './coast-zoom.jsx';
 import { createHarvestFlights } from './coast-harvest.mjs';
 import { createTurnClock } from './coast-turn-clock.jsx';
 import { DEFAULT_SETTINGS } from './coast-settings.mjs';
@@ -66,7 +67,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   const query = new URLSearchParams(location.search);
   let lang=initialLanguage ?? coastLanguage(query.get('lang'));
   let board, match, mode, panel, legal, journal=[], logLimit=6;
-  let suspended=false, zoom=1, pan;
+  let suspended=false, pan;
   let viewer=0, revision=-1, networkLocked=false;
   let preview=null, pendingFocus=null;
   let discard=null;
@@ -151,9 +152,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       check.animate({ visibility: ['visible', 'visible'] }, 1500);
     });
   }
+  const zoom = createZoomControls(setZoom);
   let languageRoot;
   function frame() {
     languageRoot?.unmount();
+    zoom.unmount();
     clock.unmount();
     hideSeed();
     document.documentElement.lang=lang;
@@ -169,19 +172,17 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       id:'coast-dialog', className:'ac-game-dialog',
       onClose:()=>{ suspended=false; positionRobber(); },
     });
-    setZoom(1);
+    zoom.mount(root.querySelector('.ac-zoom'), lang);
   }
-  function setZoom(level) {
+  function setZoom(percent) {
     const field=root.querySelector('.ac-mapwrap'),surface=$('coast-map');
     const cx=(field.scrollLeft+field.clientWidth/2)/Math.max(1,field.scrollWidth);
     const cy=(field.scrollTop+field.clientHeight/2)/Math.max(1,field.scrollHeight);
-    zoom=Math.max(1,Math.min(2.5,level));
-    pan.reset(zoom);
-    surface.style.width=zoom*100+'%';surface.style.height=zoom*100+'%';
+    pan.reset(percent / 100);
+    surface.style.setProperty('--map-scale', percent / 100);
+    surface.style.width=surface.style.height=percent+'%';
     field.scrollLeft=cx*field.scrollWidth-field.clientWidth/2;
     field.scrollTop=cy*field.scrollHeight-field.clientHeight/2;
-    root.querySelector('[data-ui="zoom-out"]').disabled=zoom===1;
-    root.querySelector('[data-ui="zoom-in"]').disabled=zoom===2.5;
   }
   // Each render replaces the SVG. Keep the original start time across redraws
   // so a quick second move neither cuts off nor replays the first one.
@@ -354,7 +355,6 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
     if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
     if(ui==='reset-layout'){widgets.resetLayout();return;}
-    if(ui==='zoom-in'||ui==='zoom-out'){setZoom(zoom+(ui==='zoom-in'?.5:-.5));return;}
     if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang,table.settings));return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;
@@ -399,6 +399,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     dispose() {
       disposed = true;
       languageRoot?.unmount();
+      zoom.unmount();
       models?.dispose();
       hideSeed();
       stopSounds();
