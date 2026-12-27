@@ -6,7 +6,7 @@ The Coast panel arrows and Atlas log toggle now show a background only on hover.
 
 ## Map zoom · 2026-12-27
 
-The [map percentage](amber-coast.md) opens a shadcn slider (100–250%, one-point steps). The buttons move five points. Zoom now survives language changes and reloads. Volume and mute already persisted. See `prototype/coast-zoom.jsx`, `prototype/components/ui/slider.jsx`, `prototype/coast-{app,panels}.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Checked touch and keyboard, including the 521 px header. Isolated build and 129 Node tests passed. Chromium: 128/129 after stopping a stalled lobby browser; both lobby sound checks passed separately. **Next:** check slider precision on a physical phone.
+The [map zoom](amber-coast.md) magnifier replaces the percentage and both step buttons. Its panel shows the percentage and uses the same native range styling as volume. Zoom still persists at 100–250% in one-point steps. See `prototype/coast-zoom.jsx`, `prototype/coast-sound-controls.css`, `prototype/coast-panels.mjs` and `scripts/coast-browser.test.cjs`. Checked keyboard and emulated touch at 320–1280 px. Isolated build and 129 Node tests passed. Chromium stalled after 110 passes; all 22 remaining checks passed separately. **Next:** check slider precision on a physical phone.
 
 ## Match header · 2026-12-27
 

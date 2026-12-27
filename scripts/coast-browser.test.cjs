@@ -28,6 +28,12 @@ async function open(t, width=1280, stage='opening', prepare) {
   return page;
 }
 
+async function setMapZoom(page, percent) {
+  await page.locator('.ac-zoom-trigger').click();
+  await page.getByRole('slider', { name: 'Zoom', exact: true }).fill(String(percent));
+  await page.keyboard.press('Escape');
+}
+
 test('3D miniatures follow the chart through upgrades, zoom and phone layout', async t => {
   const page = await open(t, 1280, 'build', page => page.addInitScript(() => {
     // Only the test needs to read the previous frame between moves.
@@ -63,7 +69,7 @@ test('3D miniatures follow the chart through upgrades, zoom and phone layout', a
   await page.locator('[data-build=city]').click();
   await page.locator('[data-kind=vertex]').first().press('Enter');
   await page.locator('.piece-city').waitFor();
-  await page.locator('[data-ui=zoom-in]').click();
+  await setMapZoom(page, 105);
   await page.setViewportSize({ width:390, height:800 });
   await check();
   await layer.evaluate(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
@@ -132,7 +138,7 @@ test('one fixed match header holds table and map controls', async t => {
     assert.ok(language.x >= reset.x + reset.width && language.x > width / 2);
     assert.ok(Math.abs(language.y + language.height / 2 - reset.y - reset.height / 2) < 2);
     for (const selector of ['.ac-brand','[data-ui=rules]','[data-ui=language]','[data-ui=new]',
-      '[data-ui=seed]','.ac-sound-trigger','[data-ui=zoom-out]','.ac-zoom-trigger','[data-ui=zoom-in]','[data-ui=reset-layout]']) {
+      '[data-ui=seed]','.ac-sound-trigger','.ac-zoom-trigger','[data-ui=reset-layout]']) {
       const item = await header.locator(selector).boundingBox();
       assert.ok(item.x >= 0 && item.x + item.width <= width && item.y + item.height <= box.height, selector);
     }
@@ -235,6 +241,32 @@ test('the hand ignores saved coordinates and stays docked through folding, turns
   await checkDock();
 });
 
+test('map zoom uses one magnifier button and the same range control as volume', async t => {
+  const page = await open(t, 320);
+  const zoom = page.locator('.ac-zoom');
+  const trigger = zoom.getByRole('button');
+  assert.equal(await trigger.count(), 1);
+  assert.equal(await trigger.textContent(), '');
+  assert.equal(await trigger.locator('svg.lucide-search').count(), 1);
+  const appearance = el => {
+    const { width, height, padding, backgroundColor, color, border, borderRadius, accentColor } = getComputedStyle(el);
+    return { width, height, padding, backgroundColor, color, border, borderRadius, accentColor };
+  };
+  const sound = page.locator('.ac-sound-trigger');
+  assert.deepEqual(await trigger.evaluate(appearance), await sound.evaluate(appearance));
+  await sound.click();
+  const volume = await page.getByRole('slider', { name: 'Volumen' }).evaluate(appearance);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Zoom del mapa' }).click();
+  const range = zoom.locator('input[type=range]');
+  assert.deepEqual(await range.evaluate(appearance), volume);
+  assert.equal(await zoom.locator('output').innerText(), '100%');
+  await range.fill('126');
+  assert.equal(await zoom.locator('output').innerText(), '126%');
+  await page.keyboard.press('Escape');
+  assert.ok(await range.isHidden());
+});
+
 test('map zoom adjusts by single points, survives language changes and restores on return', async t => {
   const page = await open(t);
   const zoom = page.locator('.ac-zoom');
@@ -244,29 +276,26 @@ test('map zoom adjusts by single points, survives language changes and restores 
   const original = await chart.boundingBox();
   const tile = chart.locator('.tile-ground').first();
   const baseWidth = (await tile.boundingBox()).width;
-  assert.equal(await trigger.textContent(), '100%');
-  assert.ok(await zoom.locator('[data-ui=zoom-out]').isDisabled());
   await trigger.click();
+  assert.equal(await slider.inputValue(), '100');
   await slider.press('ArrowRight');
   assert.equal(await zoom.locator('output').textContent(), '101%');
   assert.ok(Math.abs((await tile.boundingBox()).width / baseWidth - 1.01) < .002);
   await slider.press('End');
-  assert.equal(await trigger.textContent(), '250%');
-  assert.ok(await zoom.locator('[data-ui=zoom-in]').isDisabled());
+  assert.equal(await zoom.locator('output').textContent(), '250%');
   await slider.press('Home');
-  await slider.press('ArrowRight');
+  assert.equal(await slider.inputValue(), '100');
+  await slider.fill('106');
   await page.keyboard.press('Escape');
-  await zoom.locator('[data-ui=zoom-in]').click();
-  assert.equal(await trigger.textContent(), '106%');
   await chooseLanguage(page, 'en');
-  assert.equal(await trigger.textContent(), '106%');
+  await page.getByRole('button', { name: 'Map zoom' }).click();
+  assert.equal(await slider.inputValue(), '106');
   await page.reload();
   await trigger.click();
-  assert.equal(await slider.getAttribute('aria-valuenow'), '106');
+  assert.equal(await slider.inputValue(), '106');
   assert.ok(Math.abs((await chart.boundingBox()).width - original.width * 1.06) < 1);
-  await page.keyboard.press('Escape');
-  await zoom.locator('[data-ui=zoom-out]').click();
-  assert.equal(await trigger.textContent(), '101%');
+  await slider.press('ArrowLeft');
+  assert.equal(await zoom.locator('output').textContent(), '105%');
 });
 
 test('the map toolbar restores defaults and forgets only the saved layout', async t => {
@@ -291,7 +320,7 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   assert.deepEqual(await toolbar.boundingBox(), initial);
   await page.locator('#coast-log').waitFor({state:'attached'});
   assert.equal(await page.locator('#coast-log').isVisible(), true);
-  await toolbar.locator('[data-ui=zoom-in]').click();
+  await setMapZoom(page, 105);
   const zoomed = await page.locator('#coast-map').boundingBox();
   await reset.click();
   assert.deepEqual(await hand.boundingBox(), handDefault);
@@ -585,7 +614,7 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   await page.waitForFunction(() => document.querySelector('#coast-map')?.style.transform === 'translate(0px, 0px)');
   await page.locator('#coast-map [data-kind="vertex"][data-id]').first().click();
   await page.waitForFunction(() => document.querySelector('#amber-coast').dataset.phase === 'setup-road');
-  await page.getByRole('button', {name:'Acercar mapa',exact:true}).click();
+  await setMapZoom(page, 105);
   const wrap = page.locator('.ac-mapwrap');
   const beforeScroll = await wrap.evaluate(e => e.scrollLeft);
   const box = await wrap.boundingBox();
@@ -1376,8 +1405,8 @@ test('audio playback reaches the master output, respects mute and leaves navigat
   });
   await roomFixture(page);
   await page.goto(web.origin+'/?lang=en');
-  await page.locator('[data-ui=zoom-in]').click();
-  await page.locator('[data-ui=zoom-out]').click();
+  await setMapZoom(page, 105);
+  await setMapZoom(page, 100);
   assert.deepEqual(await page.evaluate(()=>mix), { starts:0, peak:0 });
   await page.locator('#coast-map [data-kind=vertex]').first().click();
   await page.waitForFunction(()=>mix.peak > .001, null, {timeout:2500});
@@ -1440,7 +1469,7 @@ async function listenForCues(page) {
       return start.apply(this,args);
     };
   });
-  await page.locator('[data-ui=zoom-in]').click();
+  await setMapZoom(page, 105);
 }
 
 test('discard prompt sounds once before card selection and differs from robber placement', async t => {

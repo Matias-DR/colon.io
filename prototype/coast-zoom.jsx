@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { ChevronDown } from "lucide-react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 
 const key = "riskon.coast.v1.zoom";
 const min = 100, max = 250;
@@ -18,11 +17,10 @@ function savedZoom() {
 
 function ZoomControls({ lang, initial, onChange }) {
   const [percent, setPercent] = useState(initial);
-  const t = (en, es) => lang === "es" ? es : en;
-  const title = t("Map zoom", "Zoom del mapa");
+  const title = lang === "es" ? "Zoom del mapa" : "Map zoom";
 
-  function change(value) {
-    const next = Math.max(min, Math.min(max, value));
+  function change(event) {
+    const next = event.currentTarget.valueAsNumber;
     setPercent(next);
     onChange(next);
     try { window.localStorage.setItem(key, String(next)); } catch { /* Keep the in-memory value. */ }
@@ -30,21 +28,16 @@ function ZoomControls({ lang, initial, onChange }) {
 
   return (
     <>
-      <Button variant="ghost" size="icon" data-ui="zoom-out" disabled={percent === min}
-        aria-label={t("Zoom out", "Alejar mapa")} onClick={() => change(percent - 5)}>−</Button>
-      <Button variant="secondary" size="sm" className="ac-zoom-trigger" popoverTarget="coast-zoom"
-        aria-label={title + ": " + percent + "%"} title={title}>
-        {percent}%<ChevronDown data-icon="inline-end" aria-hidden="true" />
+      <Button type="button" variant="secondary" size="icon" className="ac-zoom-trigger"
+        popoverTarget="coast-zoom" aria-label={title} title={title}>
+        <Search data-icon="inline-start" aria-hidden="true" />
       </Button>
       <span id="coast-zoom" className="ac-zoom-panel" popover="auto">
-        <strong>{title}</strong>
-        <output>{percent}%</output>
-        <Slider className="col-span-full h-8" min={min} max={max} step={1}
-          value={[percent]} onValueChange={([value]) => change(value)}
-          thumbProps={{ "aria-label": "Zoom", "aria-valuetext": percent + "%" }} />
+        <label>Zoom <output>{percent}%</output>
+          <input type="range" min={min} max={max} step="1" value={percent} onChange={change}
+            aria-label="Zoom" aria-valuetext={percent + "%"} />
+        </label>
       </span>
-      <Button variant="ghost" size="icon" data-ui="zoom-in" disabled={percent === max}
-        aria-label={t("Zoom in", "Acercar mapa")} onClick={() => change(percent + 5)}>+</Button>
     </>
   );
 }

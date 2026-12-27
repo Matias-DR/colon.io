@@ -479,24 +479,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-trade-card button.ac-trade-step:hover { filter: brightness(1.12); }
 #coast-bank .ac-trade-card[data-selected=true] .ac-trade-step { color: var(--background); background: var(--resource); }
 .ac-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.ac-zoom { display: flex; gap: 2px; align-items: center; }
-#amber-coast .ac-zoom button { min-height: 32px; min-width: 32px; padding: 0; line-height: 1; font: 700 1rem "Space Grotesk Variable",system-ui,sans-serif; }
-#amber-coast .ac-zoom .ac-zoom-trigger {
-  width: 62px; gap: 2px; font-size: .8125rem; font-variant-numeric: tabular-nums;
-}
-@media (min-width: 521px) and (max-width: 600px) {
-  #amber-coast .ac-zoom button { min-width: 26px; width: 26px; }
-  #amber-coast .ac-zoom .ac-zoom-trigger { width: 44px; font-size: .75rem; }
-  .ac-zoom-trigger svg { display: none; }
-}
-#amber-coast .ac-zoom-panel {
-  position: fixed; inset: calc(var(--bar-height) + 6px) var(--inset) auto auto; margin: 0;
-  width: min(244px, calc(100vw - 24px)); padding: 14px 14px 8px;
-  grid-template-columns: 1fr auto; gap: 6px; font-variant-numeric: tabular-nums;
-  background: var(--popover); color: var(--popover-foreground);
-  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px #07151c66;
-}
-.ac-zoom-panel:popover-open { display: grid; }
 .ac-mapwrap { overflow: auto; overscroll-behavior: contain; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 36'%3E%3Cpath d='M4 11q4 2 8 0t8 0m11 16q4 2 8 0t8 0' fill='none' stroke='%2383c8b1' stroke-width='1' opacity='.32'/%3E%3C/svg%3E"),linear-gradient(#83c8b11a 1px,transparent 1px),linear-gradient(90deg,#83c8b11a 1px,transparent 1px); background-size: 52px 36px,38px 38px,38px 38px; }
 .ac-mapwrap .coast-chart :is(.sea,.sea-grain) { fill: transparent; }
 .ac-mapwrap .tile-etch { stroke: #8d784d; stroke-width: .8px; }

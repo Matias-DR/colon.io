@@ -38,7 +38,7 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 **Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.
 
-**Zoom:** Select the percentage to open the slider (100–250%). Use the arrow keys for one percentage point at a time or **+** and **−** for five. Press **Escape** to close the slider. This browser remembers your zoom, volume and mute settings when local storage is available.
+**Zoom:** Select the magnifying glass beside the speaker to see the current percentage and adjust the slider (100–250%). Use the arrow keys for one percentage point at a time. Press **Escape** to close the slider. This browser remembers your zoom, volume and mute settings when local storage is available.
 
 **Island:** The server generates the shared map. Hover over or focus **?** to see its seed. Click or tap to copy just the seed. A brief check mark confirms the copy. Players cannot change the island or restart the match from the board. Leaving the match ends it for everyone; close the tab instead if you plan to reconnect.
 
@@ -50,7 +50,7 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 Owned development cards line up beneath resources. Look for the sword and shield (Knight), hammer (Road building), harvest basket (Year of plenty), coins (Monopoly) and star medal (Victory point). Each number shows how many you hold. Narrow layouts keep the icons and counts visible even when names do not fit.
 
-**Reset layout:** Use the circular arrow next to **+** to restore the default folded sections without changing the match or zoom.
+**Reset layout:** Use the circular arrow next to the magnifying glass to restore the default folded sections without changing the match or zoom.
 
 | Decision | Rule |
 | --- | --- |
