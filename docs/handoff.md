@@ -1,5 +1,9 @@
 # Current handoff
 
+## Map scrollbars · 2026-12-27
+
+The Coast map hides both scrollbars without disabling scrolling. See `prototype/coast-chart.css` and `scripts/coast-browser.test.cjs`. Reproduced visible bars at 150% zoom, then verified both drag axes and the return to 100%. Build and 129 Node tests passed. Chromium stalled in private rooms; 111 passed initially and all 22 checks in the retry group passed separately. **Next:** check dragging on mobile Safari.
+
 ## Fold buttons · 2026-12-27
 
 The Coast panel arrows and Atlas log toggle now show a background only on hover. See `prototype/coast-panels.mjs`, `prototype/ui/game-disclosure.jsx` and both boards’ browser tests. Reproduced the expanded-state fill on both boards. Isolated build, 129 Node tests and 131 Chromium tests passed. **Next:** check touch feedback on a phone.

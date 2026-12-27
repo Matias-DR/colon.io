@@ -614,15 +614,24 @@ test('the island chart pans by mouse drag at default zoom without selecting a si
   await page.waitForFunction(() => document.querySelector('#coast-map')?.style.transform === 'translate(0px, 0px)');
   await page.locator('#coast-map [data-kind="vertex"][data-id]').first().click();
   await page.waitForFunction(() => document.querySelector('#amber-coast').dataset.phase === 'setup-road');
-  await setMapZoom(page, 105);
+  await setMapZoom(page, 150);
   const wrap = page.locator('.ac-mapwrap');
-  const beforeScroll = await wrap.evaluate(e => e.scrollLeft);
+  const scrollbarWidth = () => wrap.evaluate(e => getComputedStyle(e).scrollbarWidth);
+  assert.equal(await scrollbarWidth(), 'none');
+  const scrollPosition = () => wrap.evaluate(e => [e.scrollLeft, e.scrollTop]);
+  const [left, top] = await scrollPosition();
   const box = await wrap.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 58, box.y + box.height / 2 + 34, {steps: 5});
+  assert.equal(await scrollbarWidth(), 'none');
   await page.mouse.up();
-  assert.notEqual(await wrap.evaluate(e => e.scrollLeft), beforeScroll, 'zoomed drag should pan the full overflow');
+  const [newLeft, newTop] = await scrollPosition();
+  assert.notEqual(newLeft, left, 'zoomed drag should pan horizontally');
+  assert.notEqual(newTop, top, 'zoomed drag should pan vertically');
+  await setMapZoom(page, 100);
+  assert.equal(await scrollbarWidth(), 'none');
+  assert.equal((await page.locator('#coast-map').boundingBox()).width, before.width);
 });
 
 test('special cards share the resource hand without scrolling or covering turn actions', async t => {
