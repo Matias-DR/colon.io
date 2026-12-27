@@ -1,5 +1,9 @@
 import { BUILD_COSTS, RESOURCES, shuffled, tradeRate } from './coast-shared.mjs';
 import { updateAwards } from './coast-scoring.mjs';
+import {
+  createMilitary, validMilitary, startMilitaryTurn, autoReinforce,
+  militaryActions, applyMilitary, updateDominion,
+} from './coast-military.mjs';
 
 const COSTS = BUILD_COSTS;
 const INITIAL_BANK = Object.fromEntries(RESOURCES.map(resource => [resource, 19]));
@@ -130,6 +134,13 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     freeRoads: 0,
     playedDevelopment: false,
   };
+  const conquest = settings.mode === 'conquest';
+  if (conquest) {
+    if (checkpointState && !validMilitary(state.military, board, state)) {
+      throw new TypeError('Invalid military checkpoint');
+    }
+    if (!checkpointState) state.military = createMilitary(board);
+  }
 
   function canBuildSettlement(playerId, vertexId, setup = false) {
     if (!Number.isInteger(vertexId) || !board.vertices[vertexId] || state.buildings[vertexId]) return false;
@@ -228,6 +239,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
           .map(edge => ({ type: 'road', edge }));
       case 'roll': {
         const actions = [{ type: 'roll' }];
+        if (conquest) actions.push(...militaryActions(board, state, state.military));
         if (canPlayDevelopment(playerId, 'knight') && !state.playedDevelopment) {
           actions.push({ type: 'knight' });
         }
@@ -270,6 +282,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
 
   function mainActions(playerId, player) {
     const actions = [{ type: 'end' }];
+    if (conquest) actions.push(...militaryActions(board, state, state.military));
     const cityCount = state.buildings.filter(building =>
       building?.owner === playerId && building.kind === 'city').length;
 
@@ -350,9 +363,13 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
       for (const vertexId of tile.vertices) {
         const building = state.buildings[vertexId];
         if (!building) continue;
-        const amount = building.kind === 'city' ? 2 : 1;
+        const amount = state.military?.sieges[vertexId]
+          ? (building.kind === 'city' ? 1 : 0) : (building.kind === 'city' ? 2 : 1);
+        if (!amount) continue;
         claimsByResource[tile.resource].push({ owner: building.owner, tile, amount });
       }
+      const controller = conquest && state.military.tiles[tile.id];
+      if (controller) claimsByResource[tile.resource].push({ owner: controller.owner, tile, amount: 1 });
     }
 
     for (const resource of RESOURCES) {
@@ -367,6 +384,13 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
 
   function checkVictory() {
     updateAwards(board, state);
+    if (conquest) {
+      updateDominion(state.military, state);
+      if (state.military.dominion !== null) {
+        const holder = playerStates[state.military.dominion];
+        holder.points += 2;
+      }
+    }
     for (const player of playerStates) {
       player.publicPoints = player.points - player.development.vp;
     }
@@ -385,6 +409,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     state.dice = null;
     state.offer = null;
     state.playedDevelopment = false;
+    if (conquest) startMilitaryTurn(state.military, state);
     for (const newlyBought of state.newDevelopment) {
       for (const kind of Object.keys(newlyBought)) newlyBought[kind] = 0;
     }
@@ -451,11 +476,17 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
     if (state.phase === 'offer') return respond(playerId, action);
     if (playerId !== state.actor) return false;
     const player = playerStates[playerId];
+    if (conquest && ['reinforce', 'recruit', 'muster', 'march', 'attack', 'siege'].includes(action.type)) {
+      if (!applyMilitary(action, board, state, state.military, random, pay)) return false;
+      checkVictory();
+      return true;
+    }
     switch (action.type) {
       case 'settlement': {
         if (state.phase === 'setup-settlement') {
           if (!canBuildSettlement(playerId, action.vertex, true)) return false;
           state.buildings[action.vertex] = { owner: playerId, kind: 'settlement' };
+          if (conquest) state.military.garrisons[action.vertex] = 2;
           player.points += 1;
           player.publicPoints = player.points;
           state.setupVertex = action.vertex;
@@ -506,6 +537,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
             state.actor = 0;
             state.turn = 0;
             state.phase = 'roll';
+            if (conquest) startMilitaryTurn(state.military, state);
           }
           return true;
         }
@@ -530,6 +562,7 @@ export function createMatch(board, { players = 4, random = Math.random, checkpoi
       }
       case 'roll':
         if (state.phase !== 'roll') return false;
+        if (conquest) autoReinforce(state.military, state);
         rollDice();
         return true;
       case 'discard':
