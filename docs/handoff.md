@@ -1,5 +1,9 @@
 # Current handoff
 
+## Match header · 2026-12-27
+
+The [island seed](amber-coast.md) button copies just the seed and shows a check for 1.5 seconds on success. Language sits at the right end of the map controls. See `prototype/coast-{app,panels}.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Verified both changes at 320–1360 px with a clipboard stub. Build and 129 Node tests passed. Chromium: 126/130 after stopping a stalled lobby browser; the victory, zoom, toolbar and lobby sound cases passed separately after rebuilding. **Next:** check copying on a physical phone.
+
 ## Coast trade partners · 2026-12-27
 
 [Trade](amber-coast.md) uses illustrated cards for players, resources (2X1), the anchor (3X1) and the bank (4X1). Localized names remain accessible. See `prototype/coast-trade.jsx`, `prototype/coast.css`, `art/coast-markets.blend`, `prototype/coast-markets.webp` and `scripts/private-room-browser.test.mjs`. Checked 320, 670 and 1280 px. Build and 129 Node tests passed. Chromium: 125/130 initially; four map/header checks passed after rebuilding for concurrent changes, and the trade check passed after replacing the old visible-name assertion. **Next:** check icon recognition on a phone.

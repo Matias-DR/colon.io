@@ -6,7 +6,7 @@ Two to four people settle an island in a [private room](private-online-rooms.md)
 
 **Open the game:** create a room on the home page and share its invitation code. Each player joins from a separate browser profile or device. The host can start once a second person joins. The heading above the player cards says **Your turn** or names the active player, for example **Alba’s turn**. A thicker amber border marks that player’s card. On your first turn, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. Open **Rules** for instructions.
 
-**Language:** open the dropdown in the game or private lobby and choose **English** or **Español**. On small screens, **EN** or **ES** shows the current language. Changing it keeps your place in the game.
+**Language:** open the dropdown on the right of the game or private lobby header and choose **English** or **Español**. On small screens, **EN** or **ES** shows the current language. Changing it keeps your place in the game.
 
 **Board pieces:** settlements have a pitched roof, cities have a watchtower and roads have brass bands. Roofs and roads use the owner's color. The hooded robber marks the blocked tile. The chart remains playable with flat pieces while the models load or if 3D is unavailable.
 
@@ -38,7 +38,7 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 **Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. Use **+** and **−** for zoom. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.
 
-**Island:** The server generates the shared map. Choose **?** to see its seed. Players cannot change the island or restart the match from the board. Leaving the match ends it for everyone; close the tab instead if you plan to reconnect.
+**Island:** The server generates the shared map. Hover over or focus **?** to see its seed. Click or tap to copy just the seed. A brief check mark confirms the copy. Players cannot change the island or restart the match from the board. Leaving the match ends it for everyone; close the tab instead if you plan to reconnect.
 
 **Find a port:** Follow the two wooden piers to the coast. A settlement or city at either end gives you the displayed trade rate. Only the pier leading to your building lights up, even during another player's turn. Empty sites and rivals' buildings keep their piers dim. Click, tap or tab to a port to highlight both sites without placing a piece.
 

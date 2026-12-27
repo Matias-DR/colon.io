@@ -116,6 +116,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 #coast-log, #coast-hand, #coast-seats { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .ac-seed-help { position: relative; z-index: 1; }
+.ac-seed-help svg { position: absolute; inset: 0; margin: auto; visibility: hidden; }
 #coast-seed {
   position: absolute;
   inset: 100% auto auto -26px;
@@ -590,6 +591,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #amber-coast .ac-match-bar { display: grid; grid-template-columns: auto 1fr; gap: 0; padding-block: 4px; }
   .ac-match-bar nav { justify-content: flex-end; }
   .ac-charthead { grid-column: 1/-1; justify-content: space-between; width: 100%; }
+  #coast-seed { left: 0; }
 }
 @media (max-width: 420px), (max-height: 650px) {
   #coast-dialog:has(.ac-trade) { padding: 10px; gap: 8px; }

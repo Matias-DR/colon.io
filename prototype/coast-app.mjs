@@ -139,9 +139,16 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     });
     trigger.addEventListener('focus', showSeed);
     trigger.addEventListener('blur', hideSeed);
-    trigger.addEventListener('click', () => {
+    const question = trigger.querySelector('.ac-icon');
+    const check = trigger.querySelector('svg');
+    trigger.addEventListener('click', async () => {
       trigger.focus({preventScroll:true});
       showSeed();
+      for (const part of [question, check]) part.getAnimations().forEach(animation => animation.cancel());
+      try { await navigator.clipboard.writeText(String(board.seed)); }
+      catch { return; }
+      question.animate({ visibility: ['hidden', 'hidden'] }, 1500);
+      check.animate({ visibility: ['visible', 'visible'] }, 1500);
     });
   }
   let languageRoot;

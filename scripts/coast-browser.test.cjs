@@ -124,6 +124,10 @@ test('one fixed match header holds table and map controls', async t => {
     assert.equal(await header.evaluate(el => getComputedStyle(el).position), 'fixed');
     const box = await header.boundingBox();
     assert.deepEqual([box.x,box.y,box.width], [0,0,width]);
+    const language = await header.locator('[data-ui=language]').boundingBox();
+    const reset = await header.locator('[data-ui=reset-layout]').boundingBox();
+    assert.ok(language.x >= reset.x + reset.width && language.x > width / 2);
+    assert.ok(Math.abs(language.y + language.height / 2 - reset.y - reset.height / 2) < 2);
     for (const selector of ['.ac-brand','[data-ui=rules]','[data-ui=language]','[data-ui=new]',
       '[data-ui=seed]','.ac-sound-trigger','[data-ui=zoom-out]','[data-ui=zoom-in]','[data-ui=reset-layout]']) {
       const item = await header.locator(selector).boundingBox();
@@ -443,6 +447,37 @@ test('players choose unranked legal sites on a chart without extra labels or a t
   assert.equal(await map.locator('[data-kind]').count(), 0);
   await page.clock.fastForward(2500);
   assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-settlement');
+});
+
+test('the seed button briefly replaces the question mark only after copying the seed', async t => {
+  const page = await open(t, 320);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      async writeText(value) {
+        if (window.copiedSeed) throw new Error('Clipboard blocked');
+        await new Promise(resolve => { window.confirmCopy = resolve; });
+        window.copiedSeed = value;
+      },
+    } });
+  });
+  const seed = page.locator('[data-ui=seed]');
+  const question = seed.locator('.ac-icon');
+  const check = seed.locator('svg.lucide-check');
+  const before = await seed.boundingBox();
+  await seed.click();
+  assert.equal(await check.isVisible(), false);
+  assert.equal(await page.evaluate(() => typeof window.confirmCopy), 'function');
+  await page.evaluate(() => window.confirmCopy());
+  assert.equal(await page.evaluate(() => window.copiedSeed), 'COBRE-27');
+  assert.ok(await check.isVisible());
+  assert.ok(await question.isHidden());
+  assert.deepEqual(await seed.boundingBox(), before);
+  await check.waitFor({ state: 'hidden', timeout: 3000 });
+  assert.ok(await question.isVisible());
+  await seed.press('Enter');
+  assert.ok(await check.isHidden());
+  assert.ok(await question.isVisible());
+  assert.match(await page.locator('#coast-seed').innerText(), /COBRE-27/);
 });
 
 test('the room shows its seed without offering a restart', async t => {

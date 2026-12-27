@@ -2,7 +2,7 @@ import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
 import { DEFAULT_SETTINGS } from './coast-settings.mjs';
-import { button, card, rightSidebar, tradeActionIcon } from './ui/primitives.jsx';
+import { button, card, checkIcon, rightSidebar, tradeActionIcon } from './ui/primitives.jsx';
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
 const points = (n,t) => t(n===1?'point':'points',n===1?'punto':'puntos');
@@ -31,11 +31,10 @@ export function shell(lang) {
     <div class="ac-identity"><a class="ac-brand" href="?lang=${lang}">${icon('rose',36)}<strong>COLONYWAR</strong></a>
       <h1>${t('Amber Coast','Costa Ámbar')}</h1></div>
     <nav aria-label="${t('Table controls','Controles de mesa')}">${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav') }
-    <div data-language-picker></div>
     ${btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new')}</nav>
       <div class="ac-charthead">
           <div class="ac-seed-help">
-            ${btn('seed',icon('question',18),'', {size:'icon', 'aria-label':t('Island seed','Semilla de la isla'), 'aria-describedby':'coast-seed'})}
+            ${btn('seed',icon('question',18)+checkIcon(),'relative', {size:'icon', 'aria-label':t('Copy island seed','Copiar semilla de la isla'), 'aria-describedby':'coast-seed'})}
             <span id="coast-seed" role="tooltip" hidden></span>
           </div>
           ${soundControls(lang)}
@@ -43,6 +42,7 @@ export function shell(lang) {
           ${btn('reset-layout',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/>
           </svg>`, '', {size:'icon', title:resetLayout, 'aria-label':resetLayout})}
+          <div data-language-picker></div>
       </div>
     </header>
     <main class="ac-main">
