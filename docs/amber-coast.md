@@ -30,6 +30,8 @@ You steal exactly one random resource card from the chosen adjacent rival. Each 
 
 **Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. When you steal a card, the stolen resource flies from the robber’s tile to your player card as soon as the theft is confirmed. No card means no flight. Only you see your gains, and reconnecting does not replay past flights.
 
+**Voyage log:** starting settlements and rolls show what you received, even when another player rolled. Each resource appears once with its icon and the total you gained. Other players see only their own gains.
+
 **Trade with the table:** An open offer appears beside its author's seat, to the left of the sidebar. On narrow screens it appears below the sidebar. Rivals can tap the green check to accept if they have the requested cards, or the red X to decline. Acceptance alone moves nothing.
 
 The author taps the green check beside a name to confirm that trade, the gray skip icon to pass on that reply, or the red return arrow to withdraw the entire offer. The first confirmation closes the offer. If everyone declines, the author passes on all remaining replies, or time runs out, nobody pays.

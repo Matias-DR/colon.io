@@ -360,6 +360,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #coast-log li { display: flex; align-items: baseline; gap: 6px; padding: 6px 1px; border-top: 1px solid var(--border); font-size: .7rem; }
 #coast-log li b { flex: none; max-width: 32%; }
 .ac-log-id { flex: none; }
+.ac-log-gain { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; white-space: nowrap; font-weight: 600; }
 #coast-log i { color: var(--seat); font-style: normal; }
 .ac-log-id { color: var(--muted-foreground); font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
 #coast-dialog-host { position: relative; z-index: 20; }
@@ -508,7 +509,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   }
   #coast-log li { flex-wrap: wrap; gap: 3px; }
   #coast-log li b { max-width: 70%; }
-  #coast-log li span:last-child { flex-basis: 100%; }
+  #coast-log li > span:last-child { flex-basis: 100%; }
   .ac-match-bar nav { gap: 2px; }
   /* Only abbreviate the trigger. The menu always shows full language names. */
   #amber-coast .ac-match-bar .ac-lang {

@@ -4,6 +4,10 @@
 
 [Trade](amber-coast.md) uses illustrated cards for players, resources (2X1), the anchor (3X1) and the bank (4X1). Localized names remain accessible. See `prototype/coast-trade.jsx`, `prototype/coast.css`, `art/coast-markets.blend`, `prototype/coast-markets.webp` and `scripts/private-room-browser.test.mjs`. Checked 320, 670 and 1280 px. Build and 129 Node tests passed. Chromium: 125/130 initially; four map/header checks passed after rebuilding for concurrent changes, and the trade check passed after replacing the old visible-name assertion. **Next:** check icon recognition on a phone.
 
+## Coast harvest log · 2026-12-27
+
+The [Voyage log](amber-coast.md) groups your starting grants and roll payouts by resource, with counts and inventory icons. It now reads private `harvest` receipts instead of absent `income`. See `prototype/coast-app.mjs`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Reproduced all three missing displays; checked 320 and 1280 px. Isolated build and 129 Node tests passed. Chromium stalled after 105 passes; the remaining 22 passed separately after room countdown and teardown timeouts. **Next:** check the spoken gains on a phone.
+
 ## Private room entry · 2026-12-26
 
 The entry title is now screen-reader only, without a gap above the card. The waiting room keeps its visible heading. See `prototype/coast-online.mjs`, `prototype/coast-online.css` and `scripts/private-room-browser.test.mjs`. Verified at 320 and 1024 px. Build and 129 Node tests passed. Chromium stalled after 105 passes; all 22 remaining tests passed separately. **Next:** check focus announcements on a phone.

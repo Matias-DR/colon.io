@@ -24,7 +24,7 @@ import { createGameDialog } from './ui/game-dialog.jsx';
 
 function describe(entry,lang,table) {
   const t=(en,es)=>lang==='es'?es:en;
-  const {a,dice,income={},rate} = entry;
+  const {a,dice,rate} = entry;
   const bankDetail=a.type==='bank'&&a.give?' · '+rate+' '+label(a.give,lang)+' → 1 '+label(a.get,lang):'';
   const labels={
     settlement:t('Founded a settlement','Fundación de un poblado'),city:t('Upgraded a settlement to a city','Mejora de poblado a ciudad'),
@@ -40,10 +40,26 @@ function describe(entry,lang,table) {
     bank:t('Traded with the bank','Cambio con el banco')+bankDetail,
   };
   if(a.type==='roll'){
-    const gains=RESOURCES.filter(r=>income[r]>0).map(r=>'+'+income[r]+' '+label(r,lang)).join(', ');
-    return t('Rolled ','Tirada: ')+dice.join(' + ')+' = '+(dice[0]+dice[1])+(gains?' · '+t('your hand: ','tu mano: ')+gains:'');
+    return t('Rolled ','Tirada: ')+dice.join(' + ')+' = '+(dice[0]+dice[1]);
   }
   return labels[a.type] || t('Played: ','Carta jugada: ')+label(a.type,lang);
+}
+
+function describeHarvest({harvest},lang,withIcons=false) {
+  if(!harvest?.length) return '';
+  const totals=new Map();
+  for(const {resource,amount} of harvest) {
+    if(!Number.isSafeInteger(amount) || amount<=0) continue;
+    totals.set(resource,(totals.get(resource) ?? 0)+amount);
+  }
+  const gains=RESOURCES.filter(r=>totals.has(r)).map(resource=>{
+    const count='+'+totals.get(resource);
+    const name=label(resource,lang);
+    if(!withIcons) return count+' '+name;
+    return `<span class="ac-log-gain" role="img" aria-label="${count} ${esc(name)}" title="${esc(name)}">${count}${icon(resource,20)}</span>`;
+  });
+  if(!gains.length) return '';
+  return (lang==='es'?' · tu mano: ':' · your hand: ')+gains.join(withIcons?' ':', ');
 }
 
 export function mountCoast({ network, lang: initialLanguage } = {}) {
@@ -217,7 +233,9 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
         root.querySelector('.ac-sidebar [data-sidebar=content]').insertAdjacentHTML('beforeend',journalPanel(lang));
         widgets.restore();
       }
-      $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}"><span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${esc(seat(e.actor,lang,table))}</b><span>${esc(describe(e,lang,table))}</span></li>`).join('')+
+      $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}">
+        <span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${esc(seat(e.actor,lang,table))}</b>
+        <span>${esc(describe(e,lang,table))}${describeHarvest(e,lang,true)}</span></li>`).join('')+
         (journal.length>logLimit?`<li>${button(t('Earlier moves','Jugadas anteriores'),{type:'button','data-ui':'more',class:'ac-text',variant:'ghost'})}</li>`:'');
     }
     paintNetwork();
@@ -288,7 +306,9 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       }
     }
     const latest=journal.at(-1);
-    if(latest && latest.number!==lastEntry) $('coast-live').textContent=seat(latest.actor,lang,table)+' · '+describe(latest,lang,table);
+    if(latest && latest.number!==lastEntry) {
+      $('coast-live').textContent=seat(latest.actor,lang,table)+' · '+describe(latest,lang,table)+describeHarvest(latest,lang);
+    }
   }
   const canPlay=()=>legal.length>0 && !networkLocked && !clock.expired();
   function play(action) {

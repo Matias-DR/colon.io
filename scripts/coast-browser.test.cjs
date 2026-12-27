@@ -1202,6 +1202,9 @@ test('harvest flies from each paid setup tile to the player card', async t => {
   await page.locator('#coast-map [data-id="54"][data-kind=vertex]').press('Enter');
   const flights = await harvestFlights(page);
   assert.deepEqual(flights.map(f=>[f.tile,f.resource]), [['14','wheat'],['16','sheep']]);
+  const grant = page.locator('#coast-log li').first();
+  assert.deepEqual(await grant.locator('[role=img]').evaluateAll(items =>
+    items.map(item => item.getAttribute('aria-label'))), ['+1 Lana', '+1 Trigo']);
   for (const flight of flights) {
     checkFlight(flight,'ac-throw');
     assert.equal(flight.delay,0);
@@ -1221,6 +1224,15 @@ test('harvest glides to the guest on a rival roll with reduced motion on phones'
   const flights = await harvestFlights(page,2);
   assert.equal(await hand(),before+2);
   assert.deepEqual(flights.map(f=>[f.tile,f.resource]).sort(), [['0','wheat'],['6','wood']]);
+  await page.locator('[data-panel=log] .ac-fold').click();
+  const roll = page.locator('#coast-log li').first();
+  assert.equal(await roll.isVisible(), true);
+  assert.match(await roll.innerText(), /Tirada: 3 \+ 3 = 6 · tu mano: \+1\s+\+1/);
+  assert.doesNotMatch(await roll.innerText(), /Madera|Trigo/);
+  assert.deepEqual(await roll.locator('[role=img]').evaluateAll(items => items.map(item =>
+    [item.getAttribute('aria-label'), item.querySelector('.ac-icon').style.backgroundPosition])),
+    [['+1 Madera','0% 0%'], ['+1 Trigo','75% 0%']]);
+  assert.match(await page.locator('#coast-live').textContent(), /tu mano: \+1 Madera, \+1 Trigo/);
   for (const flight of flights) {
     checkFlight(flight,'ac-glide');
     assert.equal(flight.delay,0);
@@ -1238,6 +1250,9 @@ test('harvest waits for both dice and follows the first die at the same pace', a
   assert.equal(dice.length,2);
   const flights = await harvestFlights(page);
   assert.deepEqual(flights.map(f=>[f.tile,f.resource]), [['6','wood']]);
+  const roll = page.locator('#coast-log li').first();
+  assert.equal(await roll.locator('.ac-icon').count(), 1);
+  assert.equal(await roll.getByRole('img', {name:'+1 Madera'}).isVisible(), true);
   checkFlight(flights[0],dice[0].motion);
   assert.equal(flights[0].duration,dice[0].duration);
   assert.equal(flights[0].delay,dice[1].duration);
