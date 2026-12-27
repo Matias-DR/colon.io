@@ -53,6 +53,20 @@ function ResourceRow({ title, verb, less, side, stock, amounts, limit, change, r
   );
 }
 
+function PartnerCard({ value, name, rate, selected, choose }) {
+  const description = rate ? name + " (" + rate + ":1)" : name;
+  const stockIcon = value === "players" ? "crew" : rate === 2 ? value : null;
+  return (
+    <Button type="button" variant="ghost" className={"ac-resource ac-" + (rate === 2 ? value : "market-" + value)}
+      aria-label={description} title={description} aria-pressed={selected} onClick={() => choose(value)}>
+      {stockIcon
+        ? <span className="ac-resource-art" dangerouslySetInnerHTML={{ __html: icon(stockIcon, 37) }} />
+        : <span className="ac-icon" aria-hidden="true" />}
+      {rate && <b>{rate}X1</b>}
+    </Button>
+  );
+}
+
 function tradeMarkets(board, buildings, viewer, legal, lang, t) {
   const exchanges = new Map();
   // Port access determines which rates to show, even when the hand is short.
@@ -104,16 +118,11 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
     <form id={market ? "coast-bank" : "coast-offer"} method="post" className="ac-trade">
       <div id="coast-partner" role="group" aria-label={t("Trade with", "Negociar con")}>
         <div className="ac-trade-heading"><strong>{t("Trade with", "Negociar con")}</strong></div>
-        <div className="ac-trade-partners ac-markets">
-          {canTrade && <Button type="button" variant="outline"
-            aria-pressed={!market} onClick={() => choose("players")}>
-            {t("All players", "Toda la mesa")}
-          </Button>}
+        <div className="ac-trade-partners">
+          {canTrade && <PartnerCard value="players" name={t("All players", "Toda la mesa")}
+            selected={!market} choose={choose} />}
           {markets.map(({ value, name, rate }) => (
-            <Button key={value} type="button" variant="outline"
-              aria-label={name + " (" + rate + ":1)"} aria-pressed={partner === value} onClick={() => choose(value)}>
-              {name}<b>{rate}:1</b>
-            </Button>
+            <PartnerCard key={value} value={value} name={name} rate={rate} selected={partner === value} choose={choose} />
           ))}
         </div>
       </div>

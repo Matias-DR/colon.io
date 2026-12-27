@@ -344,8 +344,26 @@ test('the trade partner list routes bank and port exchanges to the matching lega
     assert.equal(await button('Bank (4:1)').count(), Number(destination === 'Bank (4:1)'));
     assert.equal(await button('Port (3:1)').count(), Number(destination !== 'Bank (4:1)'));
     assert.equal(await dialog.locator('#coast-partner button:disabled').count(), 0);
-    assert.match(await button('Timber (2:1)').innerText(), /Timber/);
+    assert.equal(await dialog.locator('#coast-partner .ac-resource .ac-icon').count(), 3);
+    assert.equal(await button('All players').innerText(), '');
+    assert.equal(await button('Timber (2:1)').innerText(), '2X1');
+    const sprite = el => {
+      const style = getComputedStyle(el);
+      return [style.backgroundImage, style.backgroundPosition];
+    };
+    const [inventory, timber] = await page.locator('#coast-hand .ac-wood .ac-icon').evaluate(sprite);
+    const [image, position] = await button(destination).locator('.ac-icon').evaluate(sprite);
+    if (expected === wood) {
+      assert.ok(image === inventory);
+      assert.equal(position, timber);
+    } else {
+      const bank = destination === 'Bank (4:1)';
+      assert.equal(await button(destination).innerText(), bank ? '4X1' : '3X1');
+      assert.ok(image !== 'none' && image !== inventory);
+      assert.equal(parseFloat(position), bank ? 0 : 100);
+    }
     await button(destination).click();
+    assert.equal(await button(destination).getAttribute('aria-pressed'), 'true');
     assert.ok(await button('Make exchange').isDisabled());
     assert.equal(await dialog.getByRole('group', { name: 'You give' }).locator('button:enabled').count(), 1);
     await button('Give ' + give).click();

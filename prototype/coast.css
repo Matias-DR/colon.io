@@ -431,11 +431,23 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-trade-heading strong span { color: var(--primary); font-size: 1rem; margin-right: 3px; }
 .ac-trade-get strong span { color: var(--ring); }
 .ac-trade-heading > span { color: var(--muted-foreground); font-size: .75rem; text-align: right; }
-.ac-trade-partners, .ac-trade-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 6px; }
-.ac-trade-partners.ac-markets { grid-auto-flow: row; grid-template-columns: repeat(auto-fit,minmax(86px,1fr)); }
-.ac-trade-partners button { height: auto; padding: 5px; border-color: var(--border); gap: 5px; font-size: .8125rem; }
-.ac-trade-partners b { color: var(--primary); }
-.ac-trade-partners [aria-pressed=true] { color: var(--ring); background: color-mix(in srgb, var(--ring) 12%, var(--card)); border-color: var(--ring); box-shadow: inset 0 0 0 1px var(--ring); }
+.ac-trade-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 6px; }
+.ac-trade-partners { display: grid; grid-template-columns: repeat(auto-fit, 66px); gap: 6px; --market-icon: 37px; }
+.ac-trade-partners .ac-resource {
+  display: flex; flex-direction: column; justify-content: center; height: auto; gap: 2px; padding: 4px 0;
+}
+.ac-market-players { --resource: var(--ring); --tint: #1d403b; }
+.ac-market-bank { --resource: var(--chart-3); --tint: #463a25; }
+.ac-market-port { --resource: #9bcdec; --tint: #234054; }
+.ac-trade-partners button .ac-icon { width: var(--market-icon); height: var(--market-icon); }
+:is(.ac-market-bank, .ac-market-port) .ac-icon {
+  background-image: url("./coast-markets.webp?inline");
+  background-size: 200% 100%;
+}
+.ac-market-port .ac-icon { background-position: right; }
+.ac-trade-partners button:hover { border-color: var(--resource); }
+.ac-trade-partners [aria-pressed=true] { outline: 2px solid var(--ring); outline-offset: 0; }
+.ac-trade-partners button:focus-visible { outline: 2px dashed var(--foreground); outline-offset: 2px; }
 .ac-trade-card {
   position: relative;
   border: 1px solid color-mix(in srgb,var(--resource) 38%,var(--border));
@@ -582,7 +594,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #coast-dialog:has(.ac-trade) { padding: 10px; gap: 8px; }
   .ac-trade { gap: 8px; }
   .ac-trade-partners, .ac-trade-row { gap: 4px; }
-  .ac-trade-partners button { font-size: .6875rem; padding: 3px; flex-direction: column; gap: 2px; }
+  .ac-trade-partners { grid-template-columns: repeat(auto-fit, 56px); --market-icon: 30px; }
   .ac-trade-card .ac-trade-add, .ac-trade-add small { font-size: .625rem; }
   .ac-trade-add .ac-icon { width: 26px; height: 26px; }
   .ac-trade-card button.ac-trade-step { font-size: .75rem; gap: 2px; }
