@@ -34,6 +34,36 @@ async function setMapZoom(page, percent) {
   await page.keyboard.press('Escape');
 }
 
+test('Conquest turn buttons keep one line and ellipsize overflowing labels', async t => {
+  const page = await open(t, 320, 'conquest');
+  await page.locator('.ac-roll').click();
+  const buttons = page.locator('.ac-controlset .ac-actions button');
+  await buttons.last().waitFor();
+  assert.deepEqual(await buttons.allTextContents(), ['Comerciar', 'Ejército · 2/2', 'Terminar turno →']);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 840 });
+    const labels = await buttons.evaluateAll(async buttons => {
+      await document.fonts.ready;
+      return buttons.map(button => {
+        const label = button.lastChild.nodeType === Node.TEXT_NODE ? button : button.lastElementChild;
+        const range = document.createRange();
+        range.selectNodeContents(button.lastChild);
+        const style = getComputedStyle(label);
+        return {
+          height: button.offsetHeight,
+          lines: new Set([...range.getClientRects()].map(rect => rect.top)).size,
+          clipped: label.scrollWidth > label.clientWidth,
+          ellipsis: style.overflowX === 'hidden' && style.textOverflow === 'ellipsis',
+        };
+      });
+    });
+    assert.deepEqual(labels.map(label => label.lines), [1, 1, 1], String(width));
+    assert.ok(labels.every(label => label.height === labels[0].height));
+    assert.ok(labels.every(label => !label.clipped || label.ellipsis));
+    if (width === 320) assert.ok(labels[2].clipped);
+  }
+});
+
 test('Conquest distributes reinforcements, recruits and marches from the chart on a phone', async t => {
   const page = await open(t, 390, 'conquest');
   const site = id => page.locator(`[data-site="${id}"]`);

@@ -41,7 +41,8 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
     const roll = state.phase==='roll';
     const text = roll ? t('Place reinforcements','Distribuir refuerzos')+' +'+m.reinforcements
       : t('Army','Ejército')+' · '+m.orders+'/2';
-    return { launcher:btn('army',icon('flag',17)+text,'ac-alt ac-army-open',{disabled:!actions.length}) };
+    const label = roll ? text : `<span class="truncate">${text}</span>`;
+    return { launcher:btn('army',icon('flag',17)+label,'ac-alt ac-army-open',{disabled:!actions.length}) };
   }
   const {from,to,count} = selection;
   const choices = actions.filter(a=>fromSite(a)===from);

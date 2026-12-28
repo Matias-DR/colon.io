@@ -270,7 +270,11 @@ export function commandPanel(match,legal,mode,lang,table = {},selection = null) 
     callout=tradeCallout(s.offer,table,lang,legal,result);
   } else if(phase==='main') {
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
-      <div class="ac-actions">${btn('trade',icon('trade',16)+t('Trade','Comerciar'),'ac-alt',{disabled:!available('offer') && !available('bank')})}${army?.launcher ?? ''}${make(legal.find(a=>a.type==='end'),t('End turn','Terminar turno')+' →')}</div>`;
+      <div class="ac-actions">
+        ${btn('trade',icon('trade',16)+`<span class="truncate">${t('Trade','Comerciar')}</span>`,'ac-alt',{disabled:!available('offer') && !available('bank')})}
+        ${army?.launcher ?? ''}
+        ${make(legal.find(a=>a.type==='end'),`<span class="truncate">${t('End turn','Terminar turno')} →</span>`)}
+      </div>`;
   }
   let specials='';
   if((phase==='roll'||phase==='main') && !mapMode) {

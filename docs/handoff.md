@@ -1,5 +1,9 @@
 # Current handoff
 
+## Turn buttons · 2026-12-27
+
+Trade, Army and End turn now truncate only the label, keeping icons and full accessible names. See `prototype/coast-{panels,orders}.mjs` and `scripts/coast-browser.test.cjs`. Reproduced two lines at 320 px; verified one at 320, 390 and 1280 px. Isolated build and 164 Node tests passed. Chromium: the estuary geometry check failed and private rooms stalled; the estuary check and all 27 private-room tests passed separately. **Next:** check readability on a physical phone.
+
 ## Coast orc · 2026-12-27
 
 [The orc](amber-coast.md) replaces the hooded pawn in both languages. `scripts/coast-pieces.py` builds the GLB and WebP. Only the player placing it hears `prototype/coast-orc.wav` after a seven, discards or a Knight. [Checks](../odd/tasks/coast-orc.md): Blender, build, Node 164/164 and Chromium 136/136 passed before further parallel army UI edits. **Next:** check the cry on phone speakers.
