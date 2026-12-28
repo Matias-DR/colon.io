@@ -1,5 +1,9 @@
 # Current handoff
 
+## Incoming trades · 2026-12-28
+
+Only requested resources that exceed the recipient’s stock now dim like empty trade cards. See `prototype/coast-panels.mjs`, `prototype/coast.css` and `scripts/coast-{room-fixture,browser.test}.cjs`. Reproduced full opacity; verified zero, partial and exact stock, incoming goods and the sender’s view. Build, Node 164/164 and Chromium 139/139 passed. **Next:** check contrast on a physical phone.
+
 ## Troop card · 2026-12-27
 
 The Conquest pre-roll helmet card now uses the rightmost construction slot, not the resource hand. Dice stay centered. See `prototype/coast-panels.mjs`, `prototype/coast-orders.css`, [rules](amber-coast.md) and `scripts/coast-browser.test.cjs`. Reproduced the incorrect placement; verified alignment at 320–1440 px, folding, keyboard focus and full hands. Isolated build, Node 164/164 and Chromium 137/137 passed. **Next:** check tap targets on a physical phone.

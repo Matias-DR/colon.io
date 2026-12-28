@@ -189,7 +189,7 @@ function rollResult(dice, name, lang) {
   </span>`;
 }
 
-function tradeCallout(offer, table, lang, legal, result) {
+function tradeCallout({ offer, players }, table, lang, legal, result) {
   const t=dict(lang);
   const { viewer=0 }=table;
   const playerName=id=>seat(id,lang,table);
@@ -222,9 +222,9 @@ function tradeCallout(offer, table, lang, legal, result) {
     if(!actions)replies=`<p class="ac-reply-status">${status[offer.replies[viewer]]}</p>`;
     else if(!legal.some(a=>a.type==='accept'))replies=`<p class="ac-reply-status">${t('Not enough resources','No tienes suficientes recursos')}</p>`;
   }
-  const bundle=(heading, cards)=>`<div class="ac-bundle">
+  const bundle=(heading, cards, stock)=>`<div class="ac-bundle">
     <span>${heading}</span>
-    ${RESOURCES.filter(r=>cards[r]).map(r=>`<div class="ac-lot ac-${r}">
+    ${RESOURCES.filter(r=>cards[r]).map(r=>`<div class="ac-lot ac-${r}"${stock && stock[r]<cards[r]?' data-short':''}>
       ${icon(r,26)}<b>${cards[r]}</b> ${label(r,lang)}
     </div>`).join('')}
   </div>`;
@@ -233,7 +233,7 @@ function tradeCallout(offer, table, lang, legal, result) {
     <div class="ac-terms">
       ${bundle(mine?t('You give','Entregas'):t('You receive','Recibes'),offer.give)}
       ${icon('trade',22)}
-      ${bundle(mine?t('You ask for','Pides'):t('You give','Entregas'),offer.get)}
+      ${bundle(mine?t('You ask for','Pides'):t('You give','Entregas'),offer.get,mine?null:players[viewer].resources)}
     </div>
     ${replies}
     ${actions?`<div class="ac-actions">${actions}</div>`:''}
@@ -268,7 +268,7 @@ export function commandPanel(match,legal,mode,lang,table = {},selection = null) 
   } else if(phase==='steal') {
     controls=`<div class="ac-actions ac-robber-targets">${legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('')}</div>`;
   } else if(s.offer) {
-    callout=tradeCallout(s.offer,table,lang,legal,result);
+    callout=tradeCallout(s,table,lang,legal,result);
   } else if(phase==='main') {
     controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
       <div class="ac-actions">

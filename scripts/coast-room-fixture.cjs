@@ -49,7 +49,7 @@ async function roomFixture(page, stage = 'opening') {
     game = restoreOnlineMatch(saved, { random });
     if (stage !== 'roll-to-discard') move(0, { type:'roll' });
   }
-  if (['main', 'build', 'monopoly', 'offer', 'trading'].includes(stage)) {
+  if (['main', 'build', 'monopoly', 'offer', 'short-offer', 'trading'].includes(stage)) {
     move(0, { type:'roll' });
     move(0, { type:'robber', tile:18 });
     if (stage === 'monopoly') {
@@ -70,16 +70,18 @@ async function roomFixture(page, stage = 'opening') {
       for (const seat of [1, 2]) saved.state.players[seat].resources.brick = 1;
       game = restoreOnlineMatch(saved, { random });
     }
-    if (stage === 'offer') {
+    if (stage === 'offer' || stage === 'short-offer') {
       move(0, { type:'end' });
       move(1, { type:'roll' });
       move(1, { type:'end' });
       move(2, { type:'roll' });
       const saved = game.checkpoint();
       Object.assign(saved.state.players[0].resources, { sheep:0, brick:1 });
+      if (stage === 'short-offer') Object.assign(saved.state.players[0].resources, { wood:0, ore:1 });
       saved.state.players[2].resources.sheep = 1;
       game = restoreOnlineMatch(saved, { random });
-      move(2, { type:'offer', give:{ sheep:1 }, get:{ brick:1 } });
+      const get = stage === 'short-offer' ? { brick:1, wood:1, ore:2 } : { brick:1 };
+      move(2, { type:'offer', give:{ sheep:1 }, get });
     }
   }
   await page.route(url => url.pathname === '/api/v1/private-room', route => {

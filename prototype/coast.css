@@ -456,7 +456,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   border-radius: calc(var(--radius) - 2px);
   background: linear-gradient(130deg,var(--tint),var(--card));
 }
-.ac-trade-card[data-empty=true] { opacity: .48; }
+.ac-trade-card[data-empty=true],
+.ac-lot[data-short] { opacity: .48; }
 .ac-trade-card[data-selected=true] { border-color: var(--resource); box-shadow: inset 0 0 0 1px var(--resource); background: var(--tint); }
 .ac-trade-card .ac-trade-add {
   display: flex; flex-direction: column; gap: 2px; height: auto; width: 100%;

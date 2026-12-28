@@ -1300,6 +1300,7 @@ test('open trade edits cards directly and lets the author pass or confirm beside
   await button('Enviar oferta').click();
   const offer = page.locator('#coast-incoming');
   await offer.waitFor();
+  assert.equal(await offer.locator('.ac-lot.ac-brick').evaluate(el => getComputedStyle(el).opacity), '1');
   const row = await page.locator('#coast-seats [aria-current=true]').boundingBox();
   const box = await offer.boundingBox();
   assert.ok(box.x + box.width < row.x && box.y < row.y + row.height && box.y + box.height > row.y);
@@ -1323,6 +1324,17 @@ test('open trade edits cards directly and lets the author pass or confirm beside
   await offer.waitFor({ state:'detached' });
   assert.equal(await page.locator('#coast-hand .ac-wood b').innerText(), '1');
   assert.equal(await page.locator('#coast-hand .ac-brick b').innerText(), '1');
+});
+
+test('an incoming trade dims only requested resources the viewer cannot supply', async t => {
+  const page = await open(t, 390, 'short-offer');
+  const offer = page.locator('#coast-incoming');
+  await offer.getByText('No tienes suficientes recursos').waitFor();
+  const opacity = resource => offer.locator(`.ac-lot.ac-${resource}`).evaluate(el => getComputedStyle(el).opacity);
+  assert.equal(await opacity('wood'), '0.48');
+  assert.equal(await opacity('ore'), '0.48');
+  assert.equal(await opacity('brick'), '1');
+  assert.equal(await opacity('sheep'), '1');
 });
 
 test('an incoming trade sits left of its sender and stays actionable on a phone', async t => {
