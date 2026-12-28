@@ -8,10 +8,14 @@
 }
 .army-pin.neutral .army-border { fill: none; stroke: transparent; }
 .army-pin.available { pointer-events: all; cursor: pointer; outline: none; }
-.army-badge path { fill: #141d21; stroke: var(--seat); stroke-width: 2; }
-.army-badge text {
+.troop-shell { fill: var(--seat); stroke: #14212c; stroke-width: 1.5; }
+.army-count {
   fill: #fff9e5;
-  font: 700 9px "Space Grotesk Variable", sans-serif;
+  paint-order: stroke;
+  stroke: #121c24;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  font: 700 13px "Space Grotesk Variable", sans-serif;
   text-anchor: middle;
 }
 .army-ring { stroke: #ffe49b; stroke-width: 2; stroke-dasharray: 4 2; fill: #ffd46824; }
@@ -95,8 +99,8 @@
 .ac-rounds div { color: var(--foreground); }
 .ac-rounds div span { color: var(--muted-foreground); }
 @media (prefers-reduced-motion: no-preference) {
-  .army-pin.marched .army-badge { animation: army-land .38s ease-out; }
-  .army-pin.fought .army-badge { animation: army-clash .52s ease-out; }
+  .army-pin.marched .army-count { animation: army-land .38s ease-out; }
+  .army-pin.fought .army-count { animation: army-clash .52s ease-out; }
   @keyframes army-land { from { translate: 0 -14px; opacity: .2; } }
   @keyframes army-clash { 20%,60% { translate: -4px 0; } 40%,80% { translate: 4px 0; filter: brightness(2); } }
 }

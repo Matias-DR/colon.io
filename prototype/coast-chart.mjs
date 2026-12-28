@@ -55,12 +55,25 @@ function armyLayer(board, state, orders, lang) {
     }).join(' ')}"/>`;
     const hit = target || selected
       ? `<circle class="army-ring" r="${fort ? 19 : 32}"/>` : '';
-    const badge = owner == null ? '' : `<g class="army-badge" transform="translate(${fort ? 12 : -23} ${fort ? 12 : -4})">
-      <path d="M-11 -8H11V2Q10 8 0 11Q-10 8 -11 2Z"/>
-      <text y="3">${siege ? '⚔' : seatMarks[owner]}${count}</text></g>`;
+    // Leave the token, building and troop count visible when WebGL replaces the soldier.
+    const besideOrc = !fort && state.robber === site.id;
+    const offset = besideOrc ? '24 -15' : '23 -2';
+    const countOffset = fort ? '13 19' : besideOrc ? '13 8' : '0 26';
+    const unitMark = owner == null || !count ? '' : `<g transform="translate(${offset})">
+      <g data-piece="troop-${id}">
+        <path class="troop-shell" d="M-5-8Q-5-14 0-14T5-8V-6L10-5 11 1 8 4 6 3 7 11H2L0 5-2 11H-7L-6 3-8 4-11 1-10-5-5-6Z"/>
+        <path fill="#14212c" d="M-4-11L0-10 4-11V-7H-4ZM-8 2L9-2V1L-8 5ZM-10 11H10V14H-10Z"/>
+        <g fill="#ff473b">
+          <path class="troop-lens" d="M-3.6-10.3L-.6-9.2V-8L-3.4-8.7Z"/>
+          <path class="troop-lens" d="M3.6-10.3L.6-9.2V-8L3.4-8.7Z"/>
+        </g>
+      </g>
+      <g transform="translate(${countOffset})"><text class="army-count">${count}</text></g>
+    </g>`;
     return `<g class="army-pin ${owner == null ? 'neutral' : 'seat-'+owner}${selected ? ' selected' : ''}${target ? ' available' : ''}"
       data-army="${id}" transform="translate(${coord(site)})" ${role} aria-label="${title}">
-      <title>${title}</title>${border}${hit}${badge}</g>`;
+      <title>${title}</title>${border}${hit}${unitMark}
+      ${siege ? '<text class="army-count" x="-15" y="-9">⚔</text>' : ''}</g>`;
   }
   const tiles = board.tiles.map(({id}) => {
     const army = m.tiles[id];

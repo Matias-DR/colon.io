@@ -214,6 +214,59 @@ for y, z in ((-.20, 2.12), (0, 2.29), (.21, 2.24)):
 complete('robber')
 
 
+# Orbital infantry. Keep broad paint surfaces legible at tabletop scale.
+power = finish('Power cells', (.08, .92, 1))
+lenses = finish('Crimson lenses', (.94, .008, .004))
+lens_shader = lenses.node_tree.nodes.get('Principled BSDF')
+lens_shader.inputs['Emission Color'].default_value = (1, .018, .006, 1)
+lens_shader.inputs['Emission Strength'].default_value = .85
+lathe(ink, 0, .99, .97, .125, 16)
+lathe(paint, .12, .97, .91, .09, 16)
+lathe(iron, .20, .91, .88, .05, 16)
+box(ink, (0, .06, 1.12), (.91, .69, .62), .13)
+box(paint, (0, .04, 1.57), (1.16, .87, .83), .19)
+box(iron, (0, .53, 1.74), (1.08, .42, .94), .11)
+box(paint, (0, .68, 1.82), (.65, .29, .66), .07)
+for side in (-1, 1):
+    # Staggered magnetic boots, flared greaves and segmented hip armour.
+    x, y = side * .405, side * .135
+    box(ink, (x, y-.12, .365), (.56, .79, .25), .06)
+    box(paint, (x, y-.16, .485), (.55, .74, .29), .08)
+    box(paint, (x, y, .717), (.52, .59, .53), .085, side*.11)
+    box(iron, (x, y-.30, .81), (.36, .135, .30), .06)
+    box(paint, (side*.39, y, 1.076), (.45, .64, .33), .055, side*.15)
+    # Power pack vents, twin shoulder shells and gauntlets.
+    box(iron, (side*.46, .48, 2.09), (.28, .36, .47), .055)
+    box(power, (side*.46, .48, 2.327), (.13, .19, .035), .01)
+    box(ink, (side*.736, -.02, 1.49), (.46, .60, .72), .11)
+    box(iron, (side*.793, -.02, 1.78), (.68, .91, .53), .12, side*.19)
+    box(paint, (side*.775, -.02, 1.88), (.72, .96, .57), .14, side*.19)
+    box(paint, (side*.758, -.34, 1.33), (.495, .67, .53), .095, -side*.21)
+    box(ink, (side*.54, -.66, 1.27+side*.095), (.36, .34, .36), .075)
+    box(brass, (side*.183, -.405, 1.79), (.41, .065, .095), .02, -side*.42)
+
+# Recessed lenses slope down toward the armored nose bridge.
+lathe(ink, 1.91, .51, .49, .143, 12)
+box(paint, (0, -.097, 2.29), (.826, .832, .76), .191)
+box(ink, (0, -.445, 2.30), (.748, .235, .415), .104)
+for side in (-1, 1):
+    box(paint, (side*.182, -.507, 2.463), (.374, .162, .118), .038, -side*.30)
+    taper(lenses, [(side*.067, -.575, 2.286), (side*.173, -.582, 2.314),
+                   (side*.293, -.567, 2.364), (side*.333, -.548, 2.394)],
+          [.032, .065, .055, .018])
+box(paint, (0, -.542, 2.296), (.092, .155, .282), .024)
+box(paint, (0, -.49, 2.115), (.408, .204, .19), .055)
+box(stone, (0, -.119, 2.674), (.119, .41, .028), .01)
+
+# Compact rail carbine cradled across the chest.
+box(iron, (0, -.76, 1.398), (1.685, .318, .299), .052, -.178)
+box(ink, (.901, -.76, 1.564), (.36, .36, .34), .04, -.178)
+box(power, (.87, -.948, 1.56), (.137, .025, .23), .01, -.178)
+box(ink, (-.078, -.749, 1.175), (.328, .249, .426), .039, -.178)
+box(brass, (-.12, -.928, 1.369), (.482, .042, .105), .013, -.178)
+complete('troop')
+
+
 def render_orc_icon(path):
     # Camera approximates the board's oblique, front-facing miniature view.
     for obj in bpy.context.scene.objects:

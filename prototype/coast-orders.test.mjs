@@ -16,11 +16,20 @@ test('Conquest overlays only the legal military targets and leaves production an
   const map = renderIsland(board, state, { lang:'es', orders:{ targets:['t6'], from:'v31' } });
   assert.match(map, /data-army="v31"/);
   assert.match(map, /data-army="t6"/);
+  assert.match(map, /data-piece="troop-v31"/);
+  assert.match(map, /data-piece="troop-t6"/);
+  assert.equal(map.match(/class="troop-lens"/g)?.length, 4, 'two fallback eyes per soldier');
+  assert.doesNotMatch(map, /army-badge/);
   assert.match(map, /data-ui="army-site" data-site="t6"/);
   assert.equal(map.match(/data-ui="army-site"/g).length, 1);
   assert.match(map, /4 tropas/);
   assert.match(map, /robber-6/);
   assert.equal(map.match(/class="number-token/g).length, classic.match(/class="number-token/g).length);
+  state.military.garrisons[31] = 0;
+  const empty = renderIsland(board, state, { orders:{ targets:['v31','t7'] } });
+  assert.doesNotMatch(empty, /data-piece="troop-(v31|t7)"/);
+  assert.match(empty, /data-site="v31"/);
+  assert.match(empty, /data-site="t7"/);
 });
 
 test('army sounds follow confirmed events without replaying an empty poll', () => {

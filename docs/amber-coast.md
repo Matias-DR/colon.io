@@ -26,9 +26,9 @@ to a player's troop total marks Dominion. See [Conquest rules](coast-conquest.md
 
 **Language:** open the dropdown on the right of the game or private lobby header and choose **English** or **Español**. On small screens, **EN** or **ES** shows the current language. Changing it keeps your place in the game.
 
-**Board pieces:** settlements have a pitched roof, cities have a watchtower and roads have brass bands. Roofs and roads use the owner's color. The green orc with ivory tusks and spiked armor marks the blocked tile. The chart remains playable with flat pieces while the models load or if 3D is unavailable.
+**Board pieces:** settlements have a pitched roof, cities have a watchtower and roads have brass bands. In Conquest, one armored soldier represents each occupied base or hex, with its troop count beside it. Roofs, roads and armor use the owner's color. The green orc with ivory tusks and spiked armor marks the blocked tile. The chart remains playable with flat pieces while the models load or if 3D is unavailable.
 
-The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a separate [orthographic layer](../prototype/coast-models.mjs). The SVG owns placement, animation timing, zoom and input. To rebuild the four models and render the [orc icon](../prototype/coast-orc.webp) from the repository root with Blender 5.2, run `blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py`, then `node --test prototype/coast-models.test.mjs`. Rebuild the web app before browser tests.
+The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a separate [orthographic layer](../prototype/coast-models.mjs). The SVG owns placement, animation timing, zoom and input. To rebuild the five models and render the [orc icon](../prototype/coast-orc.webp) from the repository root with Blender 5.2, run `blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py`, then `node --test prototype/coast-models.test.mjs`. Rebuild the web app before browser tests.
 
 **Follow your turn:** the heading above the seats tells you what to do, including where to place pieces, how many cards to discard and when to answer an offer.
 

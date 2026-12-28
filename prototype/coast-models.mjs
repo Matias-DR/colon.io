@@ -9,7 +9,9 @@ import piecesUrl from './coast-pieces.glb?url';
 // These dimensions are in chart units, independent of zoom and screen density.
 function miniature(source, kind, color, materials) {
   const model = source.getObjectByName(kind).clone();
-  model.rotation.set(kind === 'road' ? .85 : .52, { road:0, robber:-.2, city:-.43, settlement:-.55 }[kind], 0);
+  const pitch = { road:.85, troop:.29 }[kind] ?? .52;
+  const yaw = { road:0, robber:-.2, city:-.43, settlement:-.55, troop:-.25 }[kind];
+  model.rotation.set(pitch, yaw, 0);
   model.traverse(child => {
     if (child.material?.name !== 'Paint') return;
     if (!materials.has(color)) {
@@ -24,7 +26,7 @@ function miniature(source, kind, color, materials) {
   model.position.sub(bounds.getCenter(new Vector3()));
   const pivot = new Group();
   pivot.add(model);
-  const span = { settlement:28, city:34, robber:30 }[kind];
+  const span = { settlement:28, city:34, robber:30, troop:28 }[kind];
   if (kind === 'road') pivot.scale.set(1 / size.x, 8 / size.y, 8 / size.y);
   else pivot.scale.setScalar(span / Math.max(size.x, size.y));
   return pivot;

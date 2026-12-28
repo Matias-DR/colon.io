@@ -175,6 +175,8 @@ test('Conquest distributes troops, recruits and marches from the chart on a phon
   await less.click();
   await page.locator('[data-order="march"]').click();
   await page.locator('[data-army="t6"][aria-label*="4 tropas"]').waitFor();
+  assert.equal(await page.locator('[data-army="t6"] .army-count').textContent(), '4');
+  assert.equal(await page.locator('[data-army="v31"] .army-count').textContent(), '1');
   assert.match(await page.locator('[data-army="v31"]').getAttribute('aria-label'), /1 tropa\b/);
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth),true);
 });
@@ -229,14 +231,53 @@ test('Conquest previews exact odds and resolves only on confirmation', async t =
   assert.equal(await page.locator('#coast-log li:has-text("Ataque")').count(),1);
 });
 
-test('3D miniatures follow the chart through upgrades, zoom and phone layout', async t => {
-  const page = await open(t, 1280, 'build', page => page.addInitScript(() => {
+function preserveModelFrame(page) {
+  return page.addInitScript(() => {
     // Only the test needs to read the previous frame between moves.
     const get = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, options) {
       return get.call(this, type, type === 'webgl2' ? { ...options, preserveDrawingBuffer:true } : options);
     };
-  }));
+  });
+}
+
+test('Conquest renders painted 3D troops on bases and hexes with separate counts and a flat fallback', async t => {
+  const page = await open(t, 1280, 'conquest-battle', preserveModelFrame);
+  const layer = page.locator('#coast-map canvas.coast-models');
+  await layer.waitFor();
+  const troops = page.locator('#coast-map [data-piece^="troop-"]');
+  assert.equal(await troops.count(), 9);
+  assert.equal(await page.locator('[data-army="v31"] .army-count').textContent(), '5');
+  assert.equal(await page.locator('[data-army="t6"] .army-count').textContent(), '2');
+  const colors = await layer.evaluate(canvas => {
+    const bounds = canvas.getBoundingClientRect();
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const ctx = copy.getContext('2d');
+    ctx.drawImage(canvas, 0, 0);
+    return [...document.querySelectorAll('[data-piece^="troop-"]')].map(piece => {
+      const rect = piece.getBoundingClientRect();
+      const x = (rect.left + rect.width / 2 - bounds.left) * canvas.width / bounds.width;
+      const y = (rect.top + rect.height / 2 - bounds.top) * canvas.height / bounds.height;
+      const paint = getComputedStyle(piece).getPropertyValue('--seat').trim();
+      const rgb = paint.slice(1).match(/../g).map(hex => parseInt(hex, 16));
+      const pixels = ctx.getImageData(x - 8, y - 8, 16, 16).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] === 255 && rgb.every((v, k) => Math.abs(v - pixels[i + k]) < 32)) return paint;
+      }
+      return null;
+    });
+  });
+  assert.ok(colors.every(Boolean), 'every site has a miniature painted for its owner');
+  assert.equal(new Set(colors).size, 4);
+  await layer.evaluate(canvas => canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await layer.waitFor({ state:'detached' });
+  assert.ok(await troops.evaluateAll(items => items.every(el => getComputedStyle(el).opacity === '1')));
+});
+
+test('3D miniatures follow the chart through upgrades, zoom and phone layout', async t => {
+  const page = await open(t, 1280, 'build', preserveModelFrame);
   const layer = page.locator('#coast-map canvas.coast-models');
   await layer.waitFor();
   async function check() {

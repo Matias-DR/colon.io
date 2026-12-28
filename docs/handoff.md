@@ -1,5 +1,9 @@
 # Current handoff
 
+## 3D troops · 2026-12-28
+
+Conquest uses one armored soldier per nonempty force in the owner's color, with a separate count. Both the GLB and SVG fallback have two angled red lenses instead of a visor. See `scripts/coast-pieces.py`, `prototype/coast-pieces.glb`, `prototype/coast-{chart,models}.mjs`, `prototype/coast-orders.css` and [rebuild notes](amber-coast.md). Verified lens separation, four paints, moves, empty sites, WebGL loss and the other meshes. Blender 5.2, build, Node 167/167 and Chromium 140/140 passed. **Next:** check crowded islands on a low-end phone.
+
 ## Private match lifetime · 2026-12-28
 
 Unfinished matches no longer expire. Guest exit revokes only that seat; the host explicitly closes the room. See [room lifecycle](private-online-rooms.md#room-lifecycle), `server/{private-room-store,private-room-api,upstash-room-repository,room-redis-scripts}.mjs` and `prototype/coast-app.mjs`. Reproduced loss at 30 idle minutes (15 is the invite), verified through 24 simulated hours. Build, Node 166/166, Chromium 139/139, local Vercel 1/1 and independent checks passed before unrelated piece edits. **Next:** verify Lua and capacity on an authorized Redis instance; abandoned active rooms retain capacity.
