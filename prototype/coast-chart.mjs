@@ -6,8 +6,8 @@ const RESOURCE = {
   ore: { en: 'Quarry', es: 'Cantera' }, desert: { en: 'Dunes', es: 'Dunas' }
 };
 const WORDS = {
-  en: { title: 'Amber Coast island board', robber: 'Robber', port: 'Port', generic: 'Any resource', settlement: 'Settlement', city: 'City', road: 'Road', site: 'site', yourAccess: 'your access' },
-  es: { title: 'Tablero de la isla Costa Ámbar', robber: 'Ladrón', port: 'Puerto', generic: 'Cualquier recurso', settlement: 'Poblado', city: 'Ciudad', road: 'Camino', site: 'sitio', yourAccess: 'tu acceso' }
+  en: { title: 'Amber Coast island board', robber: 'Orc', port: 'Port', generic: 'Any resource', settlement: 'Settlement', city: 'City', road: 'Road', site: 'site', yourAccess: 'your access' },
+  es: { title: 'Tablero de la isla Costa Ámbar', robber: 'Orco', port: 'Puerto', generic: 'Cualquier recurso', settlement: 'Poblado', city: 'Ciudad', road: 'Camino', site: 'sitio', yourAccess: 'tu acceso' }
 };
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 const numericId = (value) => Number.isSafeInteger(value) && value >= 0;

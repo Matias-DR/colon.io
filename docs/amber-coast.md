@@ -22,13 +22,13 @@ to a player's troop total marks Dominion. See [Conquest rules](coast-conquest.md
 
 **Language:** open the dropdown on the right of the game or private lobby header and choose **English** or **Español**. On small screens, **EN** or **ES** shows the current language. Changing it keeps your place in the game.
 
-**Board pieces:** settlements have a pitched roof, cities have a watchtower and roads have brass bands. Roofs and roads use the owner's color. The hooded robber marks the blocked tile. The chart remains playable with flat pieces while the models load or if 3D is unavailable.
+**Board pieces:** settlements have a pitched roof, cities have a watchtower and roads have brass bands. Roofs and roads use the owner's color. The green orc with ivory tusks and spiked armor marks the blocked tile. The chart remains playable with flat pieces while the models load or if 3D is unavailable.
 
-The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a separate [orthographic layer](../prototype/coast-models.mjs). The SVG owns placement, animation timing, zoom and input. To rebuild the four models from the repository root with Blender 5.2, run `blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py`, then `node --test prototype/coast-models.test.mjs`. Rebuild the web app before browser tests.
+The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a separate [orthographic layer](../prototype/coast-models.mjs). The SVG owns placement, animation timing, zoom and input. To rebuild the four models and render the [orc icon](../prototype/coast-orc.webp) from the repository root with Blender 5.2, run `blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py`, then `node --test prototype/coast-models.test.mjs`. Rebuild the web app before browser tests.
 
 **Follow your turn:** the heading above the seats tells you what to do, including where to place pieces, how many cards to discard and when to answer an offer.
 
-**Move the robber:** the robber follows your pointer. Click or tap a highlighted tile to place it. That tile produces nothing for anyone until the robber moves away. Other tiles with the same number still produce normally.
+**Move the orc:** the orc follows your pointer. Click or tap a highlighted tile to place it. That tile produces nothing for anyone until the orc moves away. Other tiles with the same number still produce normally.
 
 You steal exactly one random resource card from the chosen adjacent rival. Each card in their hand has the same chance of being taken, even if several are the same resource. Rivals without resources are skipped. If only one rival has resources, the theft is automatic. If several do, choose one using the outlined buttons. If none do, the tile stays blocked but nobody loses a card.
 
@@ -38,11 +38,11 @@ You steal exactly one random resource card from the chosen adjacent rival. Each 
 
 **Watch the turn clock:** the bar under the turn heading empties over the configured turn time (default **1:30**). Each starting settlement and its road share that time. Later, rolling, trading, responding to offers and resolving a seven all use the same turn budget. At zero, the game declines pending offers, completes mandatory actions using the first legal choice, then passes. It does not buy anything. In [private rooms](private-online-rooms.md), the server keeps the clock even if you reload.
 
-**Place pieces:** A settlement drops into place, a road draws along its edge, a city grows from its base and the robber hops onto the chosen tile. Your placement starts immediately. While “Sending move…” is visible, the piece and its cost are provisional. Confirmation unlocks the next action without restarting the 1.4-second animation. With reduced motion, the piece glows in place instead.
+**Place pieces:** A settlement drops into place, a road draws along its edge, a city grows from its base and the orc hops onto the chosen tile. Your placement starts immediately. While “Sending move…” is visible, the piece and its cost are provisional. Confirmation unlocks the next action without restarting the 1.4-second animation. With reduced motion, the piece glows in place instead.
 
 **Pending moves:** Only you see the preview. If a move fails, the board returns to its last confirmed state. If the reply is lost, wait for the room to refresh before trying again: the move may already have counted. Dice, stolen cards, trade payments, points and the next turn always come from the server.
 
-**Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. When you steal a card, the stolen resource flies from the robber’s tile to your player card as soon as the theft is confirmed. No card means no flight. Only you see your gains, and reconnecting does not replay past flights.
+**Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. When you steal a card, the stolen resource flies from the orc’s tile to your player card as soon as the theft is confirmed. No card means no flight. Only you see your gains, and reconnecting does not replay past flights.
 
 **Voyage log:** starting settlements and rolls show what you received, even when another player rolled. Each resource appears once with its icon and the total you gained. Other players see only their own gains.
 
@@ -69,13 +69,13 @@ Owned development cards line up beneath resources. Look for the sword and shield
 | Decision | Rule |
 | --- | --- |
 | Where to settle | Leave one empty junction between settlements. After setup, build onto your road network. The second setup settlement supplies one starting card per neighboring productive tile. |
-| When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the robber. Then trade and build in any order. |
+| When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the orc. Then trade and build in any order. |
 | What to pay | Road: timber + brick. Settlement: timber + brick + wool + grain. City: two grain + three ore. Development card: wool + grain + ore. |
 | Whom to trade with | When player trades are on, open **Trade** and select the two people to offer to all other players. Tap a card under **You give** or **You ask for** to add one. Tap its selected quantity or right-click the card to remove one. **Have** shows your stock. Check both quantities, then **Send offer**. |
 | Bank and ports | Under **Trade with**, each card shows your best rate instead of a quantity, even if you’re short on cards. The anchor (generic port, **3X1**) replaces the bank building (**4X1**). A resource icon with **2X1** means you can give two of that resource for one other card. Select a rate, choose what to give and receive, then confirm with **Make exchange**. Only exchanges you can pay for and the bank can supply are enabled. |
-| When seven appears | A hand above the chosen limit (default seven cards) discards half, rounded down. Move the robber to another tile and, if possible, take one random card from an adjacent rival. |
+| When seven appears | A hand above the chosen limit (default seven cards) discards half, rounded down. Move the orc to another tile and, if possible, take one random card from an adjacent rival. |
 | What earns points | Settlements count one and cities two. The longest uninterrupted road (at least five) and largest army (at least three played knights) each count two. Victory cards count for their owner without announcing them to rivals during play. |
-| Development cards | Play one per turn, not on its purchase turn. Knights move the robber; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank. For Monopoly, select a resource card and confirm with **Play card**. Every rival gives you all their cards of that type. |
+| Development cards | Play one per turn, not on its purchase turn. Knights move the orc; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank. For Monopoly, select a resource card and confirm with **Play card**. Every rival gives you all their cards of that type. |
 
 The coast, neighboring hexes, production numbers, ports and legal road network are generated together. The generator checks for eight nonadjacent opening sites with useful production across at least two resources. This is a playability check, not proof of equal win rates.
 

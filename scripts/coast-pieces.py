@@ -1,8 +1,9 @@
 """Rebuild with blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py."""
-from math import atan2, hypot, pi
+from math import atan2, cos, hypot, pi, sin, tau
 from pathlib import Path
 
 import bpy
+from mathutils import Vector
 
 ops = bpy.ops
 ops.wm.read_factory_settings(use_empty=True)
@@ -22,7 +23,6 @@ oak = finish('Walnut', (.115, .038, .016))
 stone = finish('Limestone', (1, .77, .46))
 brass = finish('Brass', (1, .48, .06))
 ink = finish('Ink', (.009, .005, .014))
-cloak = finish('Midnight', (.062, .048, .104))
 parts = []
 
 
@@ -110,19 +110,152 @@ for x in (-2.52, 2.52):
     box(brass, (x, 0, .49), (.18, .68, .055), .024)
 complete('road')
 
-# Turned pawn with a flared hem, hood and a pair of amber eyes.
-lathe(ink, 0, .67, .67, .15)
-lathe(brass, .14, .64, .62, .08)
-lathe(cloak, .21, .61, .28, .92, 10)
-lathe(ink, .85, .44, .4, .14)
-lathe(brass, .97, .41, .38, .09)
-lathe(cloak, 1.04, .59, .47, .61, 10)
-lathe(cloak, 1.64, .475, .09, .36, 10)
-box(ink, (0, -.45, 1.38), (.69, .24, .39), .115)
-for x in (-.14, .14):
-    box(brass, (x, -.58, 1.43), (.085, .055, .145))
+# The orc uses the same mesh assembly and export path as the other carvings.
+skin = finish('Orc skin', (.16, .49, .045))
+shadow = finish('Deep moss', (.055, .18, .022))
+ivory = finish('Tusk ivory', (.94, .77, .43))
+iron = finish('Battered iron', (.105, .15, .17))
+edge = finish('Forged edges', (.32, .39, .38))
+crest = finish('War crest', (.58, .026, .018))
+ember = finish('Crest highlights', (.95, .12, .025))
+eye = finish('Ember eyes', (1, .52, .025))
+for metal in (iron, edge):
+    metal.node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value = .65
+
+
+def bead(material, center, scale, tilt=0):
+    ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1, location=center)
+    obj = bpy.context.object
+    obj.scale = scale
+    obj.rotation_euler[1] = tilt
+    ops.object.transform_apply(location=False, rotation=False, scale=True)
+    part(material)
+
+
+def taper(material, points, radii, sides=8):
+    # Rings follow a curved centerline; the tip remains a small closed face.
+    vertices, faces = [], []
+    for i, (point, radius) in enumerate(zip(points, radii)):
+        tangent = Vector(points[min(i + 1, len(points) - 1)]) - Vector(points[max(0, i - 1)])
+        rotation = Vector((0, 0, 1)).rotation_difference(tangent.normalized())
+        for j in range(sides):
+            angle = tau * j / sides
+            vertices.append(Vector(point) + rotation @ Vector((radius*cos(angle), radius*sin(angle), 0)))
+    faces.append(tuple(reversed(range(sides))))
+    for i in range(len(points) - 1):
+        for j in range(sides):
+            a, b = i*sides + j, i*sides + (j+1) % sides
+            faces.append((a, b, b+sides, a+sides))
+    faces.append(tuple((len(points)-1)*sides+j for j in range(sides)))
+    mesh = bpy.data.meshes.new('Forged carving')
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new('Carving', mesh)
+    bpy.context.collection.objects.link(obj)
+    ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    part(material)
+
+
+# Dark stepped plinth, chased brass lip and heavy breastplate.
+lathe(ink, 0, .77, .77, .15, 16)
+lathe(brass, .14, .75, .73, .075, 16)
+lathe(iron, .21, .71, .58, .16, 16)
+lathe(iron, .34, .54, .71, .65, 10)
+bead(iron, (0, 0, .91), (.88, .49, .42))
+for side in (-1, 1):
+    box(edge, (side*.30, -.53, .78), (.52, .11, .085), .025, side*-.27)
+    bead(brass, (side*.51, -.57, .78), (.055, .04, .055))
+box(brass, (0, -.61, .67), (.23, .10, .24), .045)
+box(crest, (0, -.68, .67), (.11, .06, .13), .025, pi/4)
+
+# Overlapping shoulder plates, brass rivets and outward-facing spikes.
+for side in (-1, 1):
+    bead(brass, (side*.73, 0, 1.00), (.44, .49, .34), side*.25)
+    bead(iron, (side*.75, -.015, 1.07), (.43, .47, .33), side*.25)
+    box(edge, (side*.78, -.39, 1.02), (.51, .14, .13), .035, side*.18)
+    for x in (.59, .93):
+        bead(brass, (side*x, -.475, 1.04), (.07, .045, .07))
+    for x, z, length in ((.65, 1.29, .36), (.92, 1.23, .43)):
+        taper(edge, [(side*x, .03, z), (side*(x+.08), .03, z+.19),
+                     (side*(x+.18), .03, z+length)], [.13, .085, .008])
+
+# Green skull, ears, cheekbones, protruding jaw and deep-set eyes.
+bead(shadow, (0, 0, 1.48), (.48, .41, .53))
+bead(skin, (0, -.08, 1.54), (.45, .37, .46))
+for side in (-1, 1):
+    taper(skin, [(side*.33, -.02, 1.51), (side*.53, -.01, 1.57),
+                 (side*.70, .02, 1.72)], [.15, .12, .008])
+    bead(skin, (side*.32, -.33, 1.42), (.18, .15, .18), side*.3)
+bead(skin, (0, -.29, 1.24), (.46, .33, .23))
+box(skin, (0, -.43, 1.17), (.62, .31, .19), .08)
+box(shadow, (0, -.55, 1.35), (.54, .10, .13), .045)
+bead(skin, (0, -.43, 1.49), (.17, .17, .16))
+for side in (-1, 1):
+    bead(ink, (side*.205, -.385, 1.64), (.19, .10, .13), side*.22)
+    bead(eye, (side*.205, -.464, 1.64), (.115, .055, .064), side*.22)
+    bead(ink, (side*.20, -.507, 1.64), (.029, .02, .055))
+    box(skin, (side*.20, -.42, 1.75), (.39, .18, .14), .06, side*-.27)
+    taper(ivory, [(side*.29, -.55, 1.27), (side*.36, -.61, 1.43),
+                  (side*.39, -.59, 1.59)], [.11, .075, .008])
+    bead(ivory, (side*.095, -.604, 1.36), (.052, .045, .065))
+
+# A flared scarlet crest, ridged in warm red and strapped in brass.
+bead(iron, (0, .015, 1.87), (.41, .34, .23))
+box(brass, (0, .01, 1.99), (.27, .58, .12), .045)
+bead(crest, (0, .055, 2.12), (.16, .37, .24))
+for x in (-.10, .10):
+    taper(crest, [(x, -.10, 2.06), (x, .04, 2.30), (x, .29, 2.43)],
+          [.10, .085, .008], 6)
+for y, z in ((-.20, 2.12), (0, 2.29), (.21, 2.24)):
+    taper(ember, [(0, y, z-.10), (0, y+.03, z+.07), (0, y+.09, z+.15)],
+          [.12, .075, .008], 6)
 complete('robber')
+
+
+def render_orc_icon(path):
+    # Camera approximates the board's oblique, front-facing miniature view.
+    for obj in bpy.context.scene.objects:
+        obj.hide_render = obj.name != 'robber'
+    scene = bpy.context.scene
+
+    def aim(obj, target):
+        obj.rotation_euler = (Vector(target) - obj.location).to_track_quat('-Z', 'Y').to_euler()
+
+    ops.object.camera_add(location=(.68, -3.41, 3.12))
+    camera = bpy.context.object
+    aim(camera, (0, 0, 1.13))
+    camera.data.type = 'ORTHO'
+    camera.data.ortho_scale = 2.85
+    scene.camera = camera
+    for pos, power, color, size in (
+        ((-3, -4, 6), 550, (1, .86, .65), 4),
+        ((3, -2, 4), 320, (.63, .80, 1), 3),
+        ((1, 3, 5), 650, (1, .34, .12), 3),
+    ):
+        ops.object.light_add(type='AREA', location=pos)
+        light = bpy.context.object
+        light.data.energy = power
+        light.data.color = color
+        light.data.shape = 'DISK'
+        light.data.size = size
+        aim(light, (0, 0, 1.1))
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 24
+    scene.cycles.use_denoising = True
+    scene.render.resolution_x = scene.render.resolution_y = 256
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = 'WEBP'
+    scene.render.image_settings.color_mode = 'RGBA'
+    scene.render.image_settings.quality = 100
+    scene.render.filepath = str(path)
+    ops.render.render(write_still=True)
+
 
 output = Path(__file__).resolve().parents[1] / 'prototype' / 'coast-pieces.glb'
 ops.export_scene.gltf(filepath=str(output), export_format='GLB', export_animations=False,
                       export_cameras=False, export_lights=False, export_yup=True)
+
+render_orc_icon(output.parent / 'coast-orc.webp')

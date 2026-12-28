@@ -39,8 +39,10 @@
 .coast-chart .chart-icon { pointer-events: none; overflow: visible; }
 .coast-chart .chart-icon > span { display: block; width: 100%; height: 100%; }
 .coast-chart .tile .chart-icon { filter: drop-shadow(0 1px 1px #38221099); }
-.coast-chart .board-mark, .ac-robber-pointer { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
-.coast-chart .mark-robber, .ac-robber-pointer { background-position: 100% 0; }
+.coast-chart .board-mark { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
+.coast-chart .mark-robber, .ac-robber-pointer {
+  background: url("./coast-orc.webp") center / contain no-repeat;
+}
 .ac-robber-pointer {
   position: fixed; top: -34px; left: 6px;
   width: 36px; height: 36px;

@@ -966,7 +966,7 @@ test('discard, robber placement and theft show the next action without stealing 
   assert.deepEqual(await hand.locator('[data-resource] b').allTextContents(), ['2','0','0','1','2']);
   const tile = page.locator('#coast-map [data-id="18"][data-kind=tile]');
   await tile.hover();
-  assert.equal(await title.textContent(), 'Ubica el ladrón');
+  assert.equal(await title.textContent(), 'Coloca al orco');
   const pointer = page.locator('.ac-robber-pointer');
   const rect = await tile.boundingBox();
   for (const x of [Math.floor(rect.x + rect.width/2), 550]) {
@@ -982,6 +982,9 @@ test('discard, robber placement and theft show the next action without stealing 
   assert.equal(await pointer.isVisible(), false);
   await checkPlacement(page.locator('[data-tile-id="18"] .robber'), 'ac-place-robber');
   assert.equal(await title.textContent(), 'Construye, comercia o termina el turno');
+  assert.match(await page.locator('#coast-log').textContent(), /Movimiento del orco/);
+  await chooseLanguage(page, 'en');
+  assert.match(await page.locator('#coast-log').textContent(), /Moved the orc/);
 });
 
 test('placing the robber with one target completes the theft in one move', async t => {

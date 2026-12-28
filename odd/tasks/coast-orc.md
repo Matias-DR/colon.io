@@ -1,0 +1,14 @@
+# Coast orc — replace the hooded piece and placement prompt
+Branch feat/coast-orc from c9e689a; ask-on-risk, ~300 authored lines. Node, Blender, Vite and Chromium.
+## Specs
+S1. “cambiemos el ladrón por un icono de ogro/orco con estilos de warhammer, tiene que ser un orco como los de warhammer” — original dark fantasy miniature and matching icon; inspect rendered piece and GLB.
+S2. “su sonido al tener que ubicarlo tiene que ser un grito de orco tambien como los de warhammer” — original nonverbal shout on placement prompt; check PCM, actor and timing.
+S3. “cambiar en toda la web su ocurrencia de ladrón simple como lo es hoy a el orco indicado” — check both languages, board, pointer, rules and log.
+S4. “desarrollarle e implementarle el icono/3d y audio nuevo” — build and exercise integration, keeping game mechanics intact.
+## Tasks
+T1 S1,S4 | delegated, parallel independent Blender and icon work | active | pending
+T2 S2,S4 | delegated, parallel independent audio integration | active | pending
+T3 S3,S4 | inline, localized surfaces and seam checks | active | pending
+## Log
+L1. cambiemos el ladrón por un icono de ogro/orco con estilos de warhammer, tiene que ser un orco como los de warhammer; su sonido al tener que ubicarlo tiene que ser un grito de orco tambien como los de warhammer; cambiar en toda la web su ocurrencia de ladrón simple como lo es hoy a el orco indicado; desarrollarle e implementarle el icono/3d y audio nuevo
+L2. Preserve existing troop UI edits and wire IDs. Sound master saved outside repo in Downloads/Coast-Orc. RDD disabled globally. Parent owns shared docs and browser tests.
