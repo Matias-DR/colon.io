@@ -1,5 +1,9 @@
 # Current handoff
 
+## Troop card · 2026-12-27
+
+The Conquest pre-roll helmet card now uses the rightmost construction slot, not the resource hand. Dice stay centered. See `prototype/coast-panels.mjs`, `prototype/coast-orders.css`, [rules](amber-coast.md) and `scripts/coast-browser.test.cjs`. Reproduced the incorrect placement; verified alignment at 320–1440 px, folding, keyboard focus and full hands. Isolated build, Node 164/164 and Chromium 137/137 passed. **Next:** check tap targets on a physical phone.
+
 ## Turn buttons · 2026-12-27
 
 Trade, Army and End turn now truncate only the label, keeping icons and full accessible names. See `prototype/coast-{panels,orders}.mjs` and `scripts/coast-browser.test.cjs`. Reproduced two lines at 320 px; verified one at 320, 390 and 1280 px. Isolated build and 164 Node tests passed. Chromium: the estuary geometry check failed and private rooms stalled; the estuary check and all 27 private-room tests passed separately. **Next:** check readability on a physical phone.

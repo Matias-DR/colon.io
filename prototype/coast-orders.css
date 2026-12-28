@@ -22,13 +22,40 @@
   stroke-dasharray: none;
 }
 .army-route { stroke: #ffe49b; stroke-width: 3; stroke-dasharray: 4 4; }
-#coast-command:has(.ac-army-open + .ac-roll) {
-  right: 50%;
-  width: max-content;
-  padding: 0;
+.ac-icon.ac-troops {
+  background: url("./coast-troops.svg?inline") center / contain no-repeat;
 }
-.ac-controlset:has(.ac-army-open + .ac-roll) { flex-direction: column; }
-#amber-coast .ac-controlset > .ac-army-open { flex: none; }
+/* Use the last construction slot without blocking the map in the empty slots. */
+#coast-command:has(.ac-builds + .ac-roll) { pointer-events: none; }
+.ac-builds > .ac-army-open {
+  --resource: var(--chart-4);
+  --tint: #33334a;
+  --grant-height: 18px;
+  grid-column: -2;
+  pointer-events: auto;
+}
+/* The command panel is right-aligned, but the dice launch from viewport center. */
+.ac-builds + .ac-roll {
+  position: absolute;
+  left: calc(var(--width) + var(--rail) + var(--inset) - 50vw);
+  bottom: 0;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+@media (max-width: 1320px), (max-height: 540px) {
+  .ac-build.ac-army-open { --grant-height: 15px; }
+}
+@media (max-width: 760px), (max-height: 540px) {
+  .ac-build.ac-army-open { --grant-height: 14px; }
+}
+@media (max-width: 520px), (max-width: 600px) and (min-height: 541px) {
+  .ac-builds + .ac-roll { left: 50%; }
+}
+@media (max-width: 350px) {
+  #amber-coast .ac-builds + .ac-roll { padding-inline: 2px; }
+}
+.ac-build.ac-army-open > span:nth-child(2) { max-width: 9ch; }
+.ac-build.ac-army-open small { align-items: center; height: var(--grant-height); font-size: .8125rem; }
 .ac-orders {
   text-align: center;
   padding: 10px;

@@ -263,7 +263,8 @@ export function commandPanel(match,legal,mode,lang,table = {},selection = null) 
   } else if(kind && choices.length) {
     if(phase==='main') controls=`<div class="ac-actions">${btn('cancel',t('Back','Volver'),'ac-alt')}</div>`;
   } else if(phase==='roll') {
-    controls=(army && available('reinforce') ? army.launcher : '')+make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span class="ac-vh">${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
+    if(army && available('reinforce')) controls=`<div class="ac-builds">${army.launcher}</div>`;
+    controls+=make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span class="ac-vh">${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
   } else if(phase==='steal') {
     controls=`<div class="ac-actions ac-robber-targets">${legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('')}</div>`;
   } else if(s.offer) {

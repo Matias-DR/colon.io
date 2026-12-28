@@ -7,8 +7,10 @@ game, the host selects **Edit rules → Game mode → Classic → Save rules**.
 Everyone sees the choice before starting. It cannot change mid-match.
 Rooms saved before modes existed continue in Classic.
 
-**Command troops (Conquest only):** before rolling, place your free reinforcements
-or roll to let the game assign them. After production, open **Army** and select
+**Command troops (Conquest only):** before rolling, select the helmet card
+**Place troops** in the lower-right action area to assign the displayed number
+of free troops, or roll to assign them automatically. After production,
+open **Army** and select
 a base or a force on the island. Choose a highlighted destination or use the list
 if a panel covers it. Adjust the number to send, review the defenders and odds,
 then confirm. Selecting a base also shows any recruitment you can afford.

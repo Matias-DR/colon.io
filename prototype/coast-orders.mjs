@@ -3,8 +3,9 @@ import { winChance } from './coast-military.mjs';
 
 const names = {
   march: ['March','Marcha'], attack:['Attack','Ataque'], siege:['Siege','Asedio'],
-  reinforce:['Reinforce','Refuerzo'], recruit:['Recruit','Reclutar'], muster:['Muster','Movilizar'],
+  reinforce:['Troops','Tropas'], recruit:['Recruit','Reclutar'], muster:['Muster','Movilizar'],
 };
+const troopIcon = size => `<span aria-hidden="true" class="ac-icon ac-troops" style="--ac-icon-size:${size}px"></span>`;
 const fromSite = a => a.from ?? 'v'+a.vertex;
 const orderName = (type,lang) => names[type]?.[Number(lang==='es')];
 
@@ -38,11 +39,12 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
   const actions = legal.filter(a=>Object.hasOwn(names,a.type));
   const m = state.military;
   if (!selection) {
-    const roll = state.phase==='roll';
-    const text = roll ? t('Place reinforcements','Distribuir refuerzos')+' +'+m.reinforcements
-      : t('Army','Ejército')+' · '+m.orders+'/2';
-    const label = roll ? text : `<span class="truncate">${text}</span>`;
-    return { launcher:btn('army',icon('flag',17)+label,'ac-alt ac-army-open',{disabled:!actions.length}) };
+    if (state.phase==='roll') {
+      const card = `${troopIcon(37)}<span>${t('Place troops','Distribuir tropas')}</span><small>+${m.reinforcements}</small>`;
+      return { launcher:btn('army',card,'ac-build ac-army-open',{disabled:!actions.length}) };
+    }
+    const text = t('Army','Ejército')+' · '+m.orders+'/2';
+    return { launcher:btn('army',troopIcon(20)+`<span class="truncate">${text}</span>`,'ac-alt ac-army-open',{disabled:!actions.length}) };
   }
   const {from,to,count} = selection;
   const choices = actions.filter(a=>fromSite(a)===from);
@@ -57,7 +59,7 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
     const mark = owner==null ? '' : seatMarks[owner]+' ';
     return mark+label(id[0]==='v'?state.buildings[i].kind:selection.board.tiles[i].resource,lang)+' #'+i;
   };
-  let prompt = state.phase==='roll' ? t('Select a base to reinforce','Elige una base para reforzar')
+  let prompt = state.phase==='roll' ? t('Select a base for your troops','Elige una base para tus tropas')
     : t('Select your troops or a base','Elige tropas o una base');
   let controls = back, info = '';
   if (from && !to) {
@@ -65,7 +67,7 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
     for (const a of choices.filter(a=>!a.to)) {
       const cost = a.type==='muster' ? ' +4 · 2'+icon('wheat',17)+icon('ore',17)
         : a.type==='recruit' ? ' +2 · '+icon('wheat',17)+icon('sheep',17) : ' +1';
-      controls += act(a, orderName(a.type,lang)+cost);
+      controls += act(a, (a.type==='reinforce' ? troopIcon(20) : '')+orderName(a.type,lang)+cost);
     }
   }
   if (to) {

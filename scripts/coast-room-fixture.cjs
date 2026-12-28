@@ -33,6 +33,11 @@ async function roomFixture(page, stage = 'opening') {
       saved.state.military.tiles[6] = { owner:1, count:2 };
       saved.state.military.garrisons[31] = 5;
     }
+    if (stage === 'conquest-hand') {
+      Object.assign(saved.state.players[0].development, {
+        knight: 2, 'road-building': 1, plenty: 1, monopoly: 1, vp: 1,
+      });
+    }
     saved.state.players[0].resources.wheat = 1;
     saved.state.players[0].resources.sheep = 1;
     game = restoreOnlineMatch(saved, { settings, random:()=>.4 });

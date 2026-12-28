@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="steel" x2=".85" y2=".5">
+      <stop stop-color="#fff9df"/>
+      <stop offset=".35" stop-color="#bed1d2"/>
+      <stop offset=".72" stop-color="#728ea2"/>
+      <stop offset="1" stop-color="#364d66"/>
+    </linearGradient>
+    <linearGradient id="brass" x2=".25" y2="1">
+      <stop stop-color="#fff0a8"/>
+      <stop offset=".55" stop-color="#efb251"/>
+      <stop offset="1" stop-color="#995120"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="56" rx="22" ry="5" fill="#061216" opacity=".4"/>
+  <path fill="#882e26" d="M21 20 16 9C33-6 60 1 61 27L50 21l-6 7Z"/>
+  <path fill="#e14a32" d="M21 18 16 9C32-5 56 2 60 22L49 16l-8 7Z"/>
+  <path fill="#ff9260" d="M17 9Q32-4 50 7 35 1 25 12L22 8l-2 5Z"/>
+  <path fill="url(#brass)" d="m24 21-3-10q13-8 23 4l-5 9Z"/>
+  <path fill="#1f2c3c" d="M10 37Q9 16 31 14q22 0 22 24l3 12-12 6-13-5-12 6-8-4Z"/>
+  <path fill="url(#steel)" d="M10 35Q10 14 31 14q21 0 22 23l2 12-11 5-5-19Z"/>
+  <path fill="#eef4ed" d="M14 30q3-13 19-13-12 3-14 12Z"/>
+  <path fill="#0e1a29" d="M10 35 29 30l12 5-3 14-21 6-7-5Z"/>
+  <path fill="url(#steel)" d="m27 39 12-6 6 21-15 6-5-9Z"/>
+  <path fill="#bed2d4" d="m11 42 6 3 1 11-6-4Z"/>
+  <path fill="#885326" d="m6 38 17-8 28 2 2 5-28 1-5 13-3-1-1-10-9 2Z"/>
+  <path fill="url(#brass)" d="m6 36 17-8 28 3 2 4-28 1-5 13-2-1-1-10-10 2Z"/>
+  <path fill="#fff1ac" d="m8 36 15-8 24 3-24-1Z"/>
+  <circle cx="35" cy="39" r="3" fill="url(#brass)"/>
+</svg>
