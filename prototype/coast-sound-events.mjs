@@ -29,7 +29,8 @@ export function matchSounds({ entries, viewer, state, previousKey, harvested, fl
     sounds.push({ name: 'discardPrompt', delay: foreground === 'roll' ? .70 : 0 });
   }
   // A knight can also enter this phase, even after a seven in the same turn.
-  if (state.phase === 'robber' && state.actor === viewer && (lastAction === 'roll' || discarded)) {
+  if (state.phase === 'robber' && state.actor === viewer &&
+      (lastAction === 'roll' || discarded || lastAction === 'knight')) {
     sounds.push({ name: 'robberPrompt', delay: foreground === 'roll' ? .70 : 0 });
   }
   if (harvested) {

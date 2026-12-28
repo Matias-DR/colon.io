@@ -5,7 +5,7 @@ const cues = {
   roll: [0.76, 0.50], harvest: [0.48, 0.30], road: [0.22, 0.43],
   settlement: [0.33, 0.40], city: [0.49, 0.48], buy: [0.31, 0.29],
   offer: [0.40, 0.28], accept: [0.38, 0.32], decline: [0.30, 0.29],
-  discardPrompt: [0.54, 0.32], robberPrompt: [0.58, 0.32],
+  discardPrompt: [0.54, 0.32],
   robber: [0.51, 0.38], steal: [0.36, 0.31],
   turn: [0.61, 0.27], warning: [0.35, 0.25], tick: [0.14, 0.21],
   join: [0.43, 0.30], leave: [0.43, 0.27],
@@ -133,9 +133,6 @@ export function renderCue(name, variation = 0) {
     case 'discardPrompt':
       slide(0.008, 0.15, 0.95, 71); slide(0.12, 0.16, 0.95, 83);
       note(0.25, 76, 0.58, 0.28); break;
-    case 'robberPrompt':
-      hit(0.01, 0.42, 310, 'stone');
-      note(0.02, 69, 0.67, 0.24); note(0.17, 63, 0.74, 0.40); break;
     case 'robber':
       hit(0.01, 0.63, 310, 'stone'); slide(0.045, 0.32, 0.75, 51);
       hit(0.37, 0.62, 350, 'stone'); break;

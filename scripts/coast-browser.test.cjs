@@ -1529,7 +1529,9 @@ async function listenForCues(page) {
   await setMapZoom(page, 105);
 }
 
-test('discard prompt sounds once before card selection and differs from robber placement', async t => {
+const orcCryDuration = 1.19;
+
+test('discard prompt sounds once before card selection and differs from orc placement', async t => {
   const page = await open(t, 1280, 'roll-to-discard');
   await listenForCues(page);
   await page.locator('.ac-roll').click();
@@ -1540,7 +1542,7 @@ test('discard prompt sounds once before card selection and differs from robber p
   assert.deepEqual(await page.evaluate(()=>cues), [.76, .54]);
   await hand.getByRole('button', { name:'Descartar', exact:true }).click();
   await page.locator('#amber-coast[data-phase=robber]').waitFor();
-  assert.deepEqual(await page.evaluate(()=>cues), [.76, .54, .58]);
+  assert.deepEqual(await page.evaluate(()=>cues), [.76, .54, orcCryDuration]);
 });
 
 test('a seven sounds the placement prompt separately from the roll and the move', async t => {
@@ -1548,10 +1550,12 @@ test('a seven sounds the placement prompt separately from the roll and the move'
   await listenForCues(page);
   await page.locator('.ac-roll').click();
   await page.locator('#amber-coast[data-phase=robber]').waitFor();
-  assert.deepEqual(await page.evaluate(()=>cues), [.76, .58]);
+  assert.deepEqual(await page.evaluate(()=>cues), [.76, orcCryDuration]);
+  await chooseLanguage(page, 'en');
+  assert.equal(await page.locator('#coast-turn-title').textContent(), 'Place the orc');
   await page.locator('#coast-map [data-id="18"][data-kind=tile]').click();
   await page.locator('#amber-coast[data-phase=main]').waitFor();
-  assert.deepEqual(await page.evaluate(()=>cues), [.76, .58, .51]);
+  assert.deepEqual(await page.evaluate(()=>cues), [.76, orcCryDuration, .51]);
 });
 
 test('only the turn owner hears seconds ten through one while a guest discards', async t => {

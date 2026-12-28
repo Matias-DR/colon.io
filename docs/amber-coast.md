@@ -85,12 +85,12 @@ The reference for the mechanics is the [Colonist base rules](https://colonist.io
 
 ### Sound settings
 
-After your first interaction, dice tumble, paid resources slide into your hand as a single batch, pieces land with different weights, and buying a card sounds like drawing from a deck. Trades, moving the robber and theft have their own cues.
+After your first interaction, dice tumble, paid resources slide into your hand as a single batch, pieces land with different weights, and buying a card sounds like drawing from a deck. Trades, moving the orc and theft have their own cues.
 
-After a seven, only the player who needs to discard next hears two quick card swishes and a high chime. Selecting cards does not repeat the sound. Once everyone has finished discarding, a descending chime tells the roller to place the robber.
+After a seven, only the player who needs to discard next hears two quick card swishes and a high chime. Selecting cards does not repeat the sound. Only the player placing the orc hears its battle cry: after the roll if nobody must discard, after the last discard otherwise, or when playing a Knight.
 
 Only you hear your turn's countdown: a double chime at ten seconds, then a tick each second down to one, even if another player is discarding or responding to an offer. A separate chime marks the start of your turn, and a short melody plays if you win.
 
-The [private lobby](private-online-rooms.md) signals arrivals, departures and match start. Panning, zooming, refreshes and reconnects do not replay sounds. All cues are synthesized locally. If browser audio is unavailable, play continues silently.
+The [private lobby](private-online-rooms.md) signals arrivals, departures and match start. Panning, zooming, refreshes and reconnects do not replay sounds. The [orc’s cry](../prototype/coast-orc.wav) is an original Sound effect bundled with the game as 24 kHz mono PCM. Other cues are synthesized locally. If browser audio is unavailable, play continues silently.
 
 The speaker beside the map zoom controls opens volume and mute settings. The private lobby has the same control in its header. Labels follow the selected language. Volume defaults to 60%; muting preserves the selected level. Preferences are saved in this browser when storage is available, and otherwise last for the current page. Keyboard users can open the settings, adjust the slider with arrow keys, and dismiss the popover with Escape.

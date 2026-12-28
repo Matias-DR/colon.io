@@ -43,7 +43,12 @@ test('a seven prompts only the player placing the robber, after any required dis
   for (const type of ['discard', 'discard-set']) {
     assert.deepEqual(cues([action(type, 1)], { state:robber }), ['robberPrompt']);
   }
-  assert.deepEqual(cues([action('knight')], { state:robber }), []);
+  assert.deepEqual(cues([action('knight')], { state:robber }), ['robberPrompt']);
+  assert.deepEqual(cues([action('knight')], { state:robber, viewer:1 }), []);
+  assert.deepEqual(matchSounds({ entries:[roll], viewer:0, state:robber, previousKey:'turn:3' }),
+    [{ name:'roll' }, { name:'robberPrompt', delay:.70 }]);
+  assert.deepEqual(matchSounds({ entries:[action('knight')], viewer:0, state:robber, previousKey:'turn:3' }),
+    [{ name:'robberPrompt', delay:0 }]);
   assert.deepEqual(cues([], { state:robber }), []);
 });
 

@@ -6,9 +6,10 @@ S2. “su sonido al tener que ubicarlo tiene que ser un grito de orco tambien co
 S3. “cambiar en toda la web su ocurrencia de ladrón simple como lo es hoy a el orco indicado” — check both languages, board, pointer, rules and log.
 S4. “desarrollarle e implementarle el icono/3d y audio nuevo” — build and exercise integration, keeping game mechanics intact.
 ## Tasks
-T1 S1,S4 | delegated, parallel independent Blender and icon work | active | pending
+T1 S1,S4 | delegated, parallel independent Blender and icon work | done | 8daeac9
 T2 S2,S4 | delegated, parallel independent audio integration | active | pending
 T3 S3,S4 | inline, localized surfaces and seam checks | active | pending
 ## Log
 L1. cambiemos el ladrón por un icono de ogro/orco con estilos de warhammer, tiene que ser un orco como los de warhammer; su sonido al tener que ubicarlo tiene que ser un grito de orco tambien como los de warhammer; cambiar en toda la web su ocurrencia de ladrón simple como lo es hoy a el orco indicado; desarrollarle e implementarle el icono/3d y audio nuevo
 L2. Preserve existing troop UI edits and wire IDs. Sound master saved outside repo in Downloads/Coast-Orc. RDD disabled globally. Parent owns shared docs and browser tests.
+L3. 8daeac9: 242 authored lines; RDD disabled/unmanaged. RED missing green skin and Orco label, then Blender export, matching transparent icon, Three preview and 8 model/chart checks passed. Other meshes differ only by float rounding (max 6e-8). Risk: none.
