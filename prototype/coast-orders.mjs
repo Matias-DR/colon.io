@@ -59,11 +59,12 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
     const mark = owner==null ? '' : seatMarks[owner]+' ';
     return mark+label(id[0]==='v'?state.buildings[i].kind:selection.board.tiles[i].resource,lang)+' #'+i;
   };
-  let prompt = state.phase==='roll' ? t('Select a base for your troops','Elige una base para tus tropas')
-    : t('Select your troops or a base','Elige tropas o una base');
+  let prompt = state.phase==='roll' ? t('Select a base on the board','Elige una base en el tablero')
+    : t('Select troops or a base on the board','Elige tropas o una base en el tablero');
   let controls = back, info = '';
   if (from && !to) {
     prompt = place(from)+' · '+owned(from)+(owned(from)===1?t(' troop',' tropa'):t(' troops',' tropas'));
+    if (routes.length) info = t('Select a destination on the board','Elige un destino en el tablero');
     for (const a of choices.filter(a=>!a.to)) {
       const cost = a.type==='muster' ? ' +4 · 2'+icon('wheat',17)+icon('ore',17)
         : a.type==='recruit' ? ' +2 · '+icon('wheat',17)+icon('sheep',17) : ' +1';
@@ -85,11 +86,6 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
       <span>${t('Send','Enviar')} <b>${a.count}</b> · ${t('Leave','Dejar')} ${owned(from)-a.count}</span>
       ${btn('army-more','+','ac-alt',{disabled:a.count>=max,'aria-label':t('More troops','Más tropas')})}</div>`;
     controls += act(a,orderName(a.type,lang));
-  }
-  if (!to && targets.length) {
-    const hint = from ? t('Choose destination','Elegir destino') : t('Choose origin','Elegir origen');
-    info = `<select aria-label="${hint}"><option value="" disabled selected>${hint}</option>
-      ${targets.map(id=>`<option value="${id}">${place(id)} · ${owned(id)}</option>`).join('')}</select>`;
   }
   return { targets,from,to,html:`<div class="ac-controlset ac-orders">
     <strong>${prompt}</strong><div aria-live="polite">${info}</div>

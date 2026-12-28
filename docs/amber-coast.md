@@ -10,9 +10,11 @@ Rooms saved before modes existed continue in Classic.
 **Command troops (Conquest only):** before rolling, select the helmet card
 **Place troops** in the lower-right action area to assign the displayed number
 of free troops, or roll to assign them automatically. After production,
-open **Army** and select
-a base or a force on the island. Choose a highlighted destination or use the list
-if a panel covers it. Adjust the number to send, review the defenders and odds,
+open **Army**. Select the highlighted origin and destination directly on the
+board by tapping, clicking, or pressing Enter or Space on a focused marker.
+On small screens, the resource hand, player list and log step aside while
+you issue orders. The turn timer stays visible.
+Use **−** and **+** to adjust the number to send, review the defenders and odds,
 then confirm. Selecting a base also shows any recruitment you can afford.
 **Back** changes your selection without spending an order. The voyage log shows
 the battle result; expand **Battle rolls** for every comparison. The star next

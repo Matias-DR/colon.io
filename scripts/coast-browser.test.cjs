@@ -143,8 +143,10 @@ test('Conquest turn buttons keep one line and ellipsize overflowing labels', asy
 
 test('Conquest distributes troops, recruits and marches from the chart on a phone', async t => {
   const page = await open(t, 390, 'conquest');
-  const site = id => page.locator(`[data-site="${id}"]`);
+  const site = id => page.locator(`#coast-map [data-site="${id}"]`);
+  const selectors = page.locator('.ac-orders select, .ac-orders [role="combobox"]');
   await page.locator('[data-ui="army"]').click();
+  assert.equal(await selectors.count(), 0);
   await site('v31').focus();
   await page.keyboard.press('Enter');
   const place = page.locator('[data-order="reinforce"]');
@@ -158,14 +160,55 @@ test('Conquest distributes troops, recruits and marches from the chart on a phon
   await page.locator('[data-order="recruit"]').click();
   await page.locator('[data-army="v31"][aria-label*="5 tropas"]').waitFor();
   await page.locator('[data-ui="army"]').click();
+  assert.equal(await selectors.count(), 0);
   await site('v31').click();
-  // The bottom of the island can sit behind the hand on compact screens.
-  await page.locator('.ac-orders select').selectOption('t6');
-  await page.locator('[data-ui="army-less"]').click();
+  assert.equal(await selectors.count(), 0);
+  assert.equal(await page.locator('.ac-quantity').count(), 0);
+  await site('t6').click();
+  const less = page.locator('[data-ui="army-less"]');
+  const more = page.locator('[data-ui="army-more"]');
+  assert.equal(await more.isDisabled(), true);
+  await less.click();
+  assert.equal(await page.locator('.ac-quantity b').textContent(), '4');
+  await more.click();
+  assert.equal(await page.locator('.ac-quantity b').textContent(), '5');
+  await less.click();
   await page.locator('[data-order="march"]').click();
   await page.locator('[data-army="t6"][aria-label*="4 tropas"]').waitFor();
   assert.match(await page.locator('[data-army="v31"]').getAttribute('aria-label'), /1 tropa\b/);
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth),true);
+});
+
+test('compact screens keep highlighted army sites clear of panels until confirmation', async t => {
+  const page = await open(t, 320, 'conquest');
+  const army = page.locator('[data-ui="army"]');
+  const back = page.locator('[data-ui="army-back"]');
+  const checkTargets = async () => {
+    for (const [width, height] of [[568, 320], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      const blocked = await page.locator('#coast-map [data-site]').evaluateAll(sites => sites.filter(site => {
+        const box = site.querySelector('.army-ring').getBoundingClientRect();
+        return !site.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }).map(site => site.dataset.site));
+      assert.deepEqual(blocked, [], `covered board markers at ${width}×${height}`);
+    }
+  };
+  await army.click();
+  await checkTargets();
+  await back.click();
+  await page.locator('.ac-roll').click();
+  await army.click();
+  await checkTargets();
+  await page.locator('[data-site="v31"]').click();
+  await checkTargets();
+  await page.locator('[data-site="t6"]').click();
+  await page.locator('.ac-quantity').waitFor();
+  await back.click();
+  await page.locator('[data-site="t6"]').press('Space');
+  await page.locator('.ac-quantity').waitFor();
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#coast-hand').isVisible());
+  assert.ok(await page.locator('#coast-seats').isVisible());
 });
 
 test('Conquest previews exact odds and resolves only on confirmation', async t => {

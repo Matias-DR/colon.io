@@ -68,14 +68,23 @@
 }
 .ac-orders > * { width: 100%; }
 .ac-orders > :empty { display: none; }
-.ac-orders select {
-  width: 100%;
-  min-height: 36px;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-  color: var(--foreground);
+/* The board is the only site picker. Dock the timer and orders outside it. */
+@media (max-width: 960px), (max-height: 540px) {
+  .ac-main:has(.ac-orders) {
+    display: grid;
+    padding-top: var(--bar-height);
+    grid-template: "timer" auto "map" minmax(0, 1fr) "orders" auto / 100%;
+  }
+  .ac-main:has(.ac-orders) .ac-side { display: contents; }
+  .ac-main:has(.ac-orders) :is(.ac-hand-region, #coast-seats, .ac-fold, [data-panel=log], #coast-callout) { display: none; }
+  .ac-main:has(.ac-orders) .ac-sidebar { grid-area: timer; position: static; width: auto; }
+  .ac-main:has(.ac-orders) .ac-mapwrap { grid-area: map; position: relative; inset: auto; }
+  #coast-command:has(.ac-orders) { grid-area: orders; position: static; translate: none; justify-self: center; }
+}
+@media (min-width: 521px) and (max-height: 540px) {
+  .ac-main:has(.ac-orders) {
+    grid-template: "map timer" auto "map orders" 1fr / minmax(0, 1fr) auto;
+  }
 }
 .ac-sidebar .ac-seat div small.ac-force { display: block; font-size: .65rem; }
 .ac-orders .ac-actions { flex-wrap: wrap; }

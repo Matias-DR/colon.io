@@ -357,9 +357,6 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     } else selection.from=id;
     render();
   }
-  root.addEventListener('change',event=>{
-    if(event.target.matches('.ac-orders select')) pickArmySite(event.target.value);
-  });
   root.addEventListener('click',event=>{
     const target=event.target.closest?.('[data-ui], #coast-map [data-kind][data-id]');
     if(!target)return;
