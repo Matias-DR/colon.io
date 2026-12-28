@@ -34,6 +34,48 @@ async function setMapZoom(page, percent) {
   await page.keyboard.press('Escape');
 }
 
+test('Conquest distributes reinforcements, recruits and marches from the chart on a phone', async t => {
+  const page = await open(t, 390, 'conquest');
+  const site = id => page.locator(`[data-site="${id}"]`);
+  await page.locator('[data-ui="army"]').click();
+  await site('v31').focus();
+  await page.keyboard.press('Enter');
+  await page.locator('[data-order="reinforce"]').click();
+  await page.locator('[data-army="v31"][aria-label*="3 tropas"]').waitFor();
+  await page.locator('.ac-roll').click();
+  await page.locator('[data-ui="army"]').click();
+  await site('v31').click();
+  await page.locator('[data-order="recruit"]').click();
+  await page.locator('[data-army="v31"][aria-label*="5 tropas"]').waitFor();
+  await page.locator('[data-ui="army"]').click();
+  await site('v31').click();
+  // The bottom of the island can sit behind the hand on compact screens.
+  await page.locator('.ac-orders select').selectOption('t6');
+  await page.locator('[data-ui="army-less"]').click();
+  await page.locator('[data-order="march"]').click();
+  await page.locator('[data-army="t6"][aria-label*="4 tropas"]').waitFor();
+  assert.match(await page.locator('[data-army="v31"]').getAttribute('aria-label'), /1 tropa\b/);
+  assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth),true);
+});
+
+test('Conquest previews exact odds and resolves only on confirmation', async t => {
+  const page = await open(t, 1280, 'conquest-battle');
+  await page.locator('.ac-roll').click();
+  await page.locator('[data-ui="army"]').click();
+  await page.locator('[data-site="v31"]').click();
+  await page.locator('[data-site="t6"]').click();
+  await page.locator('[data-ui="army-less"]').click();
+  assert.match(await page.locator('.ac-army-odds').textContent(), /89[.,]0/);
+  assert.match(await page.locator('[data-army="t6"]').getAttribute('aria-label'), /2 tropas/);
+  await page.locator('[data-order="attack"]').dblclick();
+  await page.locator('#coast-log li:has-text("Ataque")').first().waitFor();
+  assert.equal(await page.locator('#coast-log li:has-text("Ataque")').count(),1);
+  assert.match(await page.locator('[data-army="t6"]').getAttribute('aria-label'), /2 tropas/);
+  await page.reload();
+  await page.locator('[data-army="t6"]').waitFor();
+  assert.equal(await page.locator('#coast-log li:has-text("Ataque")').count(),1);
+});
+
 test('3D miniatures follow the chart through upgrades, zoom and phone layout', async t => {
   const page = await open(t, 1280, 'build', page => page.addInitScript(() => {
     // Only the test needs to read the previous frame between moves.

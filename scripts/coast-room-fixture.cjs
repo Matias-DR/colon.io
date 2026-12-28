@@ -8,7 +8,8 @@ async function roomFixture(page, stage = 'opening') {
   const seed = 'COBRE-27';
   const viewer = stage === 'guest-harvest' ? 2 : stage === 'guest-discard' ? 1 : 0;
   const random = randomStream('match/v1/' + seed);
-  let game = createOnlineMatch({ players: 4, seed, random });
+  const settings = stage.startsWith('conquest') ? { mode:'conquest' } : undefined;
+  let game = createOnlineMatch({ players: 4, seed, random, settings });
   let revision = 1;
   function move(seat, action) {
     assert.ok(game.act(seat, action), JSON.stringify({ seat, action }));
@@ -25,6 +26,16 @@ async function roomFixture(page, stage = 'opening') {
   if (stage === 'paying-roll' || stage === 'guest-harvest') {
     // Double threes pay wood to both the viewer and a rival.
     game = restoreOnlineMatch(game.checkpoint(), { random:()=>.4 });
+  }
+  if (settings) {
+    const saved = game.checkpoint();
+    if (stage === 'conquest-battle') {
+      saved.state.military.tiles[6] = { owner:1, count:2 };
+      saved.state.military.garrisons[31] = 5;
+    }
+    saved.state.players[0].resources.wheat = 1;
+    saved.state.players[0].resources.sheep = 1;
+    game = restoreOnlineMatch(saved, { settings, random:()=>.4 });
   }
   if (['roll-to-discard', 'discard', 'waiting-for-discard', 'guest-discard'].includes(stage)) {
     const saved = game.checkpoint();

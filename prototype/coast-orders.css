@@ -1,0 +1,66 @@
+.army-layer { pointer-events: none; }
+.army-border {
+  fill: var(--seat);
+  fill-opacity: .13;
+  stroke: var(--seat);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.army-pin.neutral .army-border { fill: none; stroke: transparent; }
+.army-pin.available { pointer-events: all; cursor: pointer; outline: none; }
+.army-badge path { fill: #141d21; stroke: var(--seat); stroke-width: 2; }
+.army-badge text {
+  fill: #fff9e5;
+  font: 700 9px "Space Grotesk Variable", sans-serif;
+  text-anchor: middle;
+}
+.army-ring { stroke: #ffe49b; stroke-width: 2; stroke-dasharray: 4 2; fill: #ffd46824; }
+.army-pin:is(:hover,:focus-visible,.selected) .army-ring {
+  fill: #fffdbe42;
+  stroke: white;
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+.army-route { stroke: #ffe49b; stroke-width: 3; stroke-dasharray: 4 4; }
+#coast-command:has(.ac-army-open + .ac-roll) {
+  right: 50%;
+  width: max-content;
+  padding: 0;
+}
+.ac-controlset:has(.ac-army-open + .ac-roll) { flex-direction: column; }
+#amber-coast .ac-controlset > .ac-army-open { flex: none; }
+.ac-orders {
+  text-align: center;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 4px 14px #0004;
+  font-size: .8125rem;
+}
+.ac-orders > * { width: 100%; }
+.ac-orders > :empty { display: none; }
+.ac-orders select {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+}
+.ac-sidebar .ac-seat div small.ac-force { display: block; font-size: .65rem; }
+.ac-orders .ac-actions { flex-wrap: wrap; }
+.ac-quantity { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.ac-quantity button { min-width: 40px; }
+.ac-rounds { font-variant-numeric: tabular-nums; }
+.ac-rounds summary { cursor: pointer; }
+.ac-rounds div { color: var(--foreground); }
+.ac-rounds div span { color: var(--muted-foreground); }
+@media (prefers-reduced-motion: no-preference) {
+  .army-pin.marched .army-badge { animation: army-land .38s ease-out; }
+  .army-pin.fought .army-badge { animation: army-clash .52s ease-out; }
+  @keyframes army-land { from { translate: 0 -14px; opacity: .2; } }
+  @keyframes army-clash { 20%,60% { translate: -4px 0; } 40%,80% { translate: 4px 0; filter: brightness(2); } }
+}

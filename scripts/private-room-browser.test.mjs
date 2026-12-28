@@ -175,9 +175,10 @@ test('host edits match settings while a guest joins and both play the saved rule
 });
 
 test('without the room API the home page waits for a connection instead of dealing an island', async t => {
+  // Close the polling browser before waiting for the static listener to drain.
+  const { page } = await open(t);
   const web = await staticFiles.serveStatic({ '/': webRoot });
   t.after(() => web.close());
-  const { page } = await open(t);
   await page.goto(web.origin + '/?lang=es');
   await page.getByText('No se pudo conectar con el servidor de salas. Reintentando…').waitFor();
   assert.ok(await page.locator('#coast-create').isDisabled());

@@ -1,5 +1,7 @@
 import './coast.css';
 import './coast-chart.css';
+import './coast-orders.css';
+import { orderEvent, battleReport } from './coast-orders.mjs';
 import { RESOURCES } from './coast-shared.mjs';
 import { generateIsland } from './coast-map.mjs';
 import { renderIsland } from './coast-chart.mjs';
@@ -43,7 +45,7 @@ function describe(entry,lang,table) {
   if(a.type==='roll'){
     return t('Rolled ','Tirada: ')+dice.join(' + ')+' = '+(dice[0]+dice[1]);
   }
-  return labels[a.type] || t('Played: ','Carta jugada: ')+label(a.type,lang);
+  return labels[a.type] || orderEvent(entry,lang) || t('Played: ','Carta jugada: ')+label(a.type,lang);
 }
 
 function describeHarvest({harvest},lang,withIcons=false) {
@@ -71,6 +73,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   let viewer=0, revision=-1, networkLocked=false;
   let preview=null, pendingFocus=null;
   let discard=null;
+  let selection=null;
   const table={ viewer };
   if (!network) throw new Error('A private room connection is required.');
   const root=document.createElement('div');
@@ -223,8 +226,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     root.dataset.phase=match.state.phase;root.dataset.actor=s.actor;root.dataset.shape=board.signature;root.dataset.seed=board.seed;
     legal=match.legalActions();
     const display=preview ? { ...match, state:s } : match;
-    panel=commandPanel(display,preview && s.offer ? [] : legal,mode,lang,table);
-    $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,kind:preview ? null : panel.kind,targets:panel.choices.map(a=>a[panel.kind])});
+    panel=commandPanel(display,preview && s.offer ? [] : legal,mode,lang,table,selection);
+    $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,orders:panel.orders,kind:preview ? null : panel.kind,targets:panel.choices.map(a=>a[panel.kind])});
     showPlacements(animateNew);
     models?.sync($('coast-map'));
     $('coast-command').innerHTML=panel.html;
@@ -243,7 +246,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       }
       $('coast-log').innerHTML=journal.slice(-logLimit).reverse().map(e=>`<li class="s${e.actor}">
         <span class="ac-log-id">${String(e.number).padStart(2,'0')}</span><i>${seatMarks[e.actor]}</i><b>${esc(seat(e.actor,lang,table))}</b>
-        <span>${esc(describe(e,lang,table))}${describeHarvest(e,lang,true)}</span></li>`).join('')+
+        <span>${esc(describe(e,lang,table))}${describeHarvest(e,lang,true)}${battleReport(e,t)}</span></li>`).join('')+
         (journal.length>logLimit?`<li>${button(t('Earlier moves','Jugadas anteriores'),{type:'button','data-ui':'more',class:'ac-text',variant:'ghost'})}</li>`:'');
     }
     paintNetwork();
@@ -296,6 +299,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     match={state:room.match.state, board, legalActions:()=>room.match.legal};
     discard=match.state.phase==='discard' && match.state.actor===viewer && match.state.discardRemaining ? {} : null;
     journal=room.match.journal;
+    selection=null;
     mode=null;
     if(first) frame();
     else if(gameDialog.open && gameDialog.element.querySelector('form')) gameDialog.close();
@@ -303,6 +307,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     render(room.turnRemainingMs, !first && !quiet);
     if(!first) {
       const fresh=journal.filter(entry=>entry.number>lastEntry);
+      const order=fresh.at(-1)?.a;
+      if(order?.to && !quiet) {
+        const pin=$('coast-map').querySelector(`[data-army="${CSS.escape(order.to)}"]`);
+        pin?.classList.add(order.type==='march'?'marched':'fought');
+      }
       feedback(fresh,previousKey,fresh.flatMap(entry=>entry.harvest || []),quiet);
       // A theft is private, not production: the card can differ from the tile.
       // Only attribute a hand change to a single confirmed move.
@@ -339,6 +348,18 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     popup(label(kind,lang), createElement(CardChoiceForm, { choices, legal, lang, t }));
   }
   function pick(id) { return play(panel.choices.find(a=>a[panel.kind]===Number(id))); }
+  function pickArmySite(id) {
+    if(!canPlay() || suspended || !panel.orders?.targets.includes(id)) return;
+    if(selection.from) {
+      const moves=legal.filter(a=>a.from===selection.from && a.to===id);
+      selection.to=id;
+      selection.count=Math.max(...moves.map(a=>a.count));
+    } else selection.from=id;
+    render();
+  }
+  root.addEventListener('change',event=>{
+    if(event.target.matches('.ac-orders select')) pickArmySite(event.target.value);
+  });
   root.addEventListener('click',event=>{
     const target=event.target.closest?.('[data-ui], #coast-map [data-kind][data-id]');
     if(!target)return;
@@ -367,6 +388,17 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       refreshDiscard();
     }
     else if(discard && ui==='discard-confirm' && !target.disabled) play({type:'discard-set',cards:{...discard}});
+    else if(ui==='army'){selection={board};render();}
+    else if(ui==='army-site')pickArmySite(target.dataset.site);
+    else if(ui==='army-back' && selection){
+      if(selection.to) selection={board,from:selection.from};
+      else selection=selection.from?{board}:null;
+      render();
+    }
+    else if((ui==='army-less'||ui==='army-more') && selection?.to && !target.disabled){
+      selection.count+=ui==='army-less'?-1:1;
+      render();
+    }
     else if(ui==='act')play(legal[Number(target.dataset.index)]);
     else if(ui==='cancel'){mode=null;render();}
     else if(ui==='build'){const type=target.dataset.build;if(type==='buy')play(legal.find(a=>a.type==='buy'));else{ mode=type;render();}}
@@ -379,6 +411,13 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     root.querySelector('[data-ui="language"]').focus({preventScroll:true});
   }
   root.addEventListener('keydown',e=>{
+    const army=e.target.closest?.('[data-ui="army-site"]');
+    if(army && ['Enter',' '].includes(e.key)){
+      e.preventDefault();
+      pickArmySite(army.dataset.site);
+      return;
+    }
+    if(selection && e.key==='Escape' && !suspended){selection=null;render();return;}
     const site=e.target.closest?.('#coast-map [data-kind][data-id]');
     if(site && ['Enter',' '].includes(e.key)){e.preventDefault();if(canPlay() && !suspended && site.dataset.kind===panel.kind)pick(site.dataset.id);}
   });

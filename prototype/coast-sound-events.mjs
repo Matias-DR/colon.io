@@ -9,6 +9,8 @@ export function matchSounds({ entries, viewer, state, previousKey, harvested, fl
   let foreground;
   for (const { actor, a } of entries) {
     const mine = actor === viewer;
+    if (a.type === 'attack' || a.type === 'siege') foreground = 'battle';
+    if (mine && ['march', 'reinforce', 'recruit', 'muster'].includes(a.type)) foreground = 'march';
     if (mine && physical.has(a.type)) foreground = a.type;
     if (a.type === 'steal' && a.player === viewer) foreground = 'steal';
     if (a.type === 'offer' && (a.player === undefined || mine || a.player === viewer)) foreground = 'offer';

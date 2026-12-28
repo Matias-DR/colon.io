@@ -1,6 +1,7 @@
 export const SAMPLE_RATE = 24000;
 
 const cues = {
+  march: [0.39, 0.34], battle: [0.62, 0.40],
   roll: [0.76, 0.50], harvest: [0.48, 0.30], road: [0.22, 0.43],
   settlement: [0.33, 0.40], city: [0.49, 0.48], buy: [0.31, 0.29],
   offer: [0.40, 0.28], accept: [0.38, 0.32], decline: [0.30, 0.29],
@@ -91,6 +92,15 @@ export function renderCue(name, variation = 0) {
   const note = (at, midi, gain, length) => bell(out, at, midi, gain, length);
 
   switch (name) {
+    case 'march':
+      for (let i = 0; i < 3; i++) hit(.01 + i * .11, .76, 230 + i * 27, 'wood', 31 + i);
+      break;
+    case 'battle':
+      hit(.01, .9, 130);
+      hit(.11, .85, 455, 'stone', 19);
+      note(.14, 76, .33, .28);
+      hit(.31, .8, 170);
+      break;
     case 'roll': {
       // Interleaved dice bounce independently, losing height and spacing at the end.
       const times = [0.008, 0.026, 0.089, 0.12, 0.205, 0.222, 0.308, 0.388, 0.412, 0.486, 0.566, 0.58, 0.634, 0.668];

@@ -2,7 +2,21 @@
 
 Two to four people settle an island in a [private room](private-online-rooms.md). By default, reach **10 points on your turn**.
 
-**Choose the rules:** after creating a room, select **Edit rules** before starting. Set the player limit, seconds per turn, points to win, hand limit on a seven, island seed and whether players can trade. Leave the seed blank for a random island. **Reset defaults** updates the draft; **Save rules** shares it with everyone. **Cancel** keeps the last saved rules. Guests can read the rules, but only the host can edit them. See [limits and defaults](private-online-rooms.md#interface-v1) and [rule effects](coast-match-rules.md). No account is needed.
+**Choose a mode:** new rooms start in **Conquest**. For the original economy-only
+game, the host selects **Edit rules → Game mode → Classic → Save rules**.
+Everyone sees the choice before starting. It cannot change mid-match.
+Rooms saved before modes existed continue in Classic.
+
+**Command troops (Conquest only):** before rolling, place your free reinforcements
+or roll to let the game assign them. After production, open **Army** and select
+a base or a force on the island. Choose a highlighted destination or use the list
+if a panel covers it. Adjust the number to send, review the defenders and odds,
+then confirm. Selecting a base also shows any recruitment you can afford.
+**Back** changes your selection without spending an order. The voyage log shows
+the battle result; expand **Battle rolls** for every comparison. The star next
+to a player's troop total marks Dominion. See [Conquest rules](coast-conquest.md).
+
+**Choose the rules:** after creating a room, select **Edit rules** before starting. Set the mode, player limit, seconds per turn, points to win, hand limit on a seven, island seed and whether players can trade. Leave the seed blank for a random island. **Reset defaults** updates the draft; **Save rules** shares it with everyone. **Cancel** keeps the last saved rules. Guests can read the rules, but only the host can edit them. See [limits and defaults](private-online-rooms.md#interface-v1) and [rule effects](coast-match-rules.md). No account is needed.
 
 **Open the game:** create a room on the home page and share its invitation code. Each player joins from a separate browser profile or device. The host can start once a second person joins. The heading above the player cards says **Your turn** or names the active player, for example **Alba’s turn**. A thicker amber border marks that player’s card. On your first turn, choose a highlighted junction and then an adjoining edge for your first settlement and road. Highlights mark legal choices, not recommendations. Open **Rules** for instructions.
 

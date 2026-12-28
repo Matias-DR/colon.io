@@ -1,4 +1,4 @@
-import { icon } from './coast-ui-kit.mjs';
+import { icon, seatMarks } from './coast-ui-kit.mjs';
 
 const RESOURCE = {
   wood: { en: 'Forest', es: 'Bosque' }, brick: { en: 'Clay kiln', es: 'Horno de ladrillos' },
@@ -32,7 +32,47 @@ function chartIcon(id, x, y, size) {
 }
 
 /** Render the supplied board topology; geometry and legality remain owned by the graph/controller. */
-export function renderIsland(board, state, { lang = 'en', viewer = null, kind = null, targets = [] } = {}) {
+function armyLayer(board, state, orders, lang) {
+  const m = state?.military;
+  if (!m) return '';
+  const t = (en, es) => lang === 'es' ? es : en;
+  const sites = new Set(orders?.targets);
+  const position = id => (id[0] === 'v' ? board.vertices : board.tiles)[Number(id.slice(1))];
+  function marker(id, owner, count, siege = false) {
+    const site = position(id);
+    const fort = id[0] === 'v';
+    const selected = orders?.from === id || orders?.to === id;
+    const target = sites.has(id);
+    const name = fort ? WORDS[lang][state.buildings[site.id].kind] : RESOURCE[site.resource][lang];
+    const unit = count===1 ? t('troop','tropa') : t('troops','tropas');
+    const title = esc(`${name} #${site.id} · ${seatMarks[owner] ?? ''} ${count} ${unit}${siege ? t(' · Besieged',' · Bajo asedio') : ''}`);
+    const role = target
+      ? `data-ui="army-site" data-site="${id}" role="button" tabindex="0"`
+      : 'role="img"';
+    const border = fort ? '' : `<polygon class="army-border" points="${site.vertices.map(i => {
+      const v = board.vertices[i];
+      return coord({x: (v.x-site.x)*.89, y:(v.y-site.y)*.89});
+    }).join(' ')}"/>`;
+    const hit = target || selected
+      ? `<circle class="army-ring" r="${fort ? 19 : 32}"/>` : '';
+    const badge = owner == null ? '' : `<g class="army-badge" transform="translate(${fort ? 12 : -23} ${fort ? 12 : -4})">
+      <path d="M-11 -8H11V2Q10 8 0 11Q-10 8 -11 2Z"/>
+      <text y="3">${siege ? '⚔' : seatMarks[owner]}${count}</text></g>`;
+    return `<g class="army-pin ${owner == null ? 'neutral' : 'seat-'+owner}${selected ? ' selected' : ''}${target ? ' available' : ''}"
+      data-army="${id}" transform="translate(${coord(site)})" ${role} aria-label="${title}">
+      <title>${title}</title>${border}${hit}${badge}</g>`;
+  }
+  const tiles = board.tiles.map(({id}) => {
+    const army = m.tiles[id];
+    return army || sites.has('t'+id) || orders?.to === 't'+id
+      ? marker('t'+id, army?.owner, army?.count ?? 0) : '';
+  });
+  const forts = state.buildings.map((b,id) => b ? marker('v'+id,b.owner,m.garrisons[id],m.sieges[id]) : '');
+  const route = orders?.to ? `<path class="army-route" d="M${coord(position(orders.from))}L${coord(position(orders.to))}"/>` : '';
+  return `<g class="army-layer">${tiles.join('')}${forts.join('')}${route}</g>`;
+}
+
+export function renderIsland(board, state, { lang = 'en', viewer = null, kind = null, targets = [], orders = null } = {}) {
   const w = WORDS[lang === 'es' ? 'es' : 'en'];
   const vertices = Array.isArray(board?.vertices) ? board.vertices.filter(v => numericId(v.id) && Number.isFinite(v.x) && Number.isFinite(v.y)) : [];
   const vertexById = new Map(vertices.map(v => [v.id, v]));
@@ -147,5 +187,6 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
     <rect x="${fmt(minX-margin)}" y="${fmt(minY-margin)}" width="${fmt(maxX-minX+margin*2)}" height="${fmt(maxY-minY+margin*2)}" class="sea-grain"/>
     <g class="board-tiles">${tiles}</g><g class="board-ports">${ports}</g>
     <g class="board-edges">${roads}</g><g class="board-vertices">${buildings}</g>
+    ${armyLayer(board, state, orders, lang === 'es' ? 'es' : 'en')}
   </svg>`;
 }

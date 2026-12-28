@@ -6,7 +6,7 @@ const names = ['roll', 'harvest', 'road', 'settlement', 'city', 'buy', 'offer', 
 
 test('every cue is deterministic, audible, bounded mono PCM with quiet boundaries', () => {
   assert.ok(SAMPLE_RATE >= 22050);
-  for (const name of names) {
+  for (const name of [...names, 'march', 'battle']) {
     const pcm = renderCue(name);
     assert.ok(pcm instanceof Float32Array, name);
     assert.deepEqual(pcm, renderCue(name), name);
