@@ -9,6 +9,8 @@
     "build": "vite build",
     "preview": "node server/serve.mjs",
     "test": "node --test \"prototype/*.test.*\"",
+    "test:balance": "node scripts/coast-balance.mjs",
+    "test:game": "npm test && npm run build && npm run test:browser && npm run test:balance -- --seeds 20",
     "test:browser": "node --test --test-concurrency=1 scripts/coast-browser.test.cjs scripts/private-room-browser.test.mjs scripts/atlas-browser.test.cjs scripts/browser-check.cjs scripts/dark-ui.test.cjs scripts/*-theme.test.cjs",
     "measure:cold": "node scripts/measure-cold.cjs"
   },

@@ -4,6 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
 import { startPrivateRoomServer } from '../server/private-room-server.mjs';
 import { createMemoryRoomRepository, handlePrivateRoomRequest } from '../server/private-room-api.mjs';
+import { createOnlineMatch, restoreOnlineMatch } from '../server/coast-match.mjs';
+import { createMatch } from './coast-rules.mjs';
+import { randomStream } from './coast-shared.mjs';
+import { POLICIES, runMatch } from '../scripts/coast-balance.mjs';
 
 const matchFactory = ({ players }) => {
   let turn = 0;
@@ -79,6 +83,75 @@ async function harness(options = {}) {
     return { response, data };
   } });
   return { origin, close, makeClient };
+}
+
+// Send complete games through the real room endpoint with isolated cookies.
+// Only the test clock and random source are controlled; no seats are simulated on the server.
+for (const mode of ['classic', 'conquest']) for (const players of [2, 3, 4]) {
+  test(`${mode}: ${players} HTTP players reach the same winner after reconnects`, async t => {
+    const seed = 0, commands = [];
+    const replay = runMatch({ seed, mode, policies:POLICIES.slice(0,players),
+      create(board, options) {
+        const game = createMatch(board, options);
+        return { ...game, act(action, seat) {
+          commands.push({ seat, action });
+          return game.act(action, seat);
+        }};
+      },
+    });
+    assert.equal(replay.status, 'finished');
+    let now = 1000;
+    const h = await harness({ now:()=>now, matchFactory(options) {
+      const random = randomStream('match:'+seed);
+      let online = createOnlineMatch({ ...options, random });
+      return {
+        view: seat => online.view(seat),
+        act(seat, action) {
+          if (!online.act(seat,action)) return false;
+          if (['attack','siege','end'].includes(action.type)) {
+            online = restoreOnlineMatch(JSON.parse(JSON.stringify(online.checkpoint())), {random, settings:options.settings});
+          }
+          return true;
+        },
+      };
+    }});
+    t.after(h.close);
+    const clients = Array.from({length:players}, h.makeClient);
+    const [host, ...guests] = clients;
+    const {data:{invite}} = await host.request(undefined,{type:'create'});
+    assert.equal(host.room.settings.mode, 'conquest');
+    for (const guest of guests) await guest.request(undefined,{type:'join',invite});
+    await host.request();
+    const roomId = host.room.id;
+    await host.request(undefined,{type:'configure',roomId,revision:host.room.revision,
+      settings:{...host.room.settings,mode,seed}});
+    await host.request(undefined,{type:'start',roomId,revision:host.room.revision});
+    let revision = host.room.revision, retried = false;
+    for (const {seat,action} of commands) {
+      now += 1000;
+      const body = {type:'move',roomId,revision,action};
+      const {response,data} = await clients[seat].request(undefined,body);
+      assert.equal(response.status,200,JSON.stringify({seat,action,revision,error:data.error}));
+      revision = data.room.revision;
+      if (!retried && action.type==='attack') {
+        const retry = await clients[seat].request(undefined,body);
+        assert.equal(retry.response.status,409);
+        assert.equal(retry.data.error,'stale_room');
+        await clients[seat].request();
+        assert.deepEqual(clients[seat].room.match,data.room.match);
+        retried=true;
+      }
+    }
+    assert.equal(retried,mode==='conquest');
+    for (const [seat,client] of clients.entries()) {
+      await client.request();
+      const {state} = client.room.match;
+      assert.equal(state.phase,'finished');
+      assert.equal(state.winner,replay.winner);
+      assert.equal(Boolean(state.military),mode==='conquest');
+      assert.deepEqual(state.players.filter(p=>p.resources).map(p=>p.id),[seat]);
+    }
+  });
 }
 
 test('private room lifecycle: rotate a shared code, admit distinct guests, lock on start and play', async t => {
