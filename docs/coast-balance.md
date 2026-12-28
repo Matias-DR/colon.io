@@ -63,3 +63,39 @@ These are investigation thresholds, not pass/fail criteria. The same
 seed appears in many rotated matches, so results are correlated. Inspect
 multiple seed ranges and the holdout before drawing conclusions. This does not
 replace human playtesting, browser tests or multiplayer/reconnect tests.
+
+## Initial validation
+
+The first 20 seeds produced three unfinished Classic matches (seeds 2 and
+16). The policies rejected bank exchanges that could unlock construction
+and overspent on troops. Giving build-enabling exchanges priority and limiting
+speculative recruitment to once per turn fixed those replays without changing
+the Classic rules. With these policies, seeds 0–19 and 100–119 each finished
+1,120 of 1,120 games. The latter sample showed a strong trading policy in
+three-player Conquest (49.4% wins). Do not tune to a single set of islands.
+
+Final independent seed range: `npm run --silent test:balance -- --seeds 40 --start 200`.
+All 2,240 games finished with no invariant failures. The following counts
+are for **Conquest only**. A comeback means that the loser of the first
+battle eventually won the match. Three duels had no battle.
+
+| Seats | Games | First seat won | Comebacks / games with combat | Mean individual turns |
+| --- | ---: | ---: | ---: | ---: |
+| 2 | 480 | 258 | 219 / 477 | 41.8 |
+| 3 | 480 | 169 | 140 / 480 | 49.8 |
+| 4 | 160 | 43 | 33 / 160 | 57.2 |
+
+| Seats | Appearances per policy | Military wins | Economy wins | Trading wins | Mixed wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2 | 240 | 119 | 107 | 140 | 114 |
+| 3 | 360 | 112 | 123 | 131 | 114 |
+| 4 | 160 | 27 | 41 | 47 | 45 |
+
+No Conquest alert fired in this set, but four-seat military won only 16.9%
+versus 29.4% for trading. In Classic, four-seat trading triggered an alert
+(57/160, 35.6%). These differences reflect the policies as well as the rules.
+Do not read a clean exit as evidence of equal skill or human enjoyment.
+
+The HTTP tests replay complete games in both modes with two, three and four
+isolated sessions, restore the adapter on battles and turn boundaries, retry
+a stale attack, and compare the final views with the simulated winner.

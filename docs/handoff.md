@@ -1,5 +1,9 @@
 # Current handoff
 
+## Conquest and Classic · 2026-12-27
+
+New rooms default to [Conquest](coast-conquest.md); hosts can select Classic before starting. Old rooms stay Classic. See [work units](../odd/tasks/coast-conquest.md) and [balance evidence](coast-balance.md). Build, Node 161/161, Chromium 134/134, local Vercel fixture 1/1, independent checks, six HTTP replays and 2,240 final simulations passed. Earlier bot stalls and browser teardown were corrected. **Next:** investigate four-seat trading vs military across more policy mixes; real phone and human play are unverified.
+
 ## Map frame · 2026-12-27
 
 Removed the 1 px inset border that moved over the sea during zoom. See `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Verified no frame at 150% and 100%, with dragging and hidden scrollbars intact. Build and 129 Node tests passed. Chromium: 131/132 initially; the lobby sound and language outline check timed out and passed separately. **Next:** check touch panning on mobile Safari.
