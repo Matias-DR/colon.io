@@ -9,7 +9,15 @@ const inviteCode = () => randomBytes(18).toString('base64url');
 const minute = 60_000;
 export const ROOM_LIMIT = 64;
 export const ROOM_MAX_AGE_MS = 480 * minute;
-export const roomExpiresAt = room => Math.min(room.touched + 30 * minute, room.created + ROOM_MAX_AGE_MS);
+export function roomExpiresAt(room) {
+  const idleDeadline = room.touched + 30 * minute;
+  if (!room.match) return Math.min(idleDeadline, room.created + ROOM_MAX_AGE_MS);
+  // Only unfinished turns have a deadline. Avoid projecting the board on every poll.
+  if (Number.isSafeInteger(room.turnDeadline)) return Infinity;
+  // Older matches may not have started their clock yet.
+  const state = room.match.state ?? room.match.view(null).state;
+  return Number.isInteger(state.winner) ? idleDeadline : Infinity;
+}
 const expired = (room, now) => roomExpiresAt(room) <= now;
 
 export class PrivateRoomStore {
@@ -48,7 +56,7 @@ export class PrivateRoomStore {
     if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
     const session = this.sessions.get(hash(token));
     const room = session && this.rooms.get(session.roomId);
-    if (!room || !room.members.includes(session.id)) return null;
+    if (!room || session.left || !room.members.includes(session.id)) return null;
     if (expired(room, this.now())) { this.removeRoom(room); return null; }
     return { room, session };
   }
@@ -116,8 +124,7 @@ export class PrivateRoomStore {
     const changed = expireTurn(read, (action, actor) => room.match.act(actor, action));
     if (!changed) return false;
     this.updateTurn(room, null);
-    // Polling, including automatic turns, must not renew the idle lifetime.
-    room.revision++;
+    this.touch(room);
     return true;
   }
 
@@ -127,6 +134,12 @@ export class PrivateRoomStore {
     for (const id of room.members) this.sessions.delete(id);
   }
   removeMember(room, session) {
+    if (room.match) {
+      // Keep the engine's seat and nickname stable, but revoke access immediately.
+      session.left = true;
+      this.touch(room);
+      return;
+    }
     room.members = room.members.filter(id => id !== session.id);
     this.sessions.delete(session.id);
     room.members.forEach((id, seat) => { this.sessions.get(id).seat = seat; });

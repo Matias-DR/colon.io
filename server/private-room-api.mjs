@@ -176,7 +176,7 @@ function transition(store, { token, csrf, body }, matchFactory) {
       break;
     }
     case 'leave':
-      if (session.id === room.host || room.status === 'match') store.removeRoom(room);
+      if (session.id === room.host) store.removeRoom(room);
       else store.removeMember(room, session);
       return { status: 200, body: { room: null }, cookie: null, changedRoomId: room.id };
   }

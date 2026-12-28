@@ -1,5 +1,9 @@
 # Current handoff
 
+## Private match lifetime · 2026-12-28
+
+Unfinished matches no longer expire. Guest exit revokes only that seat; the host explicitly closes the room. See [room lifecycle](private-online-rooms.md#room-lifecycle), `server/{private-room-store,private-room-api,upstash-room-repository,room-redis-scripts}.mjs` and `prototype/coast-app.mjs`. Reproduced loss at 30 idle minutes (15 is the invite), verified through 24 simulated hours. Build, Node 166/166, Chromium 139/139, local Vercel 1/1 and independent checks passed before unrelated piece edits. **Next:** verify Lua and capacity on an authorized Redis instance; abandoned active rooms retain capacity.
+
 ## Incoming trades · 2026-12-28
 
 Only requested resources that exceed the recipient’s stock now dim like empty trade cards. See `prototype/coast-panels.mjs`, `prototype/coast.css` and `scripts/coast-{room-fixture,browser.test}.cjs`. Reproduced full opacity; verified zero, partial and exact stock, incoming goods and the sender’s view. Build, Node 164/164 and Chromium 139/139 passed. **Next:** check contrast on a physical phone.

@@ -295,6 +295,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     const lastEntry=journal.at(-1)?.number ?? 0;
     revision=room.revision;
     table.viewer=viewer=room.seat;
+    table.host=room.host;
     table.nicknames=room.nicknames;
     match={state:room.match.state, board, legalActions:()=>room.match.legal};
     discard=match.state.phase==='discard' && match.state.actor===viewer && match.state.discardRemaining ? {} : null;
@@ -366,9 +367,13 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
     const ui=target.dataset.ui;
     if(ui==='new'){
+      const warning=table.host
+        ? t('This closes the room for everyone.', 'Esto cierra la sala para todos.')
+        : t('The game will continue without you. You won’t be able to rejoin.', 'La partida continuará sin ti. No podrás volver a entrar.');
+      const confirm=table.host ? t('Leave and close room','Salir y cerrar la sala') : t('Leave match','Salir de la partida');
       popup(t('Leave the private room?','¿Salir de la sala privada?'),
-        `<p>${t('This closes the room for everyone. Close the tab instead if you want to come back.', 'Esto cierra la sala para todos. Cierra la pestaña si quieres volver más tarde.')}</p>
-        ${button(t('Leave and close room','Salir y cerrar la sala'),{'data-ui':'leave-room',variant:'destructive'})}`);
+        `<p>${warning} ${t('Close the tab instead if you want to come back.', 'Cierra la pestaña si quieres volver más tarde.')}</p>
+        ${button(confirm,{'data-ui':'leave-room',variant:'destructive'})}`);
       return;
     }
     if(ui==='leave-room'){gameDialog.close();void network.leave();return;}

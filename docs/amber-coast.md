@@ -58,7 +58,9 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 **Zoom:** Select the magnifying glass beside the speaker to see the current percentage and adjust the slider (100–250%). Use the arrow keys for one percentage point at a time. Press **Escape** to close the slider. This browser remembers your zoom, volume and mute settings when local storage is available.
 
-**Island:** The server generates the shared map. Hover over or focus **?** to see its seed. Click or tap to copy just the seed. A brief check mark confirms the copy. Players cannot change the island or restart the match from the board. Leaving the match ends it for everyone; close the tab instead if you plan to reconnect.
+**Island:** The server generates the shared map. Hover over or focus **?** to see its seed. Click or tap to copy just the seed. A brief check mark confirms the copy. Players cannot change the island or restart the match from the board.
+
+**Leaving a match:** A running match never expires. Only the host can close it for everyone. Guests who leave permanently give up access, but the game continues. To come back later, close the tab instead and reopen the game in the same browser.
 
 **Find a port:** Follow the two wooden piers to the coast. A settlement or city at either end gives you the displayed trade rate. Only the pier leading to your building lights up, even during another player's turn. Empty sites and rivals' buildings keep their piers dim. Click, tap or tab to a port to highlight both sites without placing a piece.
 

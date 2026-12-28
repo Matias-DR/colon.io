@@ -892,7 +892,7 @@ test('leave dialog keeps both actions on one row without clipping in either lang
 
   for (const [page, leave, confirm, close] of [
     [host, 'Leave room', 'Leave and close room', 'Close'],
-    [guest, 'Salir de la sala', 'Salir y cerrar la sala', 'Cerrar'],
+    [guest, 'Salir de la sala', 'Salir de la partida', 'Cerrar'],
   ]) {
     await page.locator('#coast-map').waitFor();
     await page.getByRole('button', { name: leave, exact: true }).click();
@@ -917,6 +917,11 @@ test('leave dialog keeps both actions on one row without clipping in either lang
     await dialog.waitFor({ state: 'hidden' });
     assert.ok(await page.locator('#coast-map').isVisible());
   }
+  await guest.getByRole('button', { name: 'Salir de la sala', exact: true }).click();
+  await guest.getByRole('dialog').getByRole('button', { name: 'Salir de la partida' }).click();
+  await guest.locator('#coast-create').waitFor();
+  await host.reload();
+  await host.locator('#coast-map').waitFor();
 });
 
 test('room sound effects play on membership and match transitions, not polls or reloads', async t => {

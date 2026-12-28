@@ -151,6 +151,8 @@ for (const mode of ['classic', 'conquest']) for (const players of [2, 3, 4]) {
       assert.equal(Boolean(state.military),mode==='conquest');
       assert.deepEqual(state.players.filter(p=>p.resources).map(p=>p.id),[seat]);
     }
+    now += 30 * 60_000;
+    assert.deepEqual((await host.request()).data, { room: null });
   });
 }
 
@@ -195,8 +197,11 @@ test('private room lifecycle: rotate a shared code, admit distinct guests, lock 
   assert.equal(started.data.room.match.legal.length, 1);
   const move = await host.request(undefined, { type: 'move', roomId: joined.data.room.id, revision: started.data.room.revision, action: { type: 'pass' } });
   assert.equal(move.response.status, 200);
+  const oldSeat = { ...guest };
   const left = await guest.request(undefined, { type: 'leave', roomId: move.data.room.id, revision: move.data.room.revision });
   assert.equal(left.response.status, 200); assert.equal(left.data.room, null);
+  assert.deepEqual((await oldSeat.request()).data, { room: null });
+  assert.equal((await host.request()).data.room.id, move.data.room.id);
 });
 
 test('rejects invalid origin, CSRF, stale and cross-room writes without applying a move twice', async t => {
@@ -217,7 +222,34 @@ test('rejects invalid origin, CSRF, stale and cross-room writes without applying
   assert.equal(writes.find(result => result.response.status === 409).data.error, 'stale_room');
 });
 
-test('polling does not renew room life; bounds and security headers are enforced', async t => {
+test('a running match survives idle time, lobby sweeps and the old eight-hour limit', async t => {
+  let now = 1000;
+  const h = await harness({ now: () => now, matchFactory: createOnlineMatch });
+  t.after(h.close);
+  const host = h.makeClient(), guest = h.makeClient();
+  const { data: opened } = await host.request(undefined, { type: 'create' });
+  await guest.request(undefined, { type: 'join', invite: opened.invite });
+  const roomId = guest.room.id;
+  await host.request(undefined, { type: 'start', roomId, revision: guest.room.revision });
+  const start = now;
+  for (const minutes of [15, 30, 480, 1440]) {
+    now = start + minutes * 60_000;
+    await h.makeClient().request(undefined, { type: 'create' });
+    for (const [seat, client] of [host, guest].entries()) {
+      const { response, data } = await client.request();
+      assert.equal(response.status, 200);
+      assert.equal(data.room?.id, roomId, 'minutes since start: ' + minutes);
+      assert.equal(data.room.seat, seat);
+      assert.equal(data.room.match.state.winner, null);
+    }
+  }
+  const actor = [host, guest][host.room.match.state.actor];
+  const move = await actor.request(undefined, { type: 'move', roomId, revision: actor.room.revision, action: actor.room.match.legal[0] });
+  assert.equal(move.response.status, 200);
+  assert.equal((await host.request()).data.room.revision, move.data.room.revision);
+});
+
+test('polling does not renew lobby life; bounds and security headers are enforced', async t => {
   let now = 1000; const h = await harness({ now: () => now }); t.after(h.close); const c = h.makeClient();
   const created = await c.request(undefined, { type: 'create' });
   assert.equal(created.response.headers.get('cache-control'), 'no-store');

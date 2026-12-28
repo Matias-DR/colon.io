@@ -188,9 +188,42 @@ test('private rooms survive fresh handlers and serialize same-revision moves acr
   for (const privateValue of [host.cookie.split('=')[1], member.cookie.split('=')[1], invited.invite, started.csrf, 'CLOUD-ROOM-FIXTURE', 'resources', 'development']) {
     assert.ok(!db.includes(privateValue), 'Redis must not contain raw credentials or plaintext private state');
   }
-  const closer = await send(b, command('leave', resumed.room), member);
-  assert.equal(closer.status, 200);
+  const oldSeat = { ...member };
+  const left = await send(b, command('leave', resumed.room), member);
+  assert.equal(left.status, 200);
+  assert.deepEqual(left.data, { room: null });
+  assert.deepEqual((await send(handler(), null, oldSeat)).data, { room: null });
+  const remaining = await send(handler(), null, host);
+  assert.equal(remaining.data.room?.id, resumed.room.id);
+  assert.equal(remaining.data.room.revision, resumed.room.revision + 1);
+  assert.equal([...redis.records.keys()].filter(key => key.includes(':seat:')).length, 1);
+  assert.equal((await send(b, command('leave', remaining.data.room), host)).status, 200);
   assert.deepEqual((await send(handler(), null, host)).data, { room: null });
+  assert.equal([...redis.records.keys()].filter(key => /:(room|seat|invite):/.test(key)).length, 0);
+});
+
+test('Redis preserves an unfinished match and seat numbers until the host closes it', async t => {
+  const { handler, send, command, advance, redis } = harness(t);
+  const host = {}, guest = {}, other = {};
+  const { data: opened } = await send(handler(), { type: 'create' }, host);
+  await send(handler(), { type: 'join', invite: opened.invite }, guest);
+  const joined = await send(handler(), { type: 'join', invite: opened.invite }, other);
+  const started = await send(handler(), command('start', joined.data.room), host);
+  assert.equal(started.status, 200);
+  advance(24 * 60 * 60_000);
+  const records = [...redis.records].filter(([key]) => /:(room|seat):/.test(key));
+  assert.equal(records.length, 4);
+  assert.ok(records.every(([, record]) => record.until === Infinity));
+  const { data: resumed } = await send(handler(), null, guest);
+  assert.equal(resumed.room?.id, opened.room.id);
+  const oldSeat = { ...guest };
+  assert.equal((await send(handler(), command('leave', resumed.room), guest)).status, 200);
+  const { data: remaining } = await send(handler(), null, other);
+  assert.equal(remaining.room.seat, 2);
+  assert.deepEqual(remaining.room.match.state.players.filter(p => p.resources).map(p => p.id), [2]);
+  assert.equal((await send(handler(), command('leave', remaining.room), oldSeat)).status, 403);
+  assert.equal((await send(handler(), command('leave', remaining.room), host)).status, 200);
+  assert.deepEqual((await send(handler(), null, other)).data, { room: null });
   assert.equal([...redis.records.keys()].filter(key => /:(room|seat|invite):/.test(key)).length, 0);
 });
 

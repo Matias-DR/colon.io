@@ -13,6 +13,8 @@ const envelopeLimit = 64 * 1024;
 // Three guests may compete for the same lobby snapshot. Each winner takes one seat.
 const maxJoinAttempts = 3;
 const error = (status, code) => ({ status, body: { error: code } });
+// JSON cannot carry Infinity. Redis accepts +inf as a sorted-set score.
+const redisDeadline = value => value === Infinity ? '+inf' : value;
 
 export function createUpstashRoomRepository({ redis, origin, key, now = Date.now }) {
   if (!Buffer.isBuffer(key) || key.length !== 32) throw new TypeError('A 32-byte room encryption key is required');
@@ -64,7 +66,9 @@ export function createUpstashRoomRepository({ redis, origin, key, now = Date.now
     if (!snapshot) return index;
     const { room, sessions } = snapshot;
     const expiry = roomExpiresAt(room);
-    for (const session of sessions) index.set(prefix + 'seat:' + session.id, expiry);
+    for (const session of sessions) {
+      if (!session.left) index.set(prefix + 'seat:' + session.id, expiry);
+    }
     if (room.invite && room.invite.expires > timestamp) {
       index.set(prefix + 'invite:' + room.invite.hash, Math.min(room.invite.expires, expiry));
     }
@@ -78,7 +82,8 @@ export function createUpstashRoomRepository({ redis, origin, key, now = Date.now
     const keys = [dataKey(id), prefix + 'capacity', ...remove, ...next.keys()];
     return redis.command(['EVAL', commitRoom, keys.length, ...keys,
       before?.ciphertext ?? '', after ? seal(id, after) : '', id, timestamp,
-      after ? roomExpiresAt(after.room) : 0, ROOM_LIMIT, remove.length, ROOM_MAX_AGE_MS, ...next.values()]);
+      after ? redisDeadline(roomExpiresAt(after.room)) : 0, ROOM_LIMIT, remove.length, ROOM_MAX_AGE_MS,
+      ...Array.from(next.values(), redisDeadline)]);
   }
 
   async function loadRooms(store, indexes) {
@@ -157,7 +162,8 @@ function loadRoom(store, id, snapshot) {
     || new Set(room.members).size !== room.members.length || room.members[0] !== room.host
     || !Array.isArray(sessions) || sessions.length !== room.members.length
     || !sessions.every((session, index) => digest.test(session?.id) && session.id === room.members[index]
-      && session.roomId === id && seatToken.test(session.csrf) && session.seat === index)
+      && session.roomId === id && seatToken.test(session.csrf) && session.seat === index
+      && (session.left === undefined || (session.left === true && index > 0 && room.status === 'match')))
     || !['lobby', 'match'].includes(room.status) || Boolean(room.match) !== (room.status === 'match')
     || (room.invite && (room.status !== 'lobby' || room.invite.roomId !== id || !digest.test(room.invite.hash)
       || !Number.isSafeInteger(room.invite.expires) || !Number.isSafeInteger(room.invite.revision)))) {

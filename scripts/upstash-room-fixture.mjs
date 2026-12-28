@@ -25,9 +25,10 @@ export function roomRedisFixture(now) {
     }
     if (!script.startsWith('-- riskon:commit:v1')) throw new Error('Unexpected fixture script');
     const [expected, next, roomId, time, expiry, cap, count, , ...deadlines] = argv;
+    const deadline = value => value === '+inf' ? Infinity : Number(value);
     const [roomKey, capacityKey, ...pointers] = keys;
     const remove = pointers.slice(0, Number(count)), set = pointers.slice(Number(count));
-    if ((get(roomKey) ?? '') !== expected || (next && Number(expiry) <= Number(time)) || set.some(key => get(key) !== null && get(key) !== roomId)) {
+    if ((get(roomKey) ?? '') !== expected || (next && deadline(expiry) <= Number(time)) || set.some(key => get(key) !== null && get(key) !== roomId)) {
       conflicts++;
       return 0;
     }
@@ -36,14 +37,14 @@ export function roomRedisFixture(now) {
     if (!expected && active.size >= Number(cap)) return -1;
     occupied.set(capacityKey, active);
     if (next) {
-      active.set(roomId, Number(expiry));
-      records.set(roomKey, { value: next, until: Number(expiry) });
+      active.set(roomId, deadline(expiry));
+      records.set(roomKey, { value: next, until: deadline(expiry) });
     } else {
       active.delete(roomId);
       records.delete(roomKey);
     }
     for (const key of remove) if (get(key) === roomId) records.delete(key);
-    for (const [i, key] of set.entries()) records.set(key, { value: roomId, until: Number(deadlines[i]) });
+    for (const [i, key] of set.entries()) records.set(key, { value: roomId, until: deadline(deadlines[i]) });
     return 1;
   }
   return { command, get, records, calls, get conflicts() { return conflicts; }, fail() { unavailable = true; } };
