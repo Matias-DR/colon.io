@@ -1,5 +1,9 @@
 # Current handoff
 
+## Coast orc · 2026-12-27
+
+[The orc](amber-coast.md) replaces the hooded pawn in both languages. `scripts/coast-pieces.py` builds the GLB and WebP. Only the player placing it hears `prototype/coast-orc.wav` after a seven, discards or a Knight. [Checks](../odd/tasks/coast-orc.md): Blender, build, Node 164/164 and Chromium 136/136 passed before further parallel army UI edits. **Next:** check the cry on phone speakers.
+
 ## Conquest and Classic · 2026-12-27
 
 New rooms default to [Conquest](coast-conquest.md); hosts can select Classic before starting. Old rooms stay Classic. See [work units](../odd/tasks/coast-conquest.md) and [balance evidence](coast-balance.md). Build, Node 161/161, Chromium 134/134, local Vercel fixture 1/1, independent checks, six HTTP replays and 2,240 final simulations passed. Earlier bot stalls and browser teardown were corrected. **Next:** investigate four-seat trading vs military across more policy mixes; real phone and human play are unverified.
