@@ -57,7 +57,7 @@ function armyLayer(board, state, orders, lang) {
     const hit = target || selected
       ? `<circle class="army-ring" r="${orders.placing ? 24 : fort ? 19 : 32}"/>` : '';
     const add = target && orders.placing
-      ? '<g transform="translate(-17 -17)" aria-hidden="true"><circle r="12" fill="#ffdf73" stroke="#12252a" stroke-width="2"/><path d="M-6 0H6M0-6V6" stroke="#12252a" stroke-width="3"/></g>' : '';
+      ? '<g class="army-add" transform="translate(-17 -17)" aria-hidden="true"><circle r="12"/><path d="M-6 0H6M0-6V6"/></g>' : '';
     // Leave the token, building and troop count visible when WebGL replaces the soldier.
     const besideOrc = !fort && state.robber === site.id;
     const offset = besideOrc ? '24 -15' : '23 -2';
@@ -65,8 +65,8 @@ function armyLayer(board, state, orders, lang) {
     const unitMark = owner == null || !count ? '' : `<g transform="translate(${offset})">
       <g data-piece="troop-${id}">
         <path class="troop-shell" d="M-5-8Q-5-14 0-14T5-8V-6L10-5 11 1 8 4 6 3 7 11H2L0 5-2 11H-7L-6 3-8 4-11 1-10-5-5-6Z"/>
-        <path fill="#14212c" d="M-4-11L0-10 4-11V-7H-4ZM-8 2L9-2V1L-8 5ZM-10 11H10V14H-10Z"/>
-        <g fill="#ff473b">
+        <path class="troop-detail" d="M-4-11L0-10 4-11V-7H-4ZM-8 2L9-2V1L-8 5ZM-10 11H10V14H-10Z"/>
+        <g class="troop-lenses">
           <path class="troop-lens" d="M-3.6-10.3L-.6-9.2V-8L-3.4-8.7Z"/>
           <path class="troop-lens" d="M3.6-10.3L.6-9.2V-8L3.4-8.7Z"/>
         </g>
@@ -118,13 +118,13 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
     const target = selectable('tile', tile.id, `${name}${tile.number ? `, ${tile.number}` : ''}`);
     const isRobber = state?.robber === tile.id;
     const token = tile.number ? `<g class="number-token${tile.number === 6 || tile.number === 8 ? ' number-hot' : ''}" transform="translate(${fmt(center.x)} ${fmt(center.y - 14)})" aria-hidden="true">
-      <circle r="12.5"/><text y="3.6">${esc(tile.number)}</text><g class="number-pips" transform="translate(0 7)">${pips(Number(tile.number))}</g></g>` : '';
+      <circle class="number-base" cy="2" r="13"/><circle class="number-face" r="12.5"/><text y="3.6">${esc(tile.number)}</text><g class="number-pips" transform="translate(0 7)">${pips(Number(tile.number))}</g></g>` : '';
     const y = center.y + (tile.number ? 15 : 0);
     const terrain = chartIcon(resource, center.x - (isRobber ? 14 : 0), y, 32);
     const robber = isRobber
       ? `<g class="robber" data-piece="robber-${tile.id}" aria-label="${esc(w.robber)}">${chartIcon('robber', center.x + 15, y, 29)}</g>`
       : '';
-    return `<g class="tile tile-${resource}" data-tile-id="${tile.id}"><polygon points="${poly}" class="tile-ground"/><polygon points="${poly}" class="tile-etch"/>
+    return `<g class="tile tile-${resource}" data-tile-id="${tile.id}"><polygon points="${poly}" class="tile-depth" transform="translate(0 5)"/><polygon points="${poly}" class="tile-ground"/><polygon points="${poly}" class="tile-etch"/>
       ${terrain}${token}${robber}${target ? `<polygon points="${poly}"${target}/>` : ''}</g>`;
   }).join('');
   const roads = (board.edges || []).filter(e => numericId(e.id)).map(edge => {

@@ -264,14 +264,23 @@ test('opening and closing troop placement preserves the island at the chosen zoo
 
 test('the sea continues behind placement and army controls on compact screens', async t => {
   const page = await open(t, 676, 'conquest');
+  assert.equal(await page.locator('.tile-depth').count(), await page.locator('.tile-ground').count(), 'every hex has a shallow raised edge');
   const checkSea = async () => {
     for (const [width, height] of [[676, 594], [390, 844], [568, 320]]) {
       await page.setViewportSize({ width, height });
       const sea = await page.locator('.ac-main').evaluate(main => {
         const style = getComputedStyle(main);
-        return [style.backgroundColor, style.backgroundImage.includes('svg')];
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--sea)';
+        probe.style.backgroundImage = 'var(--ocean)';
+        main.append(probe);
+        const expected = getComputedStyle(probe);
+        const result = [style.backgroundColor === expected.backgroundColor,
+          style.backgroundImage === expected.backgroundImage && expected.backgroundImage !== 'none'];
+        probe.remove();
+        return result;
       });
-      assert.deepEqual(sea, ['rgb(22, 68, 74)', true], `sea at ${width}×${height}`);
+      assert.deepEqual(sea, [true, true], `sea at ${width}×${height}`);
     }
   };
   await checkSea();
@@ -499,7 +508,12 @@ test('Conquest renders painted 3D troops on bases and hexes with separate counts
       const x = (rect.left + rect.width / 2 - bounds.left) * canvas.width / bounds.width;
       const y = (rect.top + rect.height / 2 - bounds.top) * canvas.height / bounds.height;
       const paint = getComputedStyle(piece).getPropertyValue('--seat').trim();
-      const rgb = paint.slice(1).match(/../g).map(hex => parseInt(hex, 16));
+      const sample = document.createElement('canvas');
+      sample.width = sample.height = 1;
+      const swatch = sample.getContext('2d');
+      swatch.fillStyle = paint;
+      swatch.fillRect(0, 0, 1, 1);
+      const rgb = [...swatch.getImageData(0, 0, 1, 1).data].slice(0, 3);
       const pixels = ctx.getImageData(x - 8, y - 8, 16, 16).data;
       for (let i = 0; i < pixels.length; i += 4) {
         if (pixels[i + 3] === 255 && rgb.every((v, k) => Math.abs(v - pixels[i + k]) < 32)) return paint;

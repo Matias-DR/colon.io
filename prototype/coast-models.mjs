@@ -1,9 +1,28 @@
 import {
-  Box3, CanvasTexture, DirectionalLight, Group, HemisphereLight, OrthographicCamera,
-  Scene, Sprite, SpriteMaterial, Vector3, WebGLRenderer,
+  Box3, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, OrthographicCamera,
+  Scene, Sprite, SpriteMaterial, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import piecesUrl from './coast-pieces.glb?url';
+
+// Let the browser resolve CSS Color 4 (including relative colors and mixes)
+// into an sRGB pixel. Three stores material colors in linear space.
+function paintReader() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently:true });
+  const cache = new Map();
+  return css => {
+    if (cache.has(css)) return cache.get(css);
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = css;
+    ctx.fillRect(0, 0, 1, 1);
+    const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    cache.set(css, rgb);
+    return rgb;
+  };
+}
+const linearPaint = rgb => new Color().setRGB(...rgb.map(v => v / 255), SRGBColorSpace);
 
 // Center the projected silhouette, not the pivot at the foot of the carving.
 // These dimensions are in chart units, independent of zoom and screen density.
@@ -16,7 +35,7 @@ function miniature(source, kind, color, materials) {
     if (child.material?.name !== 'Paint') return;
     if (!materials.has(color)) {
       const paint = child.material.clone();
-      paint.color.set(color);
+      paint.color.copy(linearPaint(color));
       materials.set(color, paint);
     }
     child.material = materials.get(color);
@@ -32,14 +51,15 @@ function miniature(source, kind, color, materials) {
   return pivot;
 }
 
-function haloTexture() {
+function haloTexture(read) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d');
   const light = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  light.addColorStop(0, '#ffffff');
-  light.addColorStop(.52, '#fff5b3');
-  light.addColorStop(1, '#ffb42400');
+  const paper = read('--paper'), gold = read('--gold');
+  light.addColorStop(0, `rgb(${paper.join(',')})`);
+  light.addColorStop(.52, `rgb(${gold.join(',')})`);
+  light.addColorStop(1, `rgba(${gold.join(',')},0)`);
   ctx.fillStyle = light;
   ctx.fillRect(0, 0, 64, 64);
   return new CanvasTexture(canvas);
@@ -57,20 +77,28 @@ export async function createLayer() {
   const camera = new OrthographicCamera(0, 1, 1, 0, .1, 2000);
   camera.position.z = 1000;
   const scene = new Scene();
-  const sun = new DirectionalLight(0xfff0d4, 2.15);
+  const read = paintReader();
+  // Canvas fillStyle cannot resolve var(); computed root styles can.
+  const rootStyle = getComputedStyle(document.documentElement);
+  const role = name => read(rootStyle.getPropertyValue(name).trim());
+  const sun = new DirectionalLight(undefined, 2.15);
+  sun.color.copy(linearPaint(role('--paper')));
   sun.position.set(-4, 7, 4);
   const pieces = new Group();
-  scene.add(pieces, sun, new HemisphereLight(0xfffaff, 0xffddcd, 1.8));
+  const ambient = new HemisphereLight(undefined, undefined, 1.8);
+  ambient.color.copy(linearPaint(role('--paper')));
+  ambient.groundColor.copy(linearPaint(role('--sand')));
+  scene.add(pieces, sun, ambient);
 
   const paints = new Map(), templates = new Map();
-  const halo = haloTexture();
+  const halo = haloTexture(role);
   let map, entries = [], frame, stopped = false;
   const resize = new ResizeObserver(draw);
   canvas.addEventListener('webglcontextlost', dispose, { once:true });
 
   function makeEntry(el) {
     const kind = el.dataset.piece.split('-')[0];
-    const color = getComputedStyle(el).getPropertyValue('--seat').trim();
+    const color = read(getComputedStyle(el).getPropertyValue('--seat').trim());
     const key = kind + color;
     if (!templates.has(key)) templates.set(key, miniature(source, kind, color, paints));
     const model = templates.get(key).clone();

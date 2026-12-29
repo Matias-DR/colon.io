@@ -8,7 +8,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1px #1d120ab3);
+  filter: drop-shadow(0 1px 1px var(--shade));
 }
 #coast-map:has(.coast-models) [data-piece] { opacity: 0; }
 #coast-map:has(.coast-models) .piece + .target-vertex { r: 18px; }
@@ -22,23 +22,23 @@
   color: var(--chart-1);
   --chart-ink: var(--chart-1);
   --chart-paper: var(--chart-2);
-  --chart-ocean: #16444a;
-  --chart-shore: #83c8b1;
+  --chart-ocean: var(--sea);
+  --chart-shore: var(--foam);
 }
 .coast-chart .sea { fill: var(--chart-ocean); }
 .coast-chart .sea-grain { fill: url(#chart-sea-lines); opacity: .25; }
-.coast-chart .sea-grain path { fill: none; stroke: #83c8b1; stroke-width: 1; }
+.coast-chart .sea-grain path { fill: none; stroke: var(--foam); stroke-width: 1; }
 .coast-chart .tile-ground { stroke: var(--chart-shore); stroke-width: 5; stroke-linejoin: round; }
 .coast-chart .tile-etch { fill: url(#chart-paper); stroke: var(--chart-1); stroke-width: 1.25; stroke-linejoin: round; }
-.coast-chart .tile-wood .tile-ground { fill: #6f8b67; }
-.coast-chart .tile-brick .tile-ground { fill: #c58b63; }
-.coast-chart .tile-wheat .tile-ground { fill: #d7b65e; }
-.coast-chart .tile-sheep .tile-ground { fill: #94a879; }
-.coast-chart .tile-ore .tile-ground { fill: #89928b; }
-.coast-chart .tile-desert .tile-ground { fill: #d9bd7e; }
+.coast-chart .tile-wood .tile-ground { fill: var(--wood); }
+.coast-chart .tile-brick .tile-ground { fill: var(--brick); }
+.coast-chart .tile-wheat .tile-ground { fill: var(--wheat); }
+.coast-chart .tile-sheep .tile-ground { fill: var(--wool); }
+.coast-chart .tile-ore .tile-ground { fill: var(--ore); }
+.coast-chart .tile-desert .tile-ground { fill: var(--sand); }
 .coast-chart .chart-icon { pointer-events: none; overflow: visible; }
 .coast-chart .chart-icon > span { display: block; width: 100%; height: 100%; }
-.coast-chart .tile .chart-icon { filter: drop-shadow(0 1px 1px #38221099); }
+.coast-chart .tile .chart-icon { filter: drop-shadow(0 1px 1px var(--shade)); }
 .coast-chart .board-mark { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
 .coast-chart .mark-robber, .ac-robber-pointer {
   background: url("./coast-orc.webp") center / contain no-repeat;
@@ -48,36 +48,52 @@
   width: 36px; height: 36px;
   z-index: 9;
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px #07151caa);
+  filter: drop-shadow(0 2px 2px var(--shade));
 }
-.coast-chart .number-token circle { fill: #f5e7c3; stroke: #775d3c; stroke-width: 1.35; }
-.coast-chart .number-token text { fill: #3d392d; font: 700 0.625rem Georgia, serif; text-anchor: middle; }
-.coast-chart .number-token .number-pips circle { fill: #754638; stroke: none; }
-.coast-chart .number-hot circle { stroke: #a5412d; stroke-width: 2; }
-.coast-chart .number-hot text { fill: #a5412d; }
-.coast-chart .edge-ink { fill: none; stroke: #775e43; stroke-width: 2.2; stroke-linecap: round; opacity: .75; }
+
+.coast-chart .tile-depth { fill: var(--chart-5); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.coast-chart .tile-ground { stroke: var(--foam); stroke-width: 2; }
+.coast-chart .tile-etch { stroke: color-mix(in oklab, var(--paper) 40%, transparent); stroke-width: 1; }
+.coast-chart .tile-wood .tile-ground, .coast-chart .tile-sheep .tile-ground { fill: color-mix(in oklab, var(--wood) 72%, var(--sand)); }
+.coast-chart .tile-brick .tile-ground { fill: color-mix(in oklab, var(--brick) 65%, var(--sand)); }
+.coast-chart .tile-wheat .tile-ground { fill: color-mix(in oklab, var(--wheat) 70%, var(--sand)); }
+.coast-chart .tile-ore .tile-ground { fill: color-mix(in oklab, var(--ore) 55%, var(--sand)); }
+.coast-chart .number-token .number-base { fill: var(--chart-5); stroke: var(--ink); stroke-width: 1.5; }
+.coast-chart .number-token .number-face { fill: var(--paper); stroke: var(--chart-5); stroke-width: 1.35; }
+.coast-chart .number-hot .number-face { stroke: var(--destructive); stroke-width: 2; }
+.coast-chart .troop-detail { fill: var(--ink); }
+.coast-chart .troop-lenses { fill: var(--destructive); }
+.coast-chart .troop-shell { fill: var(--seat); stroke: var(--ink); stroke-width: 1.5; }
+.coast-chart .army-add circle { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
+.coast-chart .army-add path { stroke: var(--ink); stroke-width: 3; }
+
+.coast-chart .number-token text { fill: var(--ink); font: 700 0.625rem Georgia, serif; text-anchor: middle; }
+.coast-chart .number-token .number-pips circle { fill: var(--chart-5); stroke: none; }
+
+.coast-chart .number-hot text { fill: var(--destructive); }
+.coast-chart .edge-ink { fill: none; stroke: var(--chart-5); stroke-width: 2.2; stroke-linecap: round; opacity: .75; }
 .coast-chart .piece-road { fill: none; stroke: var(--seat); stroke-width: 6; stroke-linecap: round; }
 .coast-chart .piece { fill: var(--seat); stroke: var(--background); stroke-width: 1.6; pointer-events: none; }
-.coast-chart .vertex-dot { fill: #f0dfb5; stroke: #645640; stroke-width: 1.25; }
+.coast-chart .vertex-dot { fill: var(--sand); stroke: var(--chart-5); stroke-width: 1.25; }
 .coast-chart .port-piers { fill: none; pointer-events: none; }
 .coast-chart .pier:not(.is-owned) { opacity: .48; }
-.coast-chart .pier:not(.is-owned) .pier-deck { stroke: #c9bca2; }
-.coast-chart .pier-base { stroke: #744727; stroke-width: 5.5; filter: drop-shadow(0 1px 1px #081d23a6); }
-.coast-chart .pier-deck { stroke: #ffca77; stroke-width: 4.5; stroke-dasharray: 3.2 1; }
-.coast-chart .port-access { visibility: hidden; fill: #ffdb7066; stroke: #fff4bb; stroke-width: 2.5; }
-.coast-chart .harbor:focus-within .port-access { visibility: visible; filter: drop-shadow(0 0 2px #ffd05a); }
+.coast-chart .pier:not(.is-owned) .pier-deck { stroke: var(--line); }
+.coast-chart .pier-base { stroke: var(--chart-5); stroke-width: 5.5; filter: drop-shadow(0 1px 1px var(--shade)); }
+.coast-chart .pier-deck { stroke: var(--gold); stroke-width: 4.5; stroke-dasharray: 3.2 1; }
+.coast-chart .port-access { visibility: hidden; fill: color-mix(in srgb, var(--gold) 40%, transparent); stroke: var(--paper); stroke-width: 2.5; }
+.coast-chart .harbor:focus-within .port-access { visibility: visible; filter: drop-shadow(0 0 2px var(--gold)); }
 .coast-chart .port { cursor: pointer; outline: none; }
-.coast-chart .port circle { fill: #f2e2bd; stroke: #705b42; stroke-width: 1.5; }
-.coast-chart .port:focus circle { stroke: #fff4bb; stroke-width: 3; }
+.coast-chart .port circle { fill: var(--sand); stroke: var(--chart-5); stroke-width: 1.5; }
+.coast-chart .port:focus circle { stroke: var(--paper); stroke-width: 3; }
 .coast-chart .port-tag { fill: var(--background); }
 .coast-chart .port-rate { fill: var(--foreground); font: 700 9px "Space Grotesk Variable", system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
-.coast-chart .target { fill: #f5cb54; fill-opacity: .08; stroke: #f8dc83; stroke-width: 1.3; cursor: pointer; }
+.coast-chart .target { fill: var(--gold); fill-opacity: .08; stroke: var(--gold); stroke-width: 1.3; cursor: pointer; }
 .coast-chart .target-vertex { stroke-width: 2; }
 .coast-chart .target-edge { fill-opacity: .32; stroke-width: 2; }
 .coast-chart .target-tile { stroke-dasharray: 4 3; }
-.coast-chart .target:hover { fill-opacity: .24; stroke: #fff1ab; stroke-width: 2.4; }
-.coast-chart .target:focus { outline: none; stroke: #fff9df; stroke-width: 3; filter: drop-shadow(0 0 2px #274641); }
-.coast-chart .target:focus-visible { stroke: #fff9df; stroke-width: 4; }
+.coast-chart .target:hover { fill-opacity: .24; stroke: var(--paper); stroke-width: 2.4; }
+.coast-chart .target:focus { outline: none; stroke: var(--paper); stroke-width: 3; filter: drop-shadow(0 0 2px var(--sea-deep)); }
+.coast-chart .target:focus-visible { stroke: var(--paper); stroke-width: 4; }
 @media (max-width: 420px) {
   .coast-chart .number-token text { font-size: 0.6875rem; }
   .coast-chart .port circle { r: 16px; }
@@ -92,7 +108,7 @@
 }
 @keyframes ac-place-glow {
   0%, 100% { filter: none; }
-  35%, 65% { filter: drop-shadow(0 0 2px #fff9df) drop-shadow(0 0 5px #ffbc3c); }
+  35%, 65% { filter: drop-shadow(0 0 2px var(--paper)) drop-shadow(0 0 5px var(--gold)); }
 }
 @keyframes ac-place-house {
   0% { transform: translateY(-26px) scale(1.4); }
