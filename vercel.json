@@ -6,7 +6,10 @@
   "outputDirectory": "dist",
   "trailingSlash": false,
   "functions": { "api/v1/private-room.mjs": { "maxDuration": 15 } },
-  "rewrites": [{ "source": "/online", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/online", "destination": "/index.html" },
+    { "source": "/online/:code([A-Za-z0-9_-]{24})", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -20,6 +23,13 @@
     },
     {
       "source": "/online",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/online/:code([A-Za-z0-9_-]{24})",
       "headers": [
         { "key": "Cache-Control", "value": "no-store" },
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }

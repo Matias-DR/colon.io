@@ -42,7 +42,8 @@ test('two browser profiles play and reconnect using the production Vite entry an
         }));
         return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
       }
-      const rewrite = config.rewrites.find(rule => rule.source === url.pathname);
+      const rewrite = config.rewrites.find(({ source }) => source === url.pathname ||
+        (source.includes(':code') && new RegExp('^' + source.replace(':code', '') + '$').test(url.pathname)));
       const path = rewrite?.destination ?? (url.pathname === '/' ? '/index.html' : url.pathname);
       if (path !== '/index.html' && !/^\/assets\/[a-z\d_.-]+$/i.test(path)) return route.fulfill({ status: 404 });
       return route.fulfill({ status: 200, headers, contentType: mime[path.split('.').pop()] ?? 'application/octet-stream',
@@ -61,8 +62,8 @@ test('two browser profiles play and reconnect using the production Vite entry an
     (await document.fonts.load('600 16px "Space Grotesk Variable"')).length > 0));
   await host.getByRole('button', { name: 'Create private room' }).click();
   const invite = await host.locator('#coast-copy').textContent();
-  await guest.goto(origin + '/online?lang=en');
-  await guest.getByLabel('Invitation code').fill(invite);
+  await guest.goto(origin + '/online/' + invite + '?lang=en');
+  assert.equal(await guest.getByLabel('Invitation code').inputValue(), invite);
   await guest.getByRole('button', { name: 'Join room' }).click();
   await guest.getByRole('heading', { name: 'Private lobby' }).waitFor();
   await host.getByRole('button', { name: 'Start match' }).click();

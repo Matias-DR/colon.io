@@ -88,11 +88,13 @@ html.ac-page:has(.ac-lobby) { scroll-padding-top: 4rem; }
   .ac-settings input[type="checkbox"]::before { display: none; }
 }
 .ac-invite-line { display: grid; grid-template-columns: minmax(0,1fr); width: 100%; gap: 8px; }
+.ac-invite-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#coast-invite-link { overflow-wrap: anywhere; user-select: all; }
 #amber-coast #coast-copy { height: auto; padding-block: 8px; white-space: normal; }
 #coast-invite-code { font-size: 1rem; overflow-wrap: anywhere; user-select: text; }
 #coast-invite-progress,
 #coast-invite-progress [data-slot="progress"] { height: 6px; }
-#coast-copy svg { position: absolute; inset: 0; margin: auto; visibility: hidden; }
+.ac-invite-line button svg { position: absolute; inset: 0; margin: auto; visibility: hidden; }
 .ac-controlset[inert] { opacity: .55; }
 @media (max-width:600px) {
   .ac-settings dl { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }

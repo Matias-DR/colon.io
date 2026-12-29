@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { inviteFromPath } from '../prototype/coast-invite.mjs';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, sep } from 'node:path';
 import { createMemoryRoomRepository, handlePrivateRoomRequest, roomApiPath, roomSecurityHeaders } from './private-room-api.mjs';
@@ -89,7 +90,7 @@ function readBody(req, limit) {
 }
 
 async function readAsset(root, path) {
-  const entry = path === '/' || path === '/online';
+  const entry = path === '/' || path === '/online' || Boolean(inviteFromPath(path));
   const name = entry ? 'index.html' : path.slice('/assets/'.length);
   if (!entry && (!path.startsWith('/assets/') || !/^[A-Za-z0-9._-]+\.(?:js|css|svg|png|webp|woff2|glb)$/.test(name))) return null;
   const target = await realpath(entry ? join(root, name) : join(root, 'assets', name));

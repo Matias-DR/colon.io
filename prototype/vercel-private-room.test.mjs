@@ -30,7 +30,13 @@ test('one Vercel project packages the Vite frontend and the private-room Functio
   assert.equal(config.outputDirectory, 'dist');
   assert.equal(config.buildCommand, 'npm run build -- --mode vercel');
   assert.equal(config.trailingSlash, false);
-  assert.deepEqual(config.rewrites, [{ source: '/online', destination: '/index.html' }]);
+  const link = '/online/:code([A-Za-z0-9_-]{24})';
+  assert.deepEqual(config.rewrites, [
+    { source: '/online', destination: '/index.html' },
+    { source: link, destination: '/index.html' },
+  ]);
+  assert.deepEqual(config.headers.find(rule => rule.source === link).headers,
+    config.headers.find(rule => rule.source === '/online').headers);
   assert.ok(config.functions['api/v1/private-room.mjs']);
   assert.equal(typeof roomFunction.fetch, 'function');
 });

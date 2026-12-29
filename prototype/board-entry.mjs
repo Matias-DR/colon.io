@@ -1,14 +1,17 @@
 import { coastLanguage } from "./coast-language.mjs";
+import { inviteFromPath } from "./coast-invite.mjs";
 
 const query = new URLSearchParams(location.search);
 const board = query.get("board");
+const invite = inviteFromPath(location.pathname);
+if (invite) history.replaceState(null, "", "/online" + location.search);
 document.documentElement.lang = coastLanguage(query.get("lang"));
 const online = location.pathname === "/online" || !["atlas", "estuary", "ports"].includes(board);
 
 async function openBoard() {
   if (online) {
     const { mountPrivateRooms } = await import("./coast-online.mjs");
-    mountPrivateRooms();
+    mountPrivateRooms(invite);
   } else {
     await Promise.all([import("./styles.css"), import("./atlas-launch.css")]);
     if (board === "atlas") {

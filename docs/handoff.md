@@ -1,5 +1,9 @@
 # Current handoff
 
+## Room invitation links · 2026-12-29
+
+Hosts can copy a code or a private `/online/<code>` link. Opening it fills the existing join form and clears the path; only confirmation takes a seat. See [rooms](private-online-rooms.md), `prototype/{coast-invite,board-entry,coast-online}.mjs`, the room server, Vite and Vercel configs. Reproduced the 404. Both builds, Node 168/168, Chromium 153/153 and local Vercel 1/1 passed. Independent checks confirmed prefill and seat retention; corrected local probes confirmed manual entry and rejection of expired and replaced links. **Next:** after authorized deployment, verify the rewrite and avoid logging invitation paths.
+
 ## Cancel board actions · 2026-12-29
 
 One unrelated board tap now cancels the entire optional action (Army, troop placement, recruitment or construction). It no longer steps back. Required setup, valid markers and panning remain active. See [controls](amber-coast.md), `prototype/coast-app.mjs` and `scripts/coast-browser.test.cjs`. Reproduced four failures before the fix. Build, 11 focused, 168 Node, independent Army/recruitment and funded road checks passed. Chromium 150/151; the Estuary title assertion passed on isolated rerun. **Next:** check taps on a physical phone.

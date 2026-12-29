@@ -10,7 +10,9 @@ Enter an optional **Nickname** before creating a room or joining with a code. Ot
 
 The entry card places a horizontal separator below the shared **Nickname** field. The **Create private room** button comes next, followed by **Or join with a code** and the code field.
 
-Creating the room also generates its code. The host sees **Room code. Click to copy.** above a button displaying the code itself. Clicking it shows a check for 1.5 seconds only after the clipboard write succeeds. If clipboard access fails, the code is selected for manual copying. The copy instructions and room errors use [Sonner toasts](dark-ui.md#action-feedback) without moving controls or the game board.
+The host can click the code to copy it or choose **Copy link** to share `/online/<code>` on the current origin. Both buttons show a check for 1.5 seconds after a successful copy. If clipboard access fails, the code or link is selected for manual copying. Instructions and errors use [Sonner toasts](dark-ui.md#action-feedback).
+
+Opening the link fills in the code and replaces the path with `/online`. Choose an optional nickname and press **Join room** to take a seat. Opening a link alone never joins a room or replaces an existing seat. If you reload before joining, reopen the invitation or enter the code manually.
 
 The bar under the code starts full and empties over 15 minutes. At zero the code disappears. **Regenerate code** starts a fresh countdown. **Start match** stays next to it, with **Close room** on the right.
 
@@ -38,7 +40,8 @@ A player may infer some information from public play. The server does not promis
 
 - The host opens a lobby and shares its code privately with up to three guests, subject to the configured seat limit. Each guest joins with an independent session. Anyone with the code can take a free seat, including a vacancy left by a departing guest. A full lobby refuses new arrivals.
 - Nicknames are display text, not credentials. On the server they live only in the room session, including in the encrypted Redis snapshot on Vercel. The browser saves only your own nickname in `localStorage` under `riskon.coast.v1.nickname`, independently of the room and its code.
-- A code lasts 15 minutes from issuance, not from the last join. **Regenerate code** replaces it immediately without affecting seated players. The code travels in a POST body, never a URL. Reloading restores a seat but not the plaintext code; the host can generate a replacement.
+- A code lasts 15 minutes from issuance, not from the last join. **Regenerate code** invalidates both the old code and its link without affecting seated players. Reloading restores a seat but not the plaintext code; the host can generate a replacement.
+- Both entry methods submit the code in the same POST body. A link also sends it in the initial page request, which may appear in hosting or proxy logs even after the browser clears the path. Share links privately. Use manual entry to keep the code out of URLs.
 - Closing the tab keeps the seat: reload in the same browser to resume. In the lobby, guests can use **Leave room** to free their seat, while the host can use **Close room** to close the room for everyone. Both are secondary buttons.
 - The host starts when 2–4 people have joined, up to the configured seat limit. Start freezes the settings, revokes any outstanding code and locks membership. A guest who confirms **Leave match** loses access. Their seat stays in turn order under the normal clock; nobody can take it. Only the host can confirm **Leave and close room** for everyone, including when leaving last. There is no bot substitution or cross-device recovery.
 - An unfinished match has no idle or age limit. A lobby expires after 30 minutes without a successful change or eight hours from creation, whichever comes first. After a win, the result remains available for 30 minutes after the last change. Polls do not extend these limits. The local in-memory server loses rooms on restart.

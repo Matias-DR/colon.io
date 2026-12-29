@@ -185,6 +185,66 @@ test('without the room API the home page waits for a connection instead of deali
   assert.equal(await page.locator('#coast-map').count(), 0);
 });
 
+test('a room link prefills the code but only confirmation takes a seat', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
+  const { page: host } = await open(t);
+  const { page: guest } = await open(t, { locale: 'en-US' });
+  await host.goto(web.origin + '/online?lang=es');
+  await host.locator('#coast-create').click();
+  const code = await host.locator('#coast-invite-code').textContent();
+  const link = web.origin + '/online/' + code;
+  const joins = [];
+  guest.on('request', req => {
+    if (req.method() === 'POST' && req.url() === web.origin + api) joins.push(req.postDataJSON());
+  });
+  const response = await guest.goto(link + '?lang=es');
+  assert.equal(response.status(), 200);
+  assert.equal(response.headers()['cache-control'], 'no-store');
+  assert.equal(response.headers()['referrer-policy'], 'no-referrer');
+  assert.equal(await guest.getByLabel('Código de invitación').inputValue(), code);
+  assert.equal(guest.url(), web.origin + '/online?lang=es');
+  await chooseLanguage(guest, 'en');
+  assert.equal(await guest.getByLabel('Invitation code').inputValue(), code);
+  assert.deepEqual(joins, []);
+  await guest.locator('#coast-nickname').fill('Mar');
+  await guest.getByRole('button', { name: 'Join room' }).click();
+  await guest.getByRole('heading', { name: 'Private lobby' }).waitFor();
+  assert.deepEqual(joins, [{ type: 'join', invite: code, nickname: 'Mar' }]);
+  await host.getByText('Mar', { exact: true }).waitFor();
+  await guest.reload();
+  await guest.getByText('Mar', { exact: true }).waitFor();
+  assert.equal(joins.length, 1);
+  assert.equal((await guest.request.get(link + '/extra')).status(), 404);
+  assert.equal((await guest.request.get(link.slice(0, -1))).status(), 404);
+});
+
+test('the host can copy a room link separately from the code', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
+  const { page } = await open(t, { viewport: { width: 320, height: 568 } });
+  await page.goto(web.origin + '/?lang=es');
+  await page.locator('#coast-create').click();
+  const code = await page.locator('#coast-invite-code').textContent();
+  await page.evaluate(() => {
+    window.copies = [];
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: text => window.copies.push(text),
+    } });
+  });
+  const copy = page.getByRole('button', { name: 'Copiar enlace' });
+  await copy.click();
+  await page.locator('#coast-copy').click();
+  const link = web.origin + '/online/' + code;
+  assert.deepEqual(await page.evaluate(() => window.copies), [link, code]);
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(); });
+  await copy.click();
+  await page.waitForFunction(url => window.getSelection().toString() === url, link);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
 test('the online entry presents a labeled POST form without a local fallback', async t => {
   const web = await staticFiles.serveStatic({ '/': webRoot });
   const { page } = await open(t, { viewport: { width: 320, height: 700 } });

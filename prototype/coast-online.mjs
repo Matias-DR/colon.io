@@ -7,6 +7,7 @@ import { soundControls } from './coast-sound-controls.mjs';
 import { playSound, stopSounds } from './coast-audio.mjs';
 import { roomSound } from './coast-sound-events.mjs';
 import { coastLanguage } from './coast-language.mjs';
+import { invitePath, isInviteCode } from './coast-invite.mjs';
 import { DEFAULT_SETTINGS } from './coast-settings.mjs';
 import { readSettings, roomSettings } from './coast-room-settings.mjs';
 import { mountCoastLanguage } from './ui/language-picker.jsx';
@@ -29,6 +30,7 @@ const problems = {
   unknown_move: ['The move could not be confirmed. Check the board before trying again.', 'No se pudo confirmar la jugada. Revisa el tablero antes de volver a intentarlo.'],
   failed: ['The request could not be completed.', 'No se pudo completar la solicitud.'],
   copy_manually: ['Use your browser’s copy command on the selected code.', 'Usa el comando de copiar del navegador sobre el código seleccionado.'],
+  copy_link_manually: ['Copy the selected link manually.', 'Copia el enlace seleccionado manualmente.'],
 };
 
 function savedNickname() {
@@ -64,7 +66,7 @@ async function exchange(signal, body, csrf) {
   return result;
 }
 
-export function mountPrivateRooms() {
+export function mountPrivateRooms(initialCode = '') {
   const preference = new URLSearchParams(location.search).get('lang');
   let lang = coastLanguage(preference);
   const t = (en, es) => lang === 'es' ? es : en;
@@ -73,13 +75,13 @@ export function mountPrivateRooms() {
   lobby.className = 'ac-lobby';
   document.documentElement.classList.add('ac-page');
   document.body.className = 'ac-body';
-  let current = { room: null }, invite, draft = '', nickname = savedNickname(), notice = '', connection = 'connecting';
+  let current = { room: null }, invite, draft = initialCode, nickname = savedNickname(), notice = '', connection = 'connecting';
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
   let pendingMove = null;
   let rulesDraft = null;
   let progressRoot, progressTimer, languageRoot;
   let lastMessage = '', roomToast;
-  const canJoin = () => /^[A-Za-z0-9_-]{24}$/.test(draft.trim()) && notice !== 'invite_unavailable';
+  const canJoin = () => isInviteCode(draft.trim()) && notice !== 'invite_unavailable';
 
   function changeLanguage(next) {
     lang = next;
@@ -215,7 +217,11 @@ export function mountPrivateRooms() {
       <ol class="ac-lobby-seats">${seats}</ol>
       ${roomSettings(room, rulesDraft, t)}
       ${room.host ? `<div class="ac-invite-line">
-          ${invite?.code ? `<p id="coast-invite-label">${t('Room code. Click to copy.', 'Código de sala. Clic para copiar.')}</p>
+          ${invite?.code ? `<div class="ac-invite-header">
+              <p id="coast-invite-label">${t('Room code. Click to copy.', 'Código de sala. Clic para copiar.')}</p>
+              ${button(`<span>${t('Copy link','Copiar enlace')}</span>${checkIcon()}`,{type:'button',class:'relative','data-room':'copy-link',variant:'outline'})}
+            </div>
+            <p id="coast-invite-link" hidden></p>
             ${button(`<span id="coast-invite-code"></span>${checkIcon()}`,{id:'coast-copy',type:'button',class:'ac-alt relative','data-room':'copy','aria-describedby':'coast-invite-label',variant:'secondary'})}`
             : !invite ? `<p>${t('Room code expired.', 'El código de sala caducó.')}</p>` : ''}
           <div id="coast-invite-progress"></div>
@@ -354,20 +360,28 @@ export function mountPrivateRooms() {
       paint({ rulesFocus: rulesDraft ? '#coast-setting-maxPlayers' : '#coast-edit' });
     }
     if (['create','invite','start','leave'].includes(type)) void send(type);
-    if (type === 'copy' && invite?.code) {
+    if ((type === 'copy' || type === 'copy-link') && invite?.code) {
+      const link = type === 'copy-link';
+      const text = link ? new URL(invitePath(invite.code), location.origin).href : invite.code;
+      const fallback = lobby.querySelector('#coast-invite-link');
       const label = control.querySelector('span');
       const check = control.querySelector('svg');
       for (const part of [label, check]) part.getAnimations().forEach(animation => animation.cancel());
-      if (notice === 'copy_manually') { notice = ''; paint(); }
-      try { await navigator.clipboard.writeText(invite.code); }
+      fallback.hidden = true;
+      if (notice === 'copy_manually' || notice === 'copy_link_manually') { notice = ''; paint(); }
+      try { await navigator.clipboard.writeText(text); }
       catch {
         if (!control.isConnected) return;
+        if (link) {
+          fallback.textContent = text;
+          fallback.hidden = false;
+        }
         const range = document.createRange();
-        range.selectNodeContents(label);
+        range.selectNodeContents(link ? fallback : label);
         const selection = window.getSelection();
         selection.removeAllRanges();
         selection.addRange(range);
-        notice = 'copy_manually';
+        notice = link ? 'copy_link_manually' : 'copy_manually';
         paint();
         return;
       }

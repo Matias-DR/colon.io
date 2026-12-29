@@ -12,7 +12,7 @@ npm run build
 npm run preview
 ```
 
-Open the address printed by the [room server](docs/private-online-rooms.md). Choose **Create private room**, copy the invitation code and share it with the other players. Use a separate browser profile or private window for each seat on the same computer. The host can start when at least two players have joined.
+Open the address printed by the [room server](docs/private-online-rooms.md). Choose **Create private room**, then **Copy link** or click the code to copy just the code. Share it privately. Guests open the link or enter the code, then select **Join room**. Use a separate browser profile or private window for each seat on the same computer. The host can start when at least two players have joined.
 
 Both `/` and `/online` open the same lobby. The web build needs the room API; a static file server alone cannot host a match. Use `RISKON_PORT` to change the preview port (default `8787`).
 
