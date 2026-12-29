@@ -24,7 +24,7 @@ Scope: current web surfaces. Preserve the dark preset b1GM7HHdg as defined by sh
 - [x] T2 S1 S2 S5 delegated 23a90e0 — depth, terrain, markers and SVG/WebGL paint on Coast; parallel disjoint board surface.
 - [x] T3 S1 S2 S5 delegated 672bb4c — align Atlas, Estuary and Three Ports charts and controls; parallel disjoint legacy surface.
 - [x] T4 S1 S2 S6 delegated e03f050 — lobby, HUD, game actions, trade and forms; parallel disjoint Coast controls.
-- [ ] T5 S1 S2 S3 S4 S5 S6 inline active — integrate original illustrations, automatic source guard, responsive iterations, full checks, docs and handoff; depends on T1–T4.
+- [x] T5 S1 S2 S3 S4 S5 S6 inline 87b7f8a — integrate original illustrations, automatic source guard, responsive iterations, full checks, docs and handoff; depends on T1–T4.
 
 ## Log
 L1 4.- "**Elegiría A como dirección principal**, incorporando la profundidad de las piezas de B y la limpieza visual de C para formularios y configuraciones.  " ok vayamos por esto
@@ -46,3 +46,6 @@ L3. T1 RED both preset hash and accessible roles failed before implementation; G
 L4. T4 RED seat colors; isolated build + 3/3 green. Resolved local --edge shadowing; integrated hierarchy probe green. RDD disabled/unmanaged.
 L5. T2 RED missing depths and 3D paint. Isolated 3D green; sea awaited T4. Integrated build + 2/2 green after paint caching and T4. RDD disabled/unmanaged.
 L6. T3 RED private colors; isolated 4/4 green and integrated browser spot checks passed. RDD disabled/unmanaged.
+L7. T5 RED: per-screen fonts, shadowed --inset, duplicate gradients and missing hero. GREEN after consolidating styles, separating depth from input geometry, adding the captain and portraits and moving the coastline behind the hit targets. Browser snapshots: 1280×800, 390×740, small viewport review at 320×568. Source guard runs via npm test. Guard scope and artwork exceptions: docs/dark-ui.md.
+L8. Vite passed (564 kB coast-models chunk warning); Node 172/172. Chromium initially 149/156. Aligned controls, changed turn highlight to gold, sampled computed trade colors as sRGB, retained hue checks. All 7 passed together. Second full Chromium run stopped at a private-room stall (133 passing plus a file-level failure). Bounded isolated rooms 28/29; invitation test timed out in group but passed alone. No all-green single browser run, no physical devices. No CLI option or gameplay change; CLI differential not applicable.
+L9. Independent item 3 check: S1–S6 verified for implementation, 12/12 focused, rejected injected hex in isolated copy then passed after restoration. Reported test limitations stand. RDD disabled/unmanaged. ~1,380 authored lines through T5, excluding binary artwork. Next: investigate private room teardown separately; verify touch on hardware.
