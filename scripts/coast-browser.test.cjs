@@ -34,63 +34,50 @@ async function setMapZoom(page, percent) {
   await page.keyboard.press('Escape');
 }
 
-test('the troop card occupies the rightmost action slot and leaves the dice centered', async t => {
-  const page = await open(t, 1440, 'conquest');
-  const card = page.locator('[data-ui="army"]');
-  await card.waitFor();
-  assert.equal(await page.locator('#coast-hand [data-ui="army"]').count(), 0);
-  assert.equal(await page.locator('#coast-command .ac-builds [data-ui="army"]').count(), 1);
-  assert.equal(await page.locator('#coast-hand [data-resource]').count(), 5);
-  const dimensions = locator => locator.evaluate(el => {
-    const style = getComputedStyle(el);
-    const icon = el.querySelector('.ac-icon');
-    return {
-      right: Math.round(el.getBoundingClientRect().right),
-      width: el.offsetWidth, height: el.offsetHeight, icon: icon.offsetWidth,
-      top: style.borderTopWidth, radius: style.borderRadius, size: style.fontSize,
-    };
-  });
-  const widths = [320, 390, 601, 670, 768, 961, 1280, 1440];
-  const sizes = [];
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 840 });
-    assert.ok(await card.evaluate(el => el.classList.contains('ac-build')));
-    assert.equal(await card.locator('span:nth-child(2)').textContent(), 'Distribuir tropas');
-    assert.equal(await card.locator('small').textContent(), '+1');
-    assert.match(await card.locator('.ac-icon').evaluate(el=>getComputedStyle(el).backgroundImage), /image\/svg\+xml/);
-    assert.ok(await card.evaluate(async el => {
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const dice = document.querySelector('.ac-roll').getBoundingClientRect();
-      const box = el.getBoundingClientRect();
-      return Math.abs(dice.x + dice.width / 2 - innerWidth / 2) < 1 &&
-        box.left >= dice.right && box.top > innerHeight / 2 && el.scrollWidth <= el.clientWidth &&
-        el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) &&
-        [...document.querySelectorAll('#coast-hand [data-resource]')].every(other => {
-          const rect = other.getBoundingClientRect();
-          return rect.right <= box.left || rect.left >= box.right || rect.bottom <= box.top || rect.top >= box.bottom;
-        });
-    }), `troop card clear at ${width}px`);
-    sizes.push(await dimensions(card));
-  }
-  const fold = page.locator('[aria-controls="coast-hand"]');
-  await fold.click();
-  assert.equal(await card.isVisible(), true);
-  assert.equal(await page.locator('.ac-roll').isVisible(), true);
-  await fold.click();
-  await card.waitFor();
-  await chooseLanguage(page, 'en');
-  assert.equal(await card.locator('span:nth-child(2)').textContent(), 'Place troops');
-  await chooseLanguage(page, 'es');
-  await page.locator('.ac-roll').click();
-  const rightmost = page.locator('[data-build="buy"]');
-  await rightmost.waitFor();
-  for (const [index,width] of widths.entries()) {
-    await page.setViewportSize({ width, height: 840 });
-    assert.deepEqual(sizes[index], await dimensions(rightmost));
-  }
+test('free troops highlight bases immediately and one carousel confirmation places the chosen count', async t => {
+  const page = await open(t, 390, 'conquest-reinforce');
+  const sites = page.locator('#coast-map [data-site]');
+  const carousel = page.getByRole('region', { name:'Tropas a colocar' });
+  const amounts = carousel.locator('[data-slot=carousel-item]');
+  const previous = carousel.getByRole('button', { name:'Menos tropas' });
+  const next = carousel.getByRole('button', { name:'Más tropas' });
+  const place = page.locator('[data-order=reinforce]');
+  assert.equal(await page.locator('#coast-command .ac-build, [data-ui=army]').count(), 0);
+  assert.deepEqual(await sites.evaluateAll(items=>items.map(el=>el.dataset.site).sort()), ['v31','v54']);
+  assert.equal(await sites.locator('.army-ring').count(), 2);
+  await page.locator('[data-site=v54]').click();
+  assert.equal(await page.locator('#coast-command input[type=range]').count(),0);
+  assert.deepEqual(await amounts.allTextContents(), ['1']);
+  assert.ok(await previous.isDisabled() && await next.isDisabled());
+  await page.locator('[data-ui=army-back]').click();
+  await page.locator('[data-site=v31]').press('Enter');
+  assert.match(await page.locator('#coast-turn-title').textContent(), /Colocar tropas/);
+  assert.deepEqual(await amounts.allTextContents(), ['1','2','3']);
+  assert.ok(await next.isDisabled());
+  await previous.click();
+  assert.equal(await carousel.locator('[aria-current=true]').textContent(), '2');
+  await amounts.first().getByRole('button', { name:'1' }).click();
+  assert.match(await place.textContent(), /\+1/);
+  await carousel.press('ArrowRight');
+  await carousel.press('ArrowLeft');
+  assert.equal(await carousel.locator('[aria-current=true]').textContent(), '1');
+  assert.ok(await previous.isDisabled());
+  await next.click();
+  assert.match(await place.textContent(), /\+2/);
+  assert.equal(await page.locator('[data-army=v31] .army-count').textContent(), '2');
+  await place.click();
+  await page.locator('[data-army=v31][aria-label*="4 tropas"]').waitFor();
+  assert.equal(await page.locator('#coast-log li:has-text("Tropas · #31 +2")').count(),1);
+  assert.equal(await sites.count(),2);
+  await page.locator('[data-site=v54]').click();
+  assert.deepEqual(await amounts.allTextContents(), ['1']);
+  await place.click();
+  await page.locator('[data-army=v54][aria-label*="6 tropas"]').waitFor();
+  assert.equal(await sites.count(),0);
+  assert.ok(await page.locator('.ac-roll').isVisible());
 });
 
-test('the troop card stays reachable alongside a full row of special cards', async t => {
+test('highlighted bases coexist with a full row of special cards and centered dice', async t => {
   const page = await open(t, 1440, 'conquest-hand');
   const hand = page.locator('#coast-hand');
   assert.equal(await hand.locator('[data-card]').count(), 5);
@@ -101,14 +88,41 @@ test('the troop card stays reachable alongside a full row of special cards', asy
       const dice = document.querySelector('.ac-roll').getBoundingClientRect();
       return dice.bottom <= hand.top || dice.left >= hand.right;
     });
+    if (height > 540) {
+      const dice = await page.locator('.ac-roll').boundingBox();
+      assert.ok(Math.abs(dice.x + dice.width/2 - width/2) < 1);
+    }
     assert.ok(await hand.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight &&
-      [...document.querySelectorAll('#coast-hand [data-resource], #coast-hand [data-card], [data-ui="army"]')].every(item => {
+      [...document.querySelectorAll('#coast-hand [data-resource], #coast-hand [data-card]')].every(item => {
         const box = item.getBoundingClientRect();
         return item.disabled || item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
       })), `full hand at ${width}×${height}`);
   }
-  await page.locator('#coast-command [data-ui="army"]').press('Enter');
+  await page.locator('[data-site=v31]').press('Enter');
   assert.ok(await page.locator('#coast-command button:focus').count());
+});
+
+test('action card names stay on one line and use an ellipsis when space runs out', async t => {
+  const page = await open(t, 320, 'conquest');
+  const labels = page.locator('.ac-build > span:nth-child(2)');
+  const layout = () => labels.evaluateAll(async items => {
+    await document.fonts.ready;
+    return items.map(item => {
+      const style = getComputedStyle(item);
+      return {
+        clipped: item.scrollWidth > item.clientWidth,
+        ellipsis: style.whiteSpace === 'nowrap' && style.overflowX === 'hidden' && style.textOverflow === 'ellipsis',
+      };
+    });
+  });
+  await page.locator('.ac-roll').click();
+  await page.locator('[data-build=buy]').waitFor();
+  assert.deepEqual(await labels.allTextContents(), ['Camino','Poblado','Ciudad','Especial','Reclutar']);
+  assert.ok((await layout()).every(item => item.ellipsis && !item.clipped));
+  await page.addStyleTag({ content: '.ac-build > span:nth-child(2) { font-size: 175%; }' });
+  assert.ok((await layout()).some(item => item.clipped && item.ellipsis));
+  await chooseLanguage(page, 'en');
+  assert.equal(await page.locator('[data-build=buy] > span:nth-child(2)').textContent(), 'Special');
 });
 
 test('Conquest turn buttons keep one line and ellipsize overflowing labels', async t => {
@@ -145,20 +159,33 @@ test('Conquest distributes troops, recruits and marches from the chart on a phon
   const page = await open(t, 390, 'conquest');
   const site = id => page.locator(`#coast-map [data-site="${id}"]`);
   const selectors = page.locator('.ac-orders select, .ac-orders [role="combobox"]');
-  await page.locator('[data-ui="army"]').click();
   assert.equal(await selectors.count(), 0);
   await site('v31').focus();
   await page.keyboard.press('Enter');
   const place = page.locator('[data-order="reinforce"]');
-  assert.match(await place.textContent(), /Tropas \+1/);
+  assert.equal(await page.locator('[data-slot=carousel-item][aria-current=true]').textContent(), '1');
+  assert.match(await place.textContent(), /\+1/);
   await place.click();
   await page.locator('[data-army="v31"][aria-label*="3 tropas"]').waitFor();
   assert.match(await page.locator('#coast-log li').first().textContent(), /Tropas · #31 \+1/);
   await page.locator('.ac-roll').click();
-  await page.locator('[data-ui="army"]').click();
+  const recruit = page.locator('.ac-builds .ac-build[data-build="recruit"]');
+  await page.locator('[data-build="road"]').waitFor();
+  assert.equal(await recruit.count(), 1);
+  assert.match(await recruit.textContent(), /Reclutar/);
+  assert.equal(await recruit.locator('small .ac-icon').count(), 2);
+  await recruit.press('Enter');
+  const highlighted = () => page.locator('#coast-map [data-site]').evaluateAll(sites => sites.map(el => el.dataset.site).sort());
+  assert.deepEqual(await highlighted(), ['v31', 'v54']);
+  await site('v54').click();
+  assert.equal(await page.locator('[data-order="recruit"]').count(), 1);
+  await page.locator('[data-ui="army-back"]').click();
+  assert.match(await page.locator('.ac-orders strong').first().textContent(), /Elige una base para reclutar/);
+  assert.deepEqual(await highlighted(), ['v31', 'v54']);
   await site('v31').click();
   await page.locator('[data-order="recruit"]').click();
   await page.locator('[data-army="v31"][aria-label*="5 tropas"]').waitFor();
+  assert.ok(await recruit.isDisabled());
   await page.locator('[data-ui="army"]').click();
   assert.equal(await selectors.count(), 0);
   await site('v31').click();
@@ -181,6 +208,27 @@ test('Conquest distributes troops, recruits and marches from the chart on a phon
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth),true);
 });
 
+test('Recruit highlights only the city when four troops are the only affordable option', async t => {
+  const page = await open(t, 320, 'conquest-city');
+  await chooseLanguage(page, 'en');
+  await page.locator('.ac-roll').click();
+  const recruit = page.locator('[data-build="recruit"]');
+  await recruit.waitFor();
+  assert.match(await recruit.textContent(), /Recruit/);
+  assert.equal(await recruit.locator('.ac-wheat').textContent(), '2');
+  assert.equal(await recruit.locator('.ac-ore').textContent(), '1');
+  await recruit.click();
+  const site = page.locator('#coast-map [data-site]');
+  assert.equal(await site.count(), 1);
+  assert.equal(await site.getAttribute('data-site'), 'v31');
+  const before = Number(await site.locator('.army-count').textContent());
+  await site.click();
+  assert.equal(await page.locator('[data-order="recruit"]').count(), 0);
+  await page.locator('[data-order="muster"]').click();
+  await page.locator(`[data-army="v31"][aria-label*="${before+4} troops"]`).waitFor();
+  assert.ok(await recruit.isDisabled());
+});
+
 test('compact screens keep highlighted army sites clear of panels until confirmation', async t => {
   const page = await open(t, 320, 'conquest');
   const army = page.locator('[data-ui="army"]');
@@ -195,13 +243,12 @@ test('compact screens keep highlighted army sites clear of panels until confirma
       assert.deepEqual(blocked, [], `covered board markers at ${width}×${height}`);
     }
   };
-  await army.click();
   await checkTargets();
-  await back.click();
   await page.locator('.ac-roll').click();
   await army.click();
   await checkTargets();
   await page.locator('[data-site="v31"]').click();
+  assert.equal(await page.locator('[data-order="recruit"]').count(), 0);
   await checkTargets();
   await page.locator('[data-site="t6"]').click();
   await page.locator('.ac-quantity').waitFor();

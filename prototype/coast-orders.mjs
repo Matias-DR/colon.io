@@ -5,7 +5,7 @@ const names = {
   march: ['March','Marcha'], attack:['Attack','Ataque'], siege:['Siege','Asedio'],
   reinforce:['Troops','Tropas'], recruit:['Recruit','Reclutar'], muster:['Muster','Movilizar'],
 };
-const troopIcon = size => `<span aria-hidden="true" class="ac-icon ac-troops" style="--ac-icon-size:${size}px"></span>`;
+export const troopIcon = size => `<span aria-hidden="true" class="ac-icon ac-troops" style="--ac-icon-size:${size}px"></span>`;
 const fromSite = a => a.from ?? 'v'+a.vertex;
 const orderName = (type,lang) => names[type]?.[Number(lang==='es')];
 
@@ -21,7 +21,7 @@ export function orderEvent(entry, lang) {
   const { a, battle } = entry;
   const name = orderName(a.type,lang);
   if (!name) return '';
-  if (!a.from) return name+' · #'+a.vertex+' +'+({reinforce:1,recruit:2,muster:4})[a.type];
+  if (!a.from) return name+' · #'+a.vertex+' +'+({reinforce:a.count ?? 1,recruit:2,muster:4})[a.type];
   const route = a.from.toUpperCase()+' → '+a.to.toUpperCase();
   const outcome = battle?.won ? ['Won','Victoria'] : ['Repelled','Rechazado'];
   return name+' · '+route+' · '+a.count+(battle
@@ -36,12 +36,13 @@ export function battleReport(entry, t) {
 }
 
 export function orderPanel(state, legal, selection, lang, t, btn) {
-  const actions = legal.filter(a=>Object.hasOwn(names,a.type));
+  const recruiting = selection?.recruiting ?? false;
+  const actions = legal.filter(a=>Object.hasOwn(names,a.type) &&
+    (a.type==='recruit' || a.type==='muster')===recruiting);
   const m = state.military;
   if (!selection) {
     if (state.phase==='roll') {
-      const card = `${troopIcon(37)}<span>${t('Place troops','Distribuir tropas')}</span><small>+${m.reinforcements}</small>`;
-      return { launcher:btn('army',card,'ac-build ac-army-open',{disabled:!actions.length}) };
+      return { targets:[...new Set(actions.map(fromSite))], placing:true };
     }
     const text = t('Army','Ejército')+' · '+m.orders+'/2';
     return { launcher:btn('army',troopIcon(20)+`<span class="truncate">${text}</span>`,'ac-alt ac-army-open',{disabled:!actions.length}) };
@@ -59,16 +60,26 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
     const mark = owner==null ? '' : seatMarks[owner]+' ';
     return mark+label(id[0]==='v'?state.buildings[i].kind:selection.board.tiles[i].resource,lang)+' #'+i;
   };
-  let prompt = state.phase==='roll' ? t('Select a base on the board','Elige una base en el tablero')
+  let prompt = recruiting ? t('Select a base to recruit','Elige una base para reclutar')
     : t('Select troops or a base on the board','Elige tropas o una base en el tablero');
-  let controls = back, info = '';
+  let controls = back, info = '', placement;
   if (from && !to) {
     prompt = place(from)+' · '+owned(from)+(owned(from)===1?t(' troop',' tropa'):t(' troops',' tropas'));
     if (routes.length) info = t('Select a destination on the board','Elige un destino en el tablero');
-    for (const a of choices.filter(a=>!a.to)) {
-      const cost = a.type==='muster' ? ' +4 · 2'+icon('wheat',17)+icon('ore',17)
-        : a.type==='recruit' ? ' +2 · '+icon('wheat',17)+icon('sheep',17) : ' +1';
-      controls += act(a, (a.type==='reinforce' ? troopIcon(20) : '')+orderName(a.type,lang)+cost);
+    if (state.phase==='roll') {
+      const amounts = choices.map(a=>a.count ?? 1);
+      const max = Math.max(...amounts);
+      const amount = count ?? max;
+      const chosen = choices.find(a=>(a.count ?? 1)===amount);
+      placement = { amounts, initial:amount };
+      info = '<div data-placement></div>';
+      controls += act(chosen, troopIcon(20)+t('Place','Colocar')+` <span data-amount>+${amount}</span>`);
+    } else if (recruiting) {
+      for (const a of choices) {
+        const cost = a.type==='muster' ? ' +4 · 2'+icon('wheat',17)+icon('ore',17)
+          : ' +2 · '+icon('wheat',17)+icon('sheep',17);
+        controls += act(a,orderName(a.type,lang)+cost);
+      }
     }
   }
   if (to) {
@@ -87,7 +98,7 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
       ${btn('army-more','+','ac-alt',{disabled:a.count>=max,'aria-label':t('More troops','Más tropas')})}</div>`;
     controls += act(a,orderName(a.type,lang));
   }
-  return { targets,from,to,html:`<div class="ac-controlset ac-orders">
+  return { targets,from,to,placement,html:`<div class="ac-controlset ac-orders">
     <strong>${prompt}</strong><div aria-live="polite">${info}</div>
     <div class="ac-actions">${controls}</div></div>` };
 }

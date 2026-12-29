@@ -1,5 +1,13 @@
 # Current handoff
 
+## Free placement and Special · 2026-12-29
+
+Conquest highlights legal bases before rolling. Select one and confirm the centered quantity in the shadcn Carousel (Embla 8.6.0). One option keeps both arrows disabled. Rolling still auto-places leftovers. The optional `reinforce.count` defaults to one. The buy card reads **Special** / **Especial**; action labels ellipsize. See [controls](amber-coast.md), [rules](coast-conquest.md), [online actions](private-online-rooms.md), `prototype/coast-placement.jsx`, `prototype/components/ui/carousel.jsx`, `prototype/coast-{orders,chart,panels,app,military,ui-kit}.mjs` and `server/coast-match.mjs`. Build, Node 168/168, Chromium 142/142, independent checks and focused tests after the visible-number assertion passed. Verified simulated touch, keyboard, arrows and language changes. **Next:** test swipe on a physical phone.
+
+## Recruitment card · 2026-12-28
+
+In Conquest after rolling, choose **Recruit** beside the construction cards, then a highlighted base and confirm +2 or city +4. **Army** now handles movement and combat only. See [instructions](amber-coast.md), `prototype/coast-{panels,orders,app,military}.mjs`, `prototype/coast-orders.css` and `scripts/coast-{browser.test,room-fixture}.cjs`. Reproduced the missing card. Build, Node 167/167, Chromium 141/141 and independent checks passed; focused 4/4 after adding a Back prompt assertion. **Next:** check the five-card row on a physical phone.
+
 ## 3D troops · 2026-12-28
 
 Conquest uses one armored soldier per nonempty force in the owner's color, with a separate count. Both the GLB and SVG fallback have two angled red lenses instead of a visor. See `scripts/coast-pieces.py`, `prototype/coast-pieces.glb`, `prototype/coast-{chart,models}.mjs`, `prototype/coast-orders.css` and [rebuild notes](amber-coast.md). Verified lens separation, four paints, moves, empty sites, WebGL loss and the other meshes. Blender 5.2, build, Node 167/167 and Chromium 140/140 passed. **Next:** check crowded islands on a low-end phone.
@@ -15,10 +23,6 @@ Only requested resources that exceed the recipient’s stock now dim like empty 
 ## Board-only troop orders · 2026-12-27
 
 In Conquest, choose bases and destinations on the board; only the final troop count uses **−/+**. Removed both lists and their event handler. Compact layouts dock the timer and orders outside the map after reproducing covered markers at 320×568 and 568×320. See `prototype/coast-orders.{mjs,css}`, `prototype/coast-app.mjs`, [instructions](amber-coast.md) and `scripts/coast-browser.test.cjs`. Build, Node 164/164 and Chromium 138/138 passed. **Next:** check touch comfort on a physical phone.
-
-## Troop card · 2026-12-27
-
-The Conquest pre-roll helmet card now uses the rightmost construction slot, not the resource hand. Dice stay centered. See `prototype/coast-panels.mjs`, `prototype/coast-orders.css`, [rules](amber-coast.md) and `scripts/coast-browser.test.cjs`. Reproduced the incorrect placement; verified alignment at 320–1440 px, folding, keyboard focus and full hands. Isolated build, Node 164/164 and Chromium 137/137 passed. **Next:** check tap targets on a physical phone.
 
 ## Turn buttons · 2026-12-27
 

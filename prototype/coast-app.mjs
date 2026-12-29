@@ -8,6 +8,7 @@ import { renderIsland } from './coast-chart.mjs';
 import { previewMove } from './coast-preview.mjs';
 import { createCoastPan } from './coast-pan.mjs';
 import { createZoomControls } from './coast-zoom.jsx';
+import { mountPlacement } from './coast-placement.jsx';
 import { createHarvestFlights } from './coast-harvest.mjs';
 import { createTurnClock } from './coast-turn-clock.jsx';
 import { DEFAULT_SETTINGS } from './coast-settings.mjs';
@@ -156,8 +157,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     });
   }
   const zoom = createZoomControls(setZoom);
-  let languageRoot;
+  let languageRoot, placementRoot;
   function frame() {
+    placementRoot?.unmount();
+    placementRoot=null;
     languageRoot?.unmount();
     zoom.unmount();
     clock.unmount();
@@ -230,9 +233,17 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-map').innerHTML=renderIsland(board,s,{lang,viewer,orders:panel.orders,kind:preview ? null : panel.kind,targets:panel.choices.map(a=>a[panel.kind])});
     showPlacements(animateNew);
     models?.sync($('coast-map'));
+    placementRoot?.unmount();
     $('coast-command').innerHTML=panel.html;
+    placementRoot=panel.orders?.placement
+      ? mountPlacement($('coast-command').querySelector('[data-placement]'), {
+          ...panel.orders.placement, t, onChange:selectReinforcements,
+        }) : null;
     const inv=drawInventory(s,lang,table,mode,Boolean(discard && !preview));
-    $('coast-turn-title').textContent=preview ? t('Sending move…','Enviando jugada…') : inv.turnTitle;
+    const placing=panel.orders?.placing && panel.orders.targets.length;
+    $('coast-turn-title').textContent=preview ? t('Sending move…','Enviando jugada…')
+      : s.phase==='roll' && panel.orders?.from ? t('Place troops','Colocar tropas')+' · +'+s.military.reinforcements
+      : placing ? t('Choose a base or roll','Elige una base o tira')+' · +'+s.military.reinforcements : inv.turnTitle;
     $('coast-turn-title').toggleAttribute('data-action',legal.length>0);
     $('coast-hand').innerHTML=inv.hand+panel.specials; $('coast-seats').innerHTML=inv.seats;
     widgets.requireHand(Boolean(discard));
@@ -351,12 +362,22 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   function pick(id) { return play(panel.choices.find(a=>a[panel.kind]===Number(id))); }
   function pickArmySite(id) {
     if(!canPlay() || suspended || !panel.orders?.targets.includes(id)) return;
-    if(selection.from) {
+    if(panel.orders.placing) selection={board,from:id};
+    else if(selection.from) {
       const moves=legal.filter(a=>a.from===selection.from && a.to===id);
       selection.to=id;
       selection.count=Math.max(...moves.map(a=>a.count));
     } else selection.from=id;
     render();
+  }
+  function selectReinforcements(count) {
+    if(!selection?.from || !canPlay() || suspended) return;
+    const index=legal.findIndex(a=>a.type==='reinforce' && 'v'+a.vertex===selection.from && (a.count ?? 1)===count);
+    if(index<0) return;
+    selection.count=count;
+    const confirm=$('coast-command').querySelector('[data-order="reinforce"]');
+    confirm.dataset.index=index;
+    confirm.querySelector('[data-amount]').textContent='+'+count;
   }
   root.addEventListener('click',event=>{
     const target=event.target.closest?.('[data-ui], #coast-map [data-kind][data-id]');
@@ -390,11 +411,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       refreshDiscard();
     }
     else if(discard && ui==='discard-confirm' && !target.disabled) play({type:'discard-set',cards:{...discard}});
-    else if(ui==='army'){selection={board};render();}
+    else if(ui==='army'||ui==='recruit'){selection={board,recruiting:ui==='recruit'};render();}
     else if(ui==='army-site')pickArmySite(target.dataset.site);
     else if(ui==='army-back' && selection){
       if(selection.to) selection={board,from:selection.from};
-      else selection=selection.from?{board}:null;
+      else selection=selection.from && match.state.phase!=='roll'?{board,recruiting:selection.recruiting}:null;
       render();
     }
     else if((ui==='army-less'||ui==='army-more') && selection?.to && !target.disabled){
@@ -439,6 +460,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     update,
     dispose() {
       disposed = true;
+      placementRoot?.unmount();
       languageRoot?.unmount();
       zoom.unmount();
       models?.dispose();

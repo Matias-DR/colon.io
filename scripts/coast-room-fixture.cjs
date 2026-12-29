@@ -29,6 +29,10 @@ async function roomFixture(page, stage = 'opening') {
   }
   if (settings) {
     const saved = game.checkpoint();
+    if (stage === 'conquest-reinforce') {
+      saved.state.military.reinforcements = 3;
+      saved.state.military.garrisons[54] = 5;
+    }
     if (stage === 'conquest-battle') {
       saved.state.military.tiles[6] = { owner:1, count:2 };
       saved.state.military.garrisons[31] = 5;
@@ -40,6 +44,10 @@ async function roomFixture(page, stage = 'opening') {
     }
     saved.state.players[0].resources.wheat = 1;
     saved.state.players[0].resources.sheep = 1;
+    if (stage === 'conquest-city') {
+      saved.state.buildings[31].kind = 'city';
+      Object.assign(saved.state.players[0].resources, { wheat:2, ore:1, sheep:0 });
+    }
     game = restoreOnlineMatch(saved, { settings, random:()=>.4 });
   }
   if (['roll-to-discard', 'discard', 'waiting-for-discard', 'guest-discard'].includes(stage)) {

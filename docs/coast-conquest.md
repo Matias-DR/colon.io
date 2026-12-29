@@ -8,7 +8,9 @@ Troops are public and are separate from development knights.
 
 - Each setup settlement starts with 2 troops. New buildings start empty.
 - Before rolling, place up to `min(3, 1 + floor(controlled tiles / 3))` free
-  troops at your buildings, one at a time. Rolling automatically places any
+  troops at your buildings. Select a highlighted base and use the carousel to
+  place one or more troops in one action, up to its remaining capacity.
+  Rolling automatically places any
   remaining troops at the first available buildings in vertex order. Unplaceable
   reinforcements expire.
 - During the main phase, spend one wheat and one sheep for 2 troops at a

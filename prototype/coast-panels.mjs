@@ -2,7 +2,8 @@ import { RESOURCES, BUILD_COSTS } from './coast-shared.mjs';
 import { soundControls } from './coast-sound-controls.mjs';
 import { icon, label, seat, seatMarks, die, escapeText as esc } from './coast-ui-kit.mjs';
 import { DEFAULT_SETTINGS } from './coast-settings.mjs';
-import { armySummary, orderPanel } from './coast-orders.mjs';
+import { armySummary, orderPanel, troopIcon } from './coast-orders.mjs';
+import { RECRUIT_COST, MUSTER_COST } from './coast-military.mjs';
 import { button, card, checkIcon, rightSidebar, tradeActionIcon } from './ui/primitives.jsx';
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
@@ -172,8 +173,8 @@ export function drawInventory(s,lang,table = {},mode,discarding=false) {
 }
 
 export const commandKind = {settlement:'vertex',city:'vertex',road:'edge',robber:'tile'};
-function cost(type,lang) {
-  return Object.entries(BUILD_COSTS[type]).map(([r,n])=>`<span class="ac-cost ac-${r}" title="${n} ${label(r,lang)}" aria-label="${n} ${label(r,lang)}">${icon(r,18)}${n}</span>`).join('');
+function cost(resources,lang) {
+  return Object.entries(resources).map(([r,n])=>`<span class="ac-cost ac-${r}" title="${n} ${label(r,lang)}" aria-label="${n} ${label(r,lang)}">${icon(r,18)}${n}</span>`).join('');
 }
 export function modeFor(s,mode,viewer=0) {
   if(s.actor!==viewer) return null;
@@ -263,14 +264,22 @@ export function commandPanel(match,legal,mode,lang,table = {},selection = null) 
   } else if(kind && choices.length) {
     if(phase==='main') controls=`<div class="ac-actions">${btn('cancel',t('Back','Volver'),'ac-alt')}</div>`;
   } else if(phase==='roll') {
-    if(army && available('reinforce')) controls=`<div class="ac-builds">${army.launcher}</div>`;
-    controls+=make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span class="ac-vh">${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
+    controls=make(legal.find(a=>a.type==='roll'), die(3)+die(5)+`<span class="ac-vh">${t('Roll dice','Lanzar dados')}</span>`, 'ac-roll');
   } else if(phase==='steal') {
     controls=`<div class="ac-actions ac-robber-targets">${legal.map(a=>make(a,playerName(a.player),'ac-alt')).join('')}</div>`;
   } else if(s.offer) {
     callout=tradeCallout(s,table,lang,legal,result);
   } else if(phase==='main') {
-    controls=`<div class="ac-builds">${['road','settlement','city','buy'].map(type=>btn('build',icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(type,lang)}</small>`,'ac-build',{'data-build':type,disabled:!available(type)})).join('')}</div>
+    const builds=['road','settlement','city','buy'].map(type=>btn('build',
+      icon(type==='buy'?'cards':type,37)+`<span>${label(type,lang)}</span><small>${cost(BUILD_COSTS[type],lang)}</small>`,
+      'ac-build',{'data-build':type,disabled:!available(type)}));
+    if (army) {
+      const recruit=available('recruit'), muster=available('muster');
+      const price=!recruit && muster ? MUSTER_COST : RECRUIT_COST;
+      builds.push(btn('recruit',troopIcon(37)+`<span>${t('Recruit','Reclutar')}</span><small>${cost(price,lang)}</small>`,
+        'ac-build',{'data-build':'recruit',disabled:!recruit && !muster}));
+    }
+    controls=`<div class="ac-builds">${builds.join('')}</div>
       <div class="ac-actions">
         ${btn('trade',icon('trade',16)+`<span class="truncate">${t('Trade','Comerciar')}</span>`,'ac-alt',{disabled:!available('offer') && !available('bank')})}
         ${army?.launcher ?? ''}
@@ -288,7 +297,7 @@ export function commandPanel(match,legal,mode,lang,table = {},selection = null) 
     details && `<p class="ac-turn-details">${details}</p>`,
     controls && `<div class="ac-controlset">${controls}</div>`,
   ].join('');
-  return {choices,kind,html,callout,specials};
+  return {choices,kind,html,callout,specials,orders:army?.placing ? army : undefined};
 }
 
 export function rulesContent(lang,settings = DEFAULT_SETTINGS) {
@@ -297,8 +306,8 @@ export function rulesContent(lang,settings = DEFAULT_SETTINGS) {
   const t=dict(lang);
   return [
     ...settings.mode==='conquest' ? [
-      [t('Conquest','Conquista'),t('Start with two troops per base. Place one free troop plus one per three territories (up to three) before rolling, or roll to distribute automatically. Recruit two for grain and wool, or four in a city for two grain and ore. Capacity: six in a settlement, ten in a city or hex.',
-        'Empiezas con dos tropas por base. Antes de tirar, coloca una tropa gratis más una por cada tres territorios (máximo tres), o tira para repartirlas automáticamente. Recluta dos por trigo y lana o cuatro en una ciudad por dos trigos y un mineral. Caben seis en un poblado y diez en una ciudad o terreno.')],
+      [t('Conquest','Conquista'),t('Start with two troops per base. Before rolling, gain one free troop plus one per three territories (up to three). Select a highlighted base, swipe or use the arrows to choose a number and confirm. Roll to place any remaining troops automatically. After rolling, select Recruit and a highlighted base. Confirm two troops for grain and wool, or four in a city for two grain and ore. Capacity: six in a settlement, ten in a city or hex.',
+        'Empiezas con dos tropas por base. Antes de tirar, recibes una tropa gratis más una por cada tres territorios (máximo tres). Elige una base resaltada, desliza el carrusel o usa las flechas para elegir la cantidad y confirma. Al tirar se reparten las tropas restantes. Después de tirar, pulsa Reclutar y elige una base resaltada. Confirma dos tropas por trigo y lana o cuatro en una ciudad por dos trigos y un mineral. Caben seis en un poblado y diez en una ciudad o terreno.')],
       [t('Orders','Órdenes'),t('Open Army and choose a base or army, then a highlighted destination. March twice per turn or replace one march with an attack. Move between neighboring hexes, adjacent bases and land, or between bases up to three connected roads apart. Leave one troop on land. Occupied land pays an extra card when it produces. Most territories (five or more) earns two points; ties favor the holder.',
         'Abre Ejército, elige una base o tropas y luego un destino resaltado. Haz dos marchas por turno o sustituye una por un ataque. Avanza a un terreno vecino, entre base y terreno contiguo o entre bases por hasta tres caminos propios. Deja una tropa en cada terreno. Al producir, el terreno ocupado paga una carta extra. Quien domine más terrenos (mínimo cinco) gana dos puntos y los conserva en caso de empate.')],
       [t('Battle','Combate'),t('Compare the highest dice in pairs (up to three vs two). The lower die loses one troop; ties favor defense. Repeat until one side falls. Siege from a hex adds two settlement or four city defenders. A successful siege reduces production by one until your next turn or loss of the source. The last base is safe.',

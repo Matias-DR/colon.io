@@ -45,7 +45,8 @@ function armyLayer(board, state, orders, lang) {
     const target = sites.has(id);
     const name = fort ? WORDS[lang][state.buildings[site.id].kind] : RESOURCE[site.resource][lang];
     const unit = count===1 ? t('troop','tropa') : t('troops','tropas');
-    const title = esc(`${name} #${site.id} · ${seatMarks[owner] ?? ''} ${count} ${unit}${siege ? t(' · Besieged',' · Bajo asedio') : ''}`);
+    const hint = target && orders.placing ? t(' · Place troops here',' · Colocar tropas aquí') : '';
+    const title = esc(`${name} #${site.id} · ${seatMarks[owner] ?? ''} ${count} ${unit}${siege ? t(' · Besieged',' · Bajo asedio') : ''}${hint}`);
     const role = target
       ? `data-ui="army-site" data-site="${id}" role="button" tabindex="0"`
       : 'role="img"';
@@ -54,7 +55,9 @@ function armyLayer(board, state, orders, lang) {
       return coord({x: (v.x-site.x)*.89, y:(v.y-site.y)*.89});
     }).join(' ')}"/>`;
     const hit = target || selected
-      ? `<circle class="army-ring" r="${fort ? 19 : 32}"/>` : '';
+      ? `<circle class="army-ring" r="${orders.placing ? 24 : fort ? 19 : 32}"/>` : '';
+    const add = target && orders.placing
+      ? '<g transform="translate(-17 -17)" aria-hidden="true"><circle r="12" fill="#ffdf73" stroke="#12252a" stroke-width="2"/><path d="M-6 0H6M0-6V6" stroke="#12252a" stroke-width="3"/></g>' : '';
     // Leave the token, building and troop count visible when WebGL replaces the soldier.
     const besideOrc = !fort && state.robber === site.id;
     const offset = besideOrc ? '24 -15' : '23 -2';
@@ -72,7 +75,7 @@ function armyLayer(board, state, orders, lang) {
     </g>`;
     return `<g class="army-pin ${owner == null ? 'neutral' : 'seat-'+owner}${selected ? ' selected' : ''}${target ? ' available' : ''}"
       data-army="${id}" transform="translate(${coord(site)})" ${role} aria-label="${title}">
-      <title>${title}</title>${border}${hit}${unitMark}
+      <title>${title}</title>${border}${hit}${unitMark}${add}
       ${siege ? '<text class="army-count" x="-15" y="-9">⚔</text>' : ''}</g>`;
   }
   const tiles = board.tiles.map(({id}) => {
@@ -82,7 +85,8 @@ function armyLayer(board, state, orders, lang) {
   });
   const forts = state.buildings.map((b,id) => b ? marker('v'+id,b.owner,m.garrisons[id],m.sieges[id]) : '');
   const route = orders?.to ? `<path class="army-route" d="M${coord(position(orders.from))}L${coord(position(orders.to))}"/>` : '';
-  return `<g class="army-layer">${tiles.join('')}${forts.join('')}${route}</g>`;
+  const placing = orders?.placing && sites.size ? ' ac-placing' : '';
+  return `<g class="army-layer${placing}">${tiles.join('')}${forts.join('')}${route}</g>`;
 }
 
 export function renderIsland(board, state, { lang = 'en', viewer = null, kind = null, targets = [], orders = null } = {}) {

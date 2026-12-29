@@ -7,15 +7,20 @@ game, the host selects **Edit rules → Game mode → Classic → Save rules**.
 Everyone sees the choice before starting. It cannot change mid-match.
 Rooms saved before modes existed continue in Classic.
 
-**Command troops (Conquest only):** before rolling, select the helmet card
-**Place troops** in the lower-right action area to assign the displayed number
-of free troops, or roll to assign them automatically. After production,
-open **Army**. Select the highlighted origin and destination directly on the
+**Command troops (Conquest only):** before rolling, select a highlighted
+base on the board. Swipe the quantity carousel, tap a number or use the
+left and right arrows. Confirm the centered number with **Place**. If troops
+remain, choose another highlighted base or roll to place them automatically.
+After production,
+choose **Recruit** next to the construction cards, then select a highlighted
+base. Confirm two troops for grain and wool, or four in a city for two grain
+and ore. Only bases with room for an affordable option are highlighted.
+To move troops, open **Army**. Select the highlighted origin and destination directly on the
 board by tapping, clicking, or pressing Enter or Space on a focused marker.
 On small screens, the resource hand, player list and log step aside while
 you issue orders. The turn timer stays visible.
 Use **−** and **+** to adjust the number to send, review the defenders and odds,
-then confirm. Selecting a base also shows any recruitment you can afford.
+then confirm.
 **Back** changes your selection without spending an order. The voyage log shows
 the battle result; expand **Battle rolls** for every comparison. The star next
 to a player's troop total marks Dominion. See [Conquest rules](coast-conquest.md).
