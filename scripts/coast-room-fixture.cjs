@@ -17,7 +17,7 @@ async function roomFixture(page, stage = 'opening') {
   }
   if (stage !== 'opening') {
     const placements = [[0,31,34], [1,37,41], [2,0,0], [3,43,72], [3,41,46], [2,33,52], [1,6,53], [0,54,67]];
-    if (stage === 'harvest') placements.pop();
+    if (stage === 'harvest' || stage === 'conquest-final-setup') placements.pop();
     for (const [seat, vertex, edge] of placements) {
       move(seat, { type:'settlement', vertex });
       move(seat, { type:'road', edge });

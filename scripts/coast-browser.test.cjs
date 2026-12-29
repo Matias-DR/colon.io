@@ -230,6 +230,38 @@ test('Recruit highlights only the city when four troops are the only affordable 
   assert.ok(await recruit.isDisabled());
 });
 
+async function islandFrame(page) {
+  return page.locator('#coast-map :is([data-tile-id="0"], [data-tile-id="18"])').evaluateAll(tiles =>
+    tiles.map(tile => {
+      const { x, y, width, height } = tile.getBoundingClientRect();
+      return { x, y, width, height };
+    }));
+}
+
+test('the first Conquest dice keep the framing of the second settlement', async t => {
+  const page = await open(t, 676, 'conquest-final-setup');
+  await page.setViewportSize({ width:676, height:605 });
+  const setup = await islandFrame(page);
+  assert.equal(setup.length, 2);
+  await page.locator('[data-kind=vertex][data-id="54"]').press('Enter');
+  await page.locator('[data-kind=edge][data-id="67"]').press('Enter');
+  await page.locator('.ac-roll').waitFor();
+  assert.deepEqual(await islandFrame(page), setup);
+});
+
+test('opening and closing troop placement preserves the island at the chosen zoom', async t => {
+  const page = await open(t, 682, 'conquest');
+  await page.setViewportSize({ width:682, height:607 });
+  await setMapZoom(page, 126);
+  const before = await islandFrame(page);
+  await page.locator('[data-site=v31]').click();
+  await page.locator('[data-order=reinforce]').waitFor();
+  assert.deepEqual(await islandFrame(page), before);
+  await page.locator('[data-ui=army-back]').click();
+  await page.locator('.ac-roll').waitFor();
+  assert.deepEqual(await islandFrame(page), before);
+});
+
 test('the sea continues behind placement and army controls on compact screens', async t => {
   const page = await open(t, 676, 'conquest');
   const checkSea = async () => {
