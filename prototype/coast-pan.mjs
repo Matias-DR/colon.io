@@ -4,6 +4,7 @@ export function createCoastPan(wrap, surface) {
   let offsetX = 0;
   let offsetY = 0;
   let pointer = null;
+  let dragged = false;
 
   function paint() {
     surface.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
@@ -19,6 +20,7 @@ export function createCoastPan(wrap, surface) {
   }
 
   wrap.addEventListener('pointerdown', event => {
+    dragged = false;
     if (event.pointerType !== 'mouse' || event.button !== 0 || event.target.closest?.('.ac-compass')) return;
     pointer = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
@@ -36,6 +38,7 @@ export function createCoastPan(wrap, surface) {
     if (!pointer.moved) {
       // Capture only after a drag: a normal click must still reach the SVG site.
       pointer.moved = true;
+      dragged = true;
       surface.classList.add('is-panning');
       wrap.setPointerCapture(event.pointerId);
     }
@@ -62,5 +65,5 @@ export function createCoastPan(wrap, surface) {
   wrap.addEventListener('pointercancel', finish);
   wrap.addEventListener('lostpointercapture', finish);
 
-  return { reset };
+  return { reset, get dragged() { return dragged; } };
 }

@@ -188,15 +188,20 @@ test('Conquest distributes troops, recruits and marches from the chart on a phon
   assert.equal(await selectors.count(), 0);
   assert.equal(await page.locator('.ac-quantity').count(), 0);
   await site('t6').click();
-  const less = page.locator('[data-ui="army-less"]');
-  const more = page.locator('[data-ui="army-more"]');
-  assert.equal(await more.isDisabled(), true);
-  await less.click();
-  assert.equal(await page.locator('.ac-quantity b').textContent(), '4');
-  await more.click();
-  assert.equal(await page.locator('.ac-quantity b').textContent(), '5');
-  await less.click();
-  await page.locator('[data-order="march"]').click();
+  const carousel = page.getByRole('region', { name:'Tropas a dejar' });
+  const selected = carousel.locator('[aria-current=true]');
+  assert.deepEqual(await carousel.locator('[data-slot=carousel-item]').allTextContents(), ['0','1','2','3','4']);
+  assert.equal(await selected.textContent(), '0');
+  await carousel.press('ArrowRight');
+  assert.equal(await selected.textContent(), '1');
+  await carousel.press('ArrowLeft');
+  assert.equal(await selected.textContent(), '0');
+  await carousel.getByRole('button', {name:'Más tropas'}).click();
+  const confirm = page.getByRole('button', { name:'Marcha', exact:true });
+  assert.equal(await confirm.locator('svg.lucide-check').count(), 1);
+  assert.equal(await confirm.textContent(), '');
+  assert.equal(await page.locator('.ac-orders button:not([data-slot=carousel] button)').count(), 2);
+  await confirm.click();
   await page.locator('[data-army="t6"][aria-label*="4 tropas"]').waitFor();
   assert.equal(await page.locator('[data-army="t6"] .army-count').textContent(), '4');
   assert.equal(await page.locator('[data-army="v31"] .army-count').textContent(), '1');
@@ -240,7 +245,8 @@ test('the sea continues behind placement and army controls on compact screens', 
   await checkSea();
   await page.locator('.ac-roll').click();
   await page.locator('[data-ui=army]').click();
-  await page.locator('.ac-orders').waitFor();
+  await page.locator('[data-site=v31]').click();
+  await page.locator('[data-site=t6]').click();
   await checkSea();
 });
 
@@ -259,15 +265,85 @@ test('dice and army orders use the same action column as the build cards', async
   await page.locator('.ac-roll').click();
   const builds = await centers('.ac-builds');
   await page.locator('[data-ui=army]').click();
+  await page.locator('[data-site=v31]').click();
+  await page.locator('[data-site=t6]').click();
   const orders = await centers('.ac-orders');
   assert.deepEqual(dice, builds);
   assert.deepEqual(orders, builds);
 });
 
+test('the Army X cancels the whole order without moving troops or spending an order', async t => {
+  const page = await open(t, 390, 'conquest');
+  const army = page.locator('[data-ui=army]');
+  await page.locator('.ac-roll').click();
+  const troops = page.locator('[data-army=v31] .army-count');
+  const before = await troops.textContent();
+  await army.click();
+  await page.locator('[data-site=v31]').click();
+  await page.locator('[data-site=t6]').click();
+  await page.locator('[data-slot=carousel]').press('ArrowRight');
+  const cancel = page.locator('.ac-orders button:has(svg.lucide-x)');
+  assert.equal(await cancel.getAttribute('aria-label'), 'Cancelar orden');
+  assert.equal(await cancel.textContent(), '');
+  await cancel.click();
+  assert.ok(await army.isVisible());
+  assert.match(await army.textContent(), /2\/2/);
+  assert.equal(await page.locator('.ac-orders, [data-site], .army-route').count(), 0);
+  assert.equal(await troops.textContent(), before);
+  assert.equal(await page.locator('[data-army=t6]').count(), 0);
+  await army.click();
+  assert.ok(await page.locator('[data-site=v31]').isVisible());
+});
+
+test('army targeting steps back only on unrelated board clicks, never on panning', async t => {
+  const page = await open(t, 1280, 'conquest');
+  const map = page.locator('.ac-mapwrap');
+  const outside = () => map.click({position:{x:120,y:140}});
+  const origin = page.locator('[data-site=v31]');
+  const destination = page.locator('[data-site=t6]');
+  const army = page.locator('[data-ui=army]');
+  await page.locator('.ac-roll').click();
+  await army.click();
+  assert.equal(await page.locator('#coast-command').innerHTML(), '');
+  await origin.click();
+  assert.equal(await page.locator('#coast-command').innerHTML(), '');
+  await page.locator('[data-army=v31] .army-ring').click();
+  assert.ok(await destination.isVisible());
+  await destination.click();
+  await page.locator('[data-slot=carousel]').waitFor();
+  await destination.click();
+  await page.mouse.move(380, 240);
+  await page.mouse.down();
+  await page.mouse.move(430, 270, {steps:5});
+  await page.mouse.up();
+  assert.ok(await page.locator('[data-order=march]').isVisible());
+  await outside();
+  assert.equal(await page.locator('.ac-orders').count(), 0);
+  assert.ok(await destination.isVisible());
+  await outside();
+  assert.ok(await origin.isVisible());
+  await outside();
+  assert.match(await army.textContent(), /2\/2/);
+  assert.equal(await page.locator('[data-army=t6]').count(), 0);
+});
+
+test('a mandatory reserve stays outside the Army carousel', async t => {
+  const page = await open(t, 390, 'conquest-reserve');
+  await page.locator('.ac-roll').click();
+  await page.locator('[data-ui=army]').click();
+  await page.locator('[data-site=t6]').click();
+  await page.locator('[data-site=v31]').click();
+  const items = page.locator('[data-slot=carousel-item]');
+  assert.deepEqual(await items.allTextContents(), ['0','1','2']);
+  assert.match(await page.locator('.ac-orders').textContent(), /1 en reserva/);
+  await page.locator('[data-order=march]').click();
+  await page.locator('[data-army=t6][aria-label*="1 tropa"]').waitFor();
+  assert.equal(await page.locator('[data-army=t6] .army-count').textContent(), '1');
+});
+
 test('compact screens keep highlighted army sites clear of panels until confirmation', async t => {
   const page = await open(t, 320, 'conquest');
   const army = page.locator('[data-ui="army"]');
-  const back = page.locator('[data-ui="army-back"]');
   const checkTargets = async () => {
     for (const [width, height] of [[568, 320], [320, 568]]) {
       await page.setViewportSize({ width, height });
@@ -286,10 +362,10 @@ test('compact screens keep highlighted army sites clear of panels until confirma
   assert.equal(await page.locator('[data-order="recruit"]').count(), 0);
   await checkTargets();
   await page.locator('[data-site="t6"]').click();
-  await page.locator('.ac-quantity').waitFor();
-  await back.click();
+  await page.locator('[data-slot=carousel]').waitFor();
+  await page.locator('.ac-mapwrap').click({ position:{x:8,y:8} });
   await page.locator('[data-site="t6"]').press('Space');
-  await page.locator('.ac-quantity').waitFor();
+  await page.locator('[data-slot=carousel]').waitFor();
   await page.keyboard.press('Escape');
   assert.ok(await page.locator('#coast-hand').isVisible());
   assert.ok(await page.locator('#coast-seats').isVisible());
@@ -301,7 +377,7 @@ test('Conquest previews exact odds and resolves only on confirmation', async t =
   await page.locator('[data-ui="army"]').click();
   await page.locator('[data-site="v31"]').click();
   await page.locator('[data-site="t6"]').click();
-  await page.locator('[data-ui="army-less"]').click();
+  await page.locator('[data-slot=carousel]').press('ArrowRight');
   assert.match(await page.locator('.ac-army-odds').textContent(), /89[.,]0/);
   assert.match(await page.locator('[data-army="t6"]').getAttribute('aria-label'), /2 tropas/);
   await page.locator('[data-order="attack"]').dblclick();

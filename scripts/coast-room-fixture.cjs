@@ -33,6 +33,9 @@ async function roomFixture(page, stage = 'opening') {
       saved.state.military.reinforcements = 3;
       saved.state.military.garrisons[54] = 5;
     }
+    if (stage === 'conquest-reserve') {
+      saved.state.military.tiles[6] = { owner:0, count:4 };
+    }
     if (stage === 'conquest-battle') {
       saved.state.military.tiles[6] = { owner:1, count:2 };
       saved.state.military.garrisons[31] = 5;

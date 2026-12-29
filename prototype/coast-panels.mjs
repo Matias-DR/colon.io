@@ -255,7 +255,7 @@ export function commandPanel(match,legal,mode,lang,table = {},selection = null) 
   const choices=kind?legal.filter(a=>a.type===mapMode):[];
   const army = s.military && !kind && (phase==='main'||phase==='roll')
     ? orderPanel(s,legal,selection,lang,t,btn) : null;
-  if (army?.html) return {choices:[],html:army.html,callout,specials:'',orders:army};
+  if (army?.html != null) return {choices:[],html:army.html,callout,specials:'',orders:army};
   if(phase==='finished') {
     title=s.winner===viewer?t('You won the island!','¡La isla es tuya!'):t(playerName(s.winner)+' wins', 'Victoria de '+playerName(s.winner));
     const score=s.winnerPoints ?? s.players[s.winner].points;

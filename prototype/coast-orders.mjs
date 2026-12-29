@@ -51,27 +51,48 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
   const choices = actions.filter(a=>fromSite(a)===from);
   const routes = choices.filter(a=>a.to);
   const targets = [...new Set(from ? routes.map(a=>a.to) : actions.map(fromSite))];
+  const owned = a => a.startsWith('t') ? m.tiles[+a.slice(1)]?.count ?? 0 : m.garrisons[+a.slice(1)];
+  if (!recruiting && state.phase==='main') {
+    if (!to) return { targets, from, html:'' };
+
+    const moves = routes.filter(a=>a.to===to).sort((a,b)=>b.count-a.count);
+    const { type, count:max } = moves[0];
+    const reserve = owned(from)-max;
+    const defense = owned(to)+(type==='siege' ? state.buildings[+to.slice(1)].kind==='city' ? 4 : 2 : 0);
+    // Only the troops free to move are optional. Keep the legal action for each stop.
+    const options = moves.map(a=>({ leave:max-a.count, count:a.count, index:legal.indexOf(a) }));
+    const placement = {
+      amounts:options.map(o=>o.leave), initial:max-(count ?? max),
+      title:reserve ? t('Leave extra','Dejar extra')+' · '+reserve+t(' reserved',' en reserva')
+        : t('Troops to leave','Tropas a dejar'),
+      movement:{
+        type, label:orderName(type,lang), options,
+        preview(sent) {
+          const odds = (winChance(sent,defense)*100).toLocaleString(lang,{minimumFractionDigits:1,maximumFractionDigits:1});
+          return sent+' vs '+defense+' · '+odds+'% '+t('to win','de victoria');
+        },
+      },
+    };
+    return { targets,from,to,placement,html:'<div class="ac-controlset ac-orders"><div data-placement></div></div>' };
+  }
   const back = btn('army-back',t('Back','Volver'),'ac-alt');
   const act = (a,text) => btn('act',text,'ac-primary',{'data-order':a.type,'data-index':legal.indexOf(a)});
-  const owned = a => a.startsWith('t') ? m.tiles[+a.slice(1)]?.count ?? 0 : m.garrisons[+a.slice(1)];
   const place = id => {
     const i = +id.slice(1);
     const owner = id[0]==='v'?state.buildings[i].owner:m.tiles[i]?.owner;
     const mark = owner==null ? '' : seatMarks[owner]+' ';
     return mark+label(id[0]==='v'?state.buildings[i].kind:selection.board.tiles[i].resource,lang)+' #'+i;
   };
-  let prompt = recruiting ? t('Select a base to recruit','Elige una base para reclutar')
-    : t('Select troops or a base on the board','Elige tropas o una base en el tablero');
+  let prompt = t('Select a base to recruit','Elige una base para reclutar');
   let controls = back, info = '', placement;
-  if (from && !to) {
+  if (from) {
     prompt = place(from)+' · '+owned(from)+(owned(from)===1?t(' troop',' tropa'):t(' troops',' tropas'));
-    if (routes.length) info = t('Select a destination on the board','Elige un destino en el tablero');
     if (state.phase==='roll') {
       const amounts = choices.map(a=>a.count ?? 1);
       const max = Math.max(...amounts);
       const amount = count ?? max;
       const chosen = choices.find(a=>(a.count ?? 1)===amount);
-      placement = { amounts, initial:amount };
+      placement = { amounts, initial:amount, title:t('Troops to place','Tropas a colocar') };
       info = '<div data-placement></div>';
       controls += act(chosen, troopIcon(20)+t('Place','Colocar')+` <span data-amount>+${amount}</span>`);
     } else if (recruiting) {
@@ -81,22 +102,6 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
         controls += act(a,orderName(a.type,lang)+cost);
       }
     }
-  }
-  if (to) {
-    const moves = routes.filter(a=>a.to===to);
-    const max = Math.max(...moves.map(a=>a.count));
-    const a = moves.find(a=>a.count===(count ?? max));
-    const defense = owned(to)+(a.type==='siege' ? state.buildings[+to.slice(1)].kind==='city' ? 4 : 2 : 0);
-    prompt = place(from)+' → '+place(to);
-    if (a.type!=='march') {
-      const odds = (winChance(a.count,defense)*100).toLocaleString(lang,{minimumFractionDigits:1,maximumFractionDigits:1});
-      info = `<strong class="ac-army-odds">${a.count} vs ${defense} · ${odds}% ${t('to win','de victoria')}</strong>`;
-    }
-    info += `<div class="ac-quantity">
-      ${btn('army-less','−','ac-alt',{disabled:a.count<=1,'aria-label':t('Fewer troops','Menos tropas')})}
-      <span>${t('Send','Enviar')} <b>${a.count}</b> · ${t('Leave','Dejar')} ${owned(from)-a.count}</span>
-      ${btn('army-more','+','ac-alt',{disabled:a.count>=max,'aria-label':t('More troops','Más tropas')})}</div>`;
-    controls += act(a,orderName(a.type,lang));
   }
   return { targets,from,to,placement,html:`<div class="ac-controlset ac-orders">
     <strong>${prompt}</strong><div aria-live="polite">${info}</div>

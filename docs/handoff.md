@@ -1,5 +1,9 @@
 # Current handoff
 
+## Army orders · 2026-12-29
+
+Choose the origin and destination on the board without prompts. An unrelated tap steps back; panning keeps the selection. The carousel excludes the fixed reserve. ✓ submits the order; × or Esc cancels it entirely without spending an order. See [controls](amber-coast.md), `prototype/coast-{orders,panels,app,pan}.mjs`, `prototype/coast-placement.jsx`, `prototype/coast-orders.css` and `scripts/coast-{browser.test,room-fixture}.cjs`. Reproduced × going back just one step. Final build, Node 168/168, Chromium 147/147 and independent cancellation checks passed. **Next:** check swipe and board taps on a physical phone.
+
 ## Shared action area · 2026-12-29
 
 Ready dice and troop orders align with the build cards. The sea continues behind compact controls without covering highlighted sites. See [controls](amber-coast.md), `prototype/coast{,-orders}.css` and `scripts/coast-browser.test.cjs`. Reproduced the dark strip and misalignment at 676×594. Build, Node 168/168 and Chromium 144/144 passed. **Next:** check reach on a physical phone in landscape.

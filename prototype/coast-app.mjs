@@ -237,7 +237,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     $('coast-command').innerHTML=panel.html;
     placementRoot=panel.orders?.placement
       ? mountPlacement($('coast-command').querySelector('[data-placement]'), {
-          ...panel.orders.placement, t, onChange:selectReinforcements,
+          ...panel.orders.placement, t, onChange:selectTroopCount,
         }) : null;
     const inv=drawInventory(s,lang,table,mode,Boolean(discard && !preview));
     const placing=panel.orders?.placing && panel.orders.targets.length;
@@ -361,17 +361,18 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function pick(id) { return play(panel.choices.find(a=>a[panel.kind]===Number(id))); }
   function pickArmySite(id) {
-    if(!canPlay() || suspended || !panel.orders?.targets.includes(id)) return;
+    if(!canPlay() || suspended || !panel.orders?.targets.includes(id) || selection?.to===id) return;
     if(panel.orders.placing) selection={board,from:id};
-    else if(selection.from) {
-      const moves=legal.filter(a=>a.from===selection.from && a.to===id);
-      selection.to=id;
-      selection.count=Math.max(...moves.map(a=>a.count));
-    } else selection.from=id;
+    else if(selection.from) selection={board,from:selection.from,to:id};
+    else selection.from=id;
     render();
   }
-  function selectReinforcements(count) {
+  function selectTroopCount(count) {
     if(!selection?.from || !canPlay() || suspended) return;
+    if(selection.to) {
+      selection.count=count;
+      return;
+    }
     const index=legal.findIndex(a=>a.type==='reinforce' && 'v'+a.vertex===selection.from && (a.count ?? 1)===count);
     if(index<0) return;
     selection.count=count;
@@ -379,8 +380,23 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     confirm.dataset.index=index;
     confirm.querySelector('[data-amount]').textContent='+'+count;
   }
+  function cancelArmy() {
+    selection=null;
+    render();
+  }
+  function backArmy() {
+    if(selection.to) selection={board,from:selection.from};
+    else selection=selection.from && match.state.phase!=='roll'?{board,recruiting:selection.recruiting}:null;
+    render();
+  }
   root.addEventListener('click',event=>{
     const target=event.target.closest?.('[data-ui], #coast-map [data-kind][data-id]');
+    if(selection && !selection.recruiting && match.state.phase==='main' && event.target.closest('.ac-mapwrap')) {
+      if(pan.dragged || suspended || !canPlay()) return;
+      if(target?.dataset.ui==='army-site') pickArmySite(target.dataset.site);
+      else if(!event.target.closest('.army-pin.selected, .army-route, [data-ui]')) backArmy();
+      return;
+    }
     if(!target)return;
     if(!target.dataset.ui){
       if(!suspended && target.dataset.kind===panel.kind && canPlay())pick(target.dataset.id);
@@ -413,15 +429,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     else if(discard && ui==='discard-confirm' && !target.disabled) play({type:'discard-set',cards:{...discard}});
     else if(ui==='army'||ui==='recruit'){selection={board,recruiting:ui==='recruit'};render();}
     else if(ui==='army-site')pickArmySite(target.dataset.site);
-    else if(ui==='army-back' && selection){
-      if(selection.to) selection={board,from:selection.from};
-      else selection=selection.from && match.state.phase!=='roll'?{board,recruiting:selection.recruiting}:null;
-      render();
-    }
-    else if((ui==='army-less'||ui==='army-more') && selection?.to && !target.disabled){
-      selection.count+=ui==='army-less'?-1:1;
-      render();
-    }
+    else if(ui==='army-cancel' && selection?.to)cancelArmy();
+    else if(ui==='army-back' && selection)backArmy();
     else if(ui==='act')play(legal[Number(target.dataset.index)]);
     else if(ui==='cancel'){mode=null;render();}
     else if(ui==='build'){const type=target.dataset.build;if(type==='buy')play(legal.find(a=>a.type==='buy'));else{ mode=type;render();}}
@@ -440,7 +449,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       pickArmySite(army.dataset.site);
       return;
     }
-    if(selection && e.key==='Escape' && !suspended){selection=null;render();return;}
+    if(selection && e.key==='Escape' && !suspended){cancelArmy();return;}
     const site=e.target.closest?.('#coast-map [data-kind][data-id]');
     if(site && ['Enter',' '].includes(e.key)){e.preventDefault();if(canPlay() && !suspended && site.dataset.kind===panel.kind)pick(site.dataset.id);}
   });
