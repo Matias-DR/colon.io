@@ -77,7 +77,7 @@ test('free troops highlight bases immediately and one carousel confirmation plac
   assert.ok(await page.locator('.ac-roll').isVisible());
 });
 
-test('highlighted bases coexist with a full row of special cards and centered dice', async t => {
+test('highlighted bases coexist with a full row of special cards and docked dice', async t => {
   const page = await open(t, 1440, 'conquest-hand');
   const hand = page.locator('#coast-hand');
   assert.equal(await hand.locator('[data-card]').count(), 5);
@@ -88,10 +88,6 @@ test('highlighted bases coexist with a full row of special cards and centered di
       const dice = document.querySelector('.ac-roll').getBoundingClientRect();
       return dice.bottom <= hand.top || dice.left >= hand.right;
     });
-    if (height > 540) {
-      const dice = await page.locator('.ac-roll').boundingBox();
-      assert.ok(Math.abs(dice.x + dice.width/2 - width/2) < 1);
-    }
     assert.ok(await hand.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight &&
       [...document.querySelectorAll('#coast-hand [data-resource], #coast-hand [data-card]')].every(item => {
         const box = item.getBoundingClientRect();
@@ -227,6 +223,45 @@ test('Recruit highlights only the city when four troops are the only affordable 
   await page.locator('[data-order="muster"]').click();
   await page.locator(`[data-army="v31"][aria-label*="${before+4} troops"]`).waitFor();
   assert.ok(await recruit.isDisabled());
+});
+
+test('the sea continues behind placement and army controls on compact screens', async t => {
+  const page = await open(t, 676, 'conquest');
+  const checkSea = async () => {
+    for (const [width, height] of [[676, 594], [390, 844], [568, 320]]) {
+      await page.setViewportSize({ width, height });
+      const sea = await page.locator('.ac-main').evaluate(main => {
+        const style = getComputedStyle(main);
+        return [style.backgroundColor, style.backgroundImage.includes('svg')];
+      });
+      assert.deepEqual(sea, ['rgb(22, 68, 74)', true], `sea at ${width}×${height}`);
+    }
+  };
+  await checkSea();
+  await page.locator('.ac-roll').click();
+  await page.locator('[data-ui=army]').click();
+  await page.locator('.ac-orders').waitFor();
+  await checkSea();
+});
+
+test('dice and army orders use the same action column as the build cards', async t => {
+  const page = await open(t, 676, 'conquest');
+  const centers = async selector => {
+    const positions = [];
+    for (const [width, height] of [[1440, 840], [676, 594], [390, 844], [568, 320]]) {
+      await page.setViewportSize({ width, height });
+      const box = await page.locator(selector).boundingBox();
+      positions.push(Math.round(box.x + box.width / 2));
+    }
+    return positions;
+  };
+  const dice = await centers('.ac-roll');
+  await page.locator('.ac-roll').click();
+  const builds = await centers('.ac-builds');
+  await page.locator('[data-ui=army]').click();
+  const orders = await centers('.ac-orders');
+  assert.deepEqual(dice, builds);
+  assert.deepEqual(orders, builds);
 });
 
 test('compact screens keep highlighted army sites clear of panels until confirmation', async t => {
@@ -1052,7 +1087,7 @@ test('building and special choices use the resource card layout and keep their c
   }
 });
 
-test('the roll shows only loose dice at bottom center, above the hand on phones', async t => {
+test('the roll shows only loose dice in the action area, above the hand on phones', async t => {
   const page = await open(t, 1440, 'roll');
 
   assert.equal(await page.getByText('Acciones', { exact:true }).count(), 0);
@@ -1066,13 +1101,13 @@ test('the roll shows only loose dice at bottom center, above the hand on phones'
   const bare = ['rgba(0, 0, 0, 0)', 'none', '0px', 'none'];
   assert.deepEqual(await frame(), bare);
   const desktop = await roll.boundingBox();
-  assert.ok(Math.abs(desktop.x + desktop.width/2 - 720) < 1 && desktop.y > 840 * .75 && desktop.width < 180);
+  assert.ok(desktop.x > 720 && desktop.y > 840 * .75 && desktop.width < 180);
   await roll.hover();
   assert.deepEqual(await frame(), bare);
   for (const [width,height] of [[1360,601],[844,390],[640,320]]) {
     await page.setViewportSize({width,height});
     const box = await roll.boundingBox();
-    assert.ok(Math.abs(box.x + box.width/2 - width/2) < 1 && box.y + box.height > height * .85);
+    assert.ok(box.x > width/2 && box.y + box.height > height * .85);
     await roll.click({trial:true});
   }
   await page.setViewportSize({ width:320, height:640 });

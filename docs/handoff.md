@@ -1,5 +1,9 @@
 # Current handoff
 
+## Shared action area · 2026-12-29
+
+Ready dice and troop orders align with the build cards. The sea continues behind compact controls without covering highlighted sites. See [controls](amber-coast.md), `prototype/coast{,-orders}.css` and `scripts/coast-browser.test.cjs`. Reproduced the dark strip and misalignment at 676×594. Build, Node 168/168 and Chromium 144/144 passed. **Next:** check reach on a physical phone in landscape.
+
 ## Free placement and Special · 2026-12-29
 
 Conquest highlights legal bases before rolling. Select one and confirm the centered quantity in the shadcn Carousel (Embla 8.6.0). One option keeps both arrows disabled. Rolling still auto-places leftovers. The optional `reinforce.count` defaults to one. The buy card reads **Special** / **Especial**; action labels ellipsize. See [controls](amber-coast.md), [rules](coast-conquest.md), [online actions](private-online-rooms.md), `prototype/coast-placement.jsx`, `prototype/components/ui/carousel.jsx`, `prototype/coast-{orders,chart,panels,app,military,ui-kit}.mjs` and `server/coast-match.mjs`. Build, Node 168/168, Chromium 142/142, independent checks and focused tests after the visible-number assertion passed. Verified simulated touch, keyboard, arrows and language changes. **Next:** test swipe on a physical phone.

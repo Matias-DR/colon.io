@@ -41,7 +41,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   --rail: var(--sidebar-width);
 }
 .ac-main, .ac-mapwrap { position: absolute; inset: 0; }
-.ac-mapwrap { top: var(--bar-height); right: var(--rail); isolation: isolate; background-color: #16444a; }
+.ac-mapwrap { top: var(--bar-height); right: var(--rail); isolation: isolate; }
 #coast-map, #coast-map .coast-chart { width: 100%; height: 100%; }
 #coast-map .coast-chart { overflow: visible; }
 
@@ -192,8 +192,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   width: var(--width);
   padding: 10px;
 }
-/* The launch point follows the viewport, not the chart's narrower play area. */
-#coast-command:has(.ac-roll:only-child) { right: 50%; width: max-content; padding: 0; }
+#coast-command:has(.ac-roll:only-child) { width: max-content; padding: 0; }
 #coast-command:has(h2) { background: var(--card); border-radius: var(--radius); }
 .s0, .coast-chart .seat-0 { --seat: var(--chart-2); }
 .s1, .coast-chart .seat-1 { --seat: var(--chart-3); }
@@ -484,7 +483,14 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-trade-card button.ac-trade-step:hover { filter: brightness(1.12); }
 #coast-bank .ac-trade-card[data-selected=true] .ac-trade-step { color: var(--background); background: var(--resource); }
 .ac-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.ac-mapwrap { overflow: auto; overscroll-behavior: contain; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 36'%3E%3Cpath d='M4 11q4 2 8 0t8 0m11 16q4 2 8 0t8 0' fill='none' stroke='%2383c8b1' stroke-width='1' opacity='.32'/%3E%3C/svg%3E"),linear-gradient(#83c8b11a 1px,transparent 1px),linear-gradient(90deg,#83c8b11a 1px,transparent 1px); background-size: 52px 36px,38px 38px,38px 38px; }
+.ac-mapwrap { overflow: auto; overscroll-behavior: contain; }
+/* Keep one continuous sea beneath the chart and the compact action dock. */
+.ac-main {
+  background-color: #16444a;
+  background-position: 0 var(--bar-height);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 36'%3E%3Cpath d='M4 11q4 2 8 0t8 0m11 16q4 2 8 0t8 0' fill='none' stroke='%2383c8b1' stroke-width='1' opacity='.32'/%3E%3C/svg%3E"),linear-gradient(#83c8b11a 1px,transparent 1px),linear-gradient(90deg,#83c8b11a 1px,transparent 1px);
+  background-size: 52px 36px,38px 38px,38px 38px;
+}
 .ac-mapwrap .coast-chart :is(.sea,.sea-grain) { fill: transparent; }
 .ac-mapwrap .tile-etch { stroke: #8d784d; stroke-width: .8px; }
 .ac-mapwrap .coast-chart #chart-paper circle { fill: #445539; opacity: .35; }
@@ -533,7 +539,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-mapwrap .coast-chart { padding: calc(min(5vw, 5dvh) * var(--map-scale, 1)); }
 }
 @media (min-width: 961px) and (min-height: 541px) {
-  /* Keep the southern ports clear of the dice without shifting the map on a roll. */
+  /* Keep the southern ports clear of the action area. */
   .ac-mapwrap .coast-chart { padding-bottom: calc(min(14dvh, 100px) * var(--map-scale, 1)); }
 }
 @media (max-width: 1320px), (max-height: 540px) {
