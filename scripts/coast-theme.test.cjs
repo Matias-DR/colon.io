@@ -82,6 +82,8 @@ test("Coast uses shared materials and separates primary actions from exits", { t
   await page.goto(web.origin + "/?lang=en");
   await page.locator("#coast-create").waitFor();
   assert.equal(await page.locator("#coast-create").getAttribute("data-variant"), "default");
+  const art = (el) => getComputedStyle(el, "::before").backgroundImage;
+  assert.match(await page.locator(".ac-lobby-card").evaluate(art), /coast-captain/);
   await page.locator("#coast-create").click();
   await page.locator("#coast-leave").waitFor();
   assert.notEqual(await page.locator("#coast-leave").getAttribute("data-variant"), "default");
@@ -106,6 +108,14 @@ test("Coast uses shared materials and separates primary actions from exits", { t
     return result;
   });
   for (const { expected, actual } of colors) assert.equal(actual, expected);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const portraits = await page.locator("#coast-seats .ac-marker").evaluateAll(markers =>
+    markers.map(el => {
+      const style = getComputedStyle(el, "::before");
+      return [style.backgroundImage, style.backgroundPosition, el.textContent.trim()];
+    }));
+  assert.ok(portraits.every(([image, , symbol]) => image.includes("coast-crew") && symbol));
+  assert.equal(new Set(portraits.map(([, position]) => position)).size, 4);
   assert.notEqual(await page.locator('[data-ui="new"]').getAttribute("data-variant"), "default");
   assert.equal(await page.locator(".ac-main").evaluate(el => getComputedStyle(el).backgroundColor),
     await page.locator(".ac-main").evaluate(el => {

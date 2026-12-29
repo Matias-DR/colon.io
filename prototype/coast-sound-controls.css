@@ -5,7 +5,7 @@
   position: fixed; inset: 12px 12px auto auto; margin: 0; box-sizing: border-box;
   width: min(244px, calc(100vw - 24px)); padding: 14px; gap: 12px;
   background: var(--popover); color: var(--popover-foreground);
-  border: 1px solid var(--border); border-radius: var(--radius);
+  border: var(--divider); border-radius: var(--radius);
   box-shadow: var(--lift);
 }
 #amber-coast .ac-zoom-panel { inset: calc(var(--bar-height) + 6px) var(--inset) auto auto; }
@@ -13,4 +13,4 @@
 :is(.ac-sound-panel, .ac-zoom-panel) label { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
 :is(.ac-sound-panel, .ac-zoom-panel) input { grid-column: 1 / -1; width: 100%; accent-color: var(--sidebar-primary); }
 #amber-coast .ac-sound-mute { min-height: 32px; padding: 4px 12px; }
-:is(.ac-sound, .ac-zoom) :is(button,input):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+:is(.ac-sound, .ac-zoom) :is(button,input):focus-visible { outline: var(--outline); outline-offset: 2px; }

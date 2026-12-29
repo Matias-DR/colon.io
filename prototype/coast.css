@@ -3,9 +3,9 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #amber-coast { color: var(--foreground); background: var(--sky); }
 #amber-coast *, #amber-coast *::before, #amber-coast *::after { box-sizing: border-box; }
 #amber-coast :is(h1,h2,h3,p,ol,figure) { margin: 0; }
-#amber-coast :is(h1,h2,h3) { color: inherit; letter-spacing: -.035em; line-height: 1.08; }
+#amber-coast :is(h1,h2,h3) { color: inherit; letter-spacing: var(--tracking-display); line-height: 1.08; }
 #amber-coast button { min-width: 0; min-height: 36px; cursor: pointer; line-height: 1.2; white-space: normal; }
-#amber-coast :is(button,a,input,select,summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+#amber-coast :is(button,a,input,select,summary):focus-visible { outline: var(--outline); outline-offset: 2px; }
 #amber-coast button:disabled { cursor: not-allowed; opacity: .52; }
 #amber-coast .ac-width { width: min(1280px, calc(100% - clamp(32px, 7.5vw, 124px))); max-width: none; margin-inline: auto; }
 .ac-icon, .ac-die {
@@ -54,10 +54,10 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   max-width: calc(100vw - var(--rail));
   max-height: calc(100dvh - var(--bar-height) - var(--inset));
   padding: 0 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
-  background: var(--card);
+  background: var(--panel-face);
   color: var(--card-foreground);
-  border-top: 1px solid var(--border);
-  border-right: 1px solid var(--border);
+  border-top: var(--divider);
+  border-right: var(--divider);
   border-top-right-radius: var(--radius);
 }
 .ac-hand .ac-widget-heading { padding: 0 6px 0 12px; }
@@ -69,8 +69,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   min-height: 0;
   padding: 0 var(--inset);
   gap: 16px;
-  background: var(--card);
-  border-bottom: 1px solid var(--border);
+  background: var(--panel-face);
+  border-bottom: var(--edge);
 }
 .ac-match-bar nav { margin-left: 0; }
 .ac-charthead { margin-left: auto; gap: 2px; }
@@ -79,7 +79,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   inset: var(--bar-height) 0 0 auto;
   z-index: 3;
   height: auto;
-  border-left: 1px solid var(--sidebar-border);
+  border-left: var(--edge);
+  background: var(--panel-face);
 }
 .ac-sidebar .ac-widget-heading { padding: 6px 6px 6px 12px; }
 .ac-sidebar [data-panel=log] { display: flex; min-height: 0; border-top: 1px solid var(--sidebar-border); }
@@ -140,16 +141,19 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 :is(.ac-resource, .ac-build, .ac-trade-card, .ac-lot, .ac-monopoly-cards label) {
   --tint: color-mix(in oklab, var(--resource) 16%, var(--panel));
 }
+.ac-resource, #amber-coast .ac-build, .ac-trade-card, .ac-lot {
+  border: 1px solid color-mix(in srgb, var(--resource) 38%, var(--border));
+  background: linear-gradient(130deg, var(--tint), var(--card));
+}
+.ac-resource, #amber-coast .ac-build, .ac-trade-card { border-top: 3px solid var(--resource); }
 .ac-resource, #amber-coast .ac-build {
   display: grid;
   grid-template-columns: minmax(0,1fr);
   justify-items: center;
   gap: 2px;
   min-width: 0;
-  border: 1px solid color-mix(in srgb,var(--resource) 38%,var(--border));
-  border-top: 3px solid var(--resource);
-  border-radius: calc(var(--radius) - 2px);
-  background: linear-gradient(130deg,var(--tint),var(--card));
+  border-radius: var(--radius-control);
+  box-shadow: var(--bevel);
   padding: 4px 0;
   line-height: 1.15;
   color: var(--resource);
@@ -275,9 +279,13 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-roll .ac-die + .ac-die { transform: rotate(12deg); }
 #coast-command > :first-child { margin-top: 0; }
 #coast-seats { display: grid; gap: 5px; list-style: none; padding: 0 8px 8px; max-height: 43dvh; }
-.ac-seat { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); }
-[aria-current="true"] > .ac-seat { border: 2px solid var(--gold); padding: 5px 7px; }
+.ac-seat { background: var(--panel-face); box-shadow: var(--bevel); display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: var(--divider); border-radius: var(--radius); }
+[aria-current="true"] > .ac-seat { border: var(--gold-edge); padding: 5px 7px; }
 .ac-marker { display: grid; place-items: center; width: 32px; height: 32px; font-size: 1rem; border-radius: var(--radius); background: var(--seat); color: var(--ink); }
+.s0 { --portrait: 0% 0%; }
+.s1 { --portrait: 100% 0%; }
+.s2 { --portrait: 0% 100%; }
+.s3 { --portrait: 100% 100%; }
 .ac-seat strong { font-size: 0.875rem; }.ac-seat div small { color: var(--muted-foreground); font-size: 0.6875rem; display: block; line-height: 1.25; }
 .ac-seat-score { white-space: nowrap; font: 600 1.25rem var(--font-ui); color: var(--foreground); }.ac-seat-score small { color: var(--muted-foreground); font: 0.625rem var(--font-ui); }
 
@@ -335,22 +343,20 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-lot {
   display: flex; align-items: center; justify-content: center; gap: 4px;
   padding: 5px 2px;
-  border-radius: calc(var(--radius) - 2px);
-  background: linear-gradient(130deg, var(--tint), var(--card));
-  border: 1px solid color-mix(in srgb, var(--resource) 38%, var(--border));
+  border-radius: var(--radius-control);
   color: var(--foreground);
 }
 .ac-lot b { color: var(--resource); font-size: 1rem; }
 .ac-reply {
   display: flex; gap: 5px; align-items: center; min-height: 32px;
-  padding: 3px 0; border-top: 1px solid var(--border); font-size: .8125rem;
+  padding: 3px 0; border-top: var(--divider); font-size: .8125rem;
 }
 .ac-reply bdi { flex: 1; color: var(--seat); font-weight: 650; overflow-wrap: anywhere; }
 #coast-incoming .ac-actions { justify-content: center; gap: 10px; }
 #coast-incoming .ac-trade-action {
   flex: none; width: 46px; height: 40px; padding: 0;
-  background: var(--raised); color: var(--foreground); border: var(--edge);
-  box-shadow: var(--bevel), var(--lift);
+  background: var(--secondary); color: var(--secondary-foreground); border: var(--edge);
+  box-shadow: var(--relief);
 }
 #coast-incoming .ac-actions .ac-trade-action { width: 68px; }
 #coast-incoming :is([data-trade-action=accept], [data-trade-action=confirm]) { background: var(--success); color: var(--ink); }
@@ -364,7 +370,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-reply + .ac-actions { margin-top: 6px; }
 
 #coast-log { padding: 0 10px 6px; list-style: none; }
-#coast-log li { display: flex; align-items: baseline; gap: 6px; padding: 6px 1px; border-top: 1px solid var(--border); font-size: .7rem; }
+#coast-log li { display: flex; align-items: baseline; gap: 6px; padding: 6px 1px; border-top: var(--divider); font-size: .7rem; }
 #coast-log li b { flex: none; max-width: 32%; }
 .ac-log-id { flex: none; }
 .ac-log-gain { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; white-space: nowrap; font-weight: 600; }
@@ -395,7 +401,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 .ac-monopoly-cards input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .ac-monopoly-cards label:hover { border-color: var(--resource); }
-.ac-monopoly-cards label:has(:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
+.ac-monopoly-cards label:has(:focus-visible) { outline: var(--outline); outline-offset: 2px; }
 .ac-monopoly-cards label:has(:checked) {
   border-color: var(--resource);
   box-shadow: inset 0 0 0 2px var(--resource);
@@ -407,7 +413,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   top: -8px;
   right: -3px;
   width: 20px;
-  border-radius: 50%;
+  border-radius: var(--round);
   background: var(--resource);
   color: var(--background);
   font: bold 14px/20px system-ui;
@@ -454,14 +460,11 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 .ac-market-port .ac-icon { background-position: right; }
 .ac-trade-partners button:hover { border-color: var(--resource); }
-.ac-trade-partners [aria-pressed=true] { outline: 2px solid var(--ring); outline-offset: 0; }
+.ac-trade-partners [aria-pressed=true] { outline: var(--outline); outline-offset: 0; }
 .ac-trade-partners button:focus-visible { outline: 2px dashed var(--foreground); outline-offset: 2px; }
 .ac-trade-card {
   position: relative;
-  border: 1px solid color-mix(in srgb,var(--resource) 38%,var(--border));
-  border-top: 3px solid var(--resource);
-  border-radius: calc(var(--radius) - 2px);
-  background: linear-gradient(130deg,var(--tint),var(--card));
+  border-radius: var(--radius-control);
 }
 .ac-trade-card[data-empty=true],
 .ac-lot[data-short] { opacity: .48; }
@@ -475,7 +478,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-trade-stock { color: var(--foreground); }
 .ac-trade-step {
   margin-top: 3px; width: 100%; line-height: 34px; font-size: 1rem; font-weight: 600;
-  background: var(--shade); color: var(--resource); border-top: 1px solid var(--border);
+  background: var(--shade); color: var(--resource); border-top: var(--divider);
 }
 .ac-trade-hint { color: var(--muted-foreground); font-size: .75rem; text-align: center; }
 .ac-trade-card .ac-trade-add:not(:disabled):hover { background: var(--glint); }
@@ -492,9 +495,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   background-color: var(--sea);
   background-image: var(--ocean);
 }
-.ac-mapwrap .coast-chart :is(.sea,.sea-grain) { fill: transparent; }
-.ac-mapwrap .tile-etch { stroke: var(--wood); stroke-width: .8px; }
-.ac-mapwrap .coast-chart #chart-paper circle { fill: var(--leaf); opacity: .35; }
 .ac-mapwrap .target-vertex { stroke: var(--gold); stroke-width: 1; stroke-opacity: .45; fill-opacity: .1; }
 .ac-mapwrap .target-vertex:is(:hover,:focus) { stroke: var(--gold); stroke-width: 2.5; stroke-opacity: 1; fill: var(--gold); fill-opacity: .44; }
 @media (max-width:850px) {
@@ -540,6 +540,41 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-mapwrap .coast-chart { padding: calc(min(5vw, 5dvh) * var(--map-scale, 1)); }
 }
 @media (min-width: 961px) and (min-height: 541px) {
+  .ac-sidebar .ac-widget-heading { padding: 10px 6px 10px 10px; }
+  #amber-coast #coast-turn-title[data-action] {
+    background: var(--gold);
+    color: var(--ink);
+    padding: 6px 8px;
+    border-radius: var(--radius-control);
+    box-shadow: var(--bevel);
+    margin-bottom: 5px;
+    font-weight: var(--weight-display);
+    text-align: center;
+  }
+  #amber-coast #coast-seats { gap: 6px; padding: 0 8px 8px; }
+  #coast-seats .ac-seat { min-height: 52px; padding-inline: 8px; }
+  #coast-seats .ac-seat strong { font-size: .86rem; }
+  #coast-seats .ac-marker {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    margin-left: 44px;
+    border-radius: var(--round);
+    font-size: .65rem;
+  }
+  .ac-marker::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 6px);
+    transform: translateY(-50%);
+    width: 38px;
+    aspect-ratio: 1;
+    background: var(--seat) url("./coast-crew.webp") var(--portrait) / 200% 200%;
+    border: 2px solid var(--seat);
+    border-radius: var(--round);
+    box-shadow: var(--lift);
+  }
   /* Keep the southern ports clear of the action area. */
   .ac-mapwrap .coast-chart { padding-bottom: calc(min(14dvh, 100px) * var(--map-scale, 1)); }
 }
@@ -666,7 +701,7 @@ body.ac-body {
     display: block;
     position: absolute; inset: 0;
     border-radius: 12%;
-    background: linear-gradient(145deg, var(--paper), var(--sand));
+    background: var(--ivory);
     box-shadow: var(--bevel);
     transform: var(--turn) translateZ(calc(var(--ac-icon-size) * .49));
     backface-visibility: hidden;

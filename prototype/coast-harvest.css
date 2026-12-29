@@ -18,7 +18,7 @@
   width: 34px;
   height: 34px;
   border: 1px solid var(--gold);
-  border-radius: 50%;
+  border-radius: var(--round);
   background: var(--panel);
   box-shadow: 0 2px 8px var(--shade);
   animation: var(--ac-flight), ac-collect var(--ac-flight-duration) both;

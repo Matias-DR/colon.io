@@ -77,7 +77,7 @@ body[aria-busy="true"]::after {
   height: 2rem;
   border: 3px solid var(--border);
   border-top-color: var(--primary);
-  border-radius: 50%;
+  border-radius: var(--round);
   animation: reveal-loader 0s 150ms backwards;
 }
 @keyframes reveal-loader { from { opacity: 0; } }
@@ -99,12 +99,12 @@ body[aria-busy="true"]::after {
   background-image: linear-gradient(var(--input), transparent);
   border-color: var(--sidebar-primary);
 }
-:where([data-slot="input"], [data-slot="select-trigger"]) {
+:where([data-slot="input"], [data-slot="select-trigger"], [data-slot="button"][data-variant="outline"]) {
   background-color: var(--muted);
   border-color: var(--ring);
-  box-shadow: var(--inset);
+  box-shadow: var(--pressed);
 }
-:where([data-slot="button"]:enabled:active) { box-shadow: var(--inset); }
+:where([data-slot="button"]:enabled:active) { box-shadow: var(--pressed); }
 :where([data-slot]:focus-visible) { outline: var(--outline); outline-offset: 2px; }
 :where([data-slot="dialog-content"], [data-slot="select-content"]) {
   border: var(--edge);

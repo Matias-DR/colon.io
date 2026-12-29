@@ -39,7 +39,7 @@
 .atlas-skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .atlas-mast { margin-block-end: clamp(.65rem, 2vw, 1.45rem); }
 .atlas-nav, .atlas-title-row { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
-.atlas-nav { padding-block-end: .4rem; border-bottom: 1px solid var(--border); }
+.atlas-nav { padding-block-end: .4rem; border-bottom: var(--divider); }
 .atlas-nav-actions { display: flex; gap: .35rem; }
 .atlas-back { display: inline-flex; align-items: center; min-block-size: 44px; }
 .atlas-title-row { align-items: end; padding-top: clamp(.5rem, 1.6vw, 1.2rem); }
@@ -49,7 +49,7 @@
 .atlas h1 { margin-block: .18rem .22rem; font-size: clamp(2.25rem, 6.15vw, 5.55rem); letter-spacing: -.065em; line-height: .94; }
 .atlas-intro { color: var(--muted-foreground); font-size: clamp(.83rem, 1.35vw, 1rem); max-width: 35rem; }
 .atlas-index { display: flex; flex: none; gap: clamp(.45rem, 1.4vw, 1rem); }
-.atlas-index div { padding-inline-start: .62rem; border-inline-start: 1px solid var(--border); }
+.atlas-index div { padding-inline-start: .62rem; border-inline-start: var(--divider); }
 .atlas-index dt { color: var(--muted-foreground); }
 .atlas-index dd { color: var(--gold); font: 2rem/1 var(--font-ui); }
 
@@ -113,7 +113,7 @@
 .atlas-crews li { min-width: 0; padding: .36rem .48rem; border-inline-start: 4px solid var(--flag); border-radius: var(--radius-control); background: var(--card); }
 .atlas-crews li[data-active="true"] { outline: var(--outline); outline-offset: -2px; }
 .atlas-crews p { display: flex; align-items: center; gap: .38rem; font-weight: 700; font-size: .82rem; }
-.atlas-crews p b { display: inline-grid; flex: none; place-items: center; inline-size: 1.15rem; aspect-ratio: 1; color: var(--ink); background: var(--flag); border-radius: 50%; }
+.atlas-crews p b { display: inline-grid; flex: none; place-items: center; inline-size: 1.15rem; aspect-ratio: 1; color: var(--ink); background: var(--flag); border-radius: var(--round); }
 .atlas-crews dl { display: flex; gap: .56rem; flex-wrap: wrap; padding-top: .15rem; color: var(--muted-foreground); font-size: .7rem; }
 .atlas-crews dl div { display: flex; gap: .22rem; }
 .atlas-crews dd { color: var(--card-foreground); font-weight: 800; }
@@ -134,7 +134,7 @@
 .atlas button[data-command="travel"] { color: var(--primary-foreground); font-weight: 700; }
 .atlas-passage { margin-top: .45rem !important; color: var(--gold); font-size: .85rem; }
 .atlas-winner { color: var(--gold); font: 700 1.45rem var(--font-ui); }
-.atlas-log { border-top: 1px solid var(--border); font-size: .86rem; }
+.atlas-log { border-top: var(--divider); font-size: .86rem; }
 .atlas-log ol { margin: .45rem 0 0 .95rem; max-height: 17rem; overflow: auto; }
 .atlas-log li { padding-block: .18rem; }
 .atlas-log small { display: block; color: var(--muted-foreground); }

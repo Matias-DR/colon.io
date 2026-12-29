@@ -961,14 +961,14 @@ for (const stage of ['opening', 'main']) {
   });
 }
 
-test('individual player cards mark only the current seat with a primary border', async t => {
+test('individual player cards mark only the current seat with a gold border', async t => {
   const page = await open(t);
   const seats = page.locator('#coast-seats');
   const cards = seats.locator('[data-slot=card]');
   assert.equal(await cards.count(), 4);
-  const primary = await seats.evaluate(list => {
+  const highlight = await seats.evaluate(list => {
     const swatch = document.createElement('span');
-    swatch.style.color = 'var(--primary)';
+    swatch.style.color = 'var(--gold)';
     list.after(swatch);
     const color = getComputedStyle(swatch).color;
     swatch.remove();
@@ -985,10 +985,10 @@ test('individual player cards mark only the current seat with a primary border',
     for (const [id, card] of styles.entries()) {
       assert.equal(card.style, 'solid');
       if (id === active) {
-        assert.equal(card.color, primary);
+        assert.equal(card.color, highlight);
         assert.ok(parseFloat(card.width) >= 2);
       } else {
-        assert.notEqual(card.color, primary);
+        assert.notEqual(card.color, highlight);
       }
     }
   }
@@ -1614,7 +1614,13 @@ async function tradeIcon(page, name, tone, icon) {
   assert.equal(await button.innerText(), '');
   assert.equal(await button.getAttribute('title'), name);
   assert.ok(await button.locator(`svg.lucide.lucide-${icon}[aria-hidden=true]`).isVisible(), name);
-  const [r,g,b] = await button.evaluate(el => getComputedStyle(el).backgroundColor.match(/\d+/g).map(Number));
+  const [r,g,b] = await button.evaluate(el => {
+    // Browsers serialize preset paints as OKLCH or OKLab, not just rgb().
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.fillStyle = getComputedStyle(el).backgroundColor;
+    ctx.fillRect(0, 0, 1, 1);
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+  });
   if (tone === 'green') assert.ok(g > r && g > b);
   if (tone === 'red') assert.ok(r > g && r > b);
   if (tone === 'gray') assert.ok(Math.max(r,g,b) - Math.min(r,g,b) <= 25);

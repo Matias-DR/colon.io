@@ -13,6 +13,31 @@ role before adding one; keep layout and board geometry local.
 | Focus | `--focus` | Keyboard outline, distinct from selection |
 | Crews | `--player-0…3` | Matching marks, pieces and labels across views |
 
+## Visual rules and verification
+
+Use shadcn variants through the existing adapters. The blue primary action
+advances play, the outlined or secondary action leaves, and amber marks an
+instruction or selection. Keep a glyph as well as a portrait and color for
+each seat. The [captain banner](../prototype/coast-captain.webp) collapses in
+short viewports. The [crew sheet](../prototype/coast-crew.webp) is a 2×2
+decorative atlas in seat order; narrow layouts keep the geometric marks.
+Tile depth sits behind the playable polygons, not on top of adjacent targets.
+The SVG and WebGL renderers read the same player variables; the latter samples
+CSS in sRGB before converting to linear material colors.
+
+- Run `npm test` (or `node --test prototype/palette.test.mjs` for the style
+  checks alone). It checks the preset fingerprint, shared role ownership, common
+  literal paints, Tailwind color utilities, hardcoded font stacks and repeated
+  gradients in web sources. Do not update the fingerprint to accommodate a
+  screen: derive the needed role instead.
+- The source check is a guardrail, not a CSS equivalence engine. It scans styles,
+  HTML and JS/TS, including inline SVG. Standalone illustration assets, textures,
+  model data and animation files are artwork, not UI variables. System colors
+  such as CanvasText remain available in forced-colors mode.
+- Run `npm run build` then `npm run test:browser` for the rendered checks:
+  keyboard and mobile access, contrast, seat identities, paint and action roles.
+  Check both languages and compact landscape before accepting new art.
+
 ## Action feedback
 
 Do not insert status rows above or between controls. Indicate waiting on the

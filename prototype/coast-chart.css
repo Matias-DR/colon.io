@@ -8,7 +8,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  filter: drop-shadow(0 1px 1px var(--shade));
+  filter: var(--icon-shadow);
 }
 #coast-map:has(.coast-models) [data-piece] { opacity: 0; }
 #coast-map:has(.coast-models) .piece + .target-vertex { r: 18px; }
@@ -19,26 +19,16 @@
   height: 100%;
   min-width: 0;
   overflow: visible;
-  color: var(--chart-1);
-  --chart-ink: var(--chart-1);
-  --chart-paper: var(--chart-2);
-  --chart-ocean: var(--sea);
-  --chart-shore: var(--foam);
+  color: var(--gold);
 }
-.coast-chart .sea { fill: var(--chart-ocean); }
-.coast-chart .sea-grain { fill: url(#chart-sea-lines); opacity: .25; }
-.coast-chart .sea-grain path { fill: none; stroke: var(--foam); stroke-width: 1; }
-.coast-chart .tile-ground { stroke: var(--chart-shore); stroke-width: 5; stroke-linejoin: round; }
-.coast-chart .tile-etch { fill: url(#chart-paper); stroke: var(--chart-1); stroke-width: 1.25; stroke-linejoin: round; }
-.coast-chart .tile-wood .tile-ground { fill: var(--wood); }
-.coast-chart .tile-brick .tile-ground { fill: var(--brick); }
-.coast-chart .tile-wheat .tile-ground { fill: var(--wheat); }
-.coast-chart .tile-sheep .tile-ground { fill: var(--wool); }
-.coast-chart .tile-ore .tile-ground { fill: var(--ore); }
+.coast-chart .sea { fill: transparent; }
+.coast-chart .sea-grain { fill: url(#chart-sea-lines); opacity: .18; pointer-events: none; }
+#chart-sea-lines path { fill: none; stroke: var(--foam); stroke-width: .9; }
+#chart-paper circle { fill: var(--ink); opacity: .12; }
 .coast-chart .tile-desert .tile-ground { fill: var(--sand); }
 .coast-chart .chart-icon { pointer-events: none; overflow: visible; }
 .coast-chart .chart-icon > span { display: block; width: 100%; height: 100%; }
-.coast-chart .tile .chart-icon { filter: drop-shadow(0 1px 1px var(--shade)); }
+.coast-chart .tile .chart-icon { filter: var(--icon-shadow); }
 .coast-chart .board-mark { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
 .coast-chart .mark-robber, .ac-robber-pointer {
   background: url("./coast-orc.webp") center / contain no-repeat;
@@ -51,10 +41,15 @@
   filter: drop-shadow(0 2px 2px var(--shade));
 }
 
+.coast-chart .shore {
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 var(--foam)) drop-shadow(0 4px 5px var(--sea-light));
+}
 .coast-chart .tile-depth { fill: var(--chart-5); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
-.coast-chart .tile-ground { stroke: var(--foam); stroke-width: 2; }
-.coast-chart .tile-etch { stroke: color-mix(in oklab, var(--paper) 40%, transparent); stroke-width: 1; }
-.coast-chart .tile-wood .tile-ground, .coast-chart .tile-sheep .tile-ground { fill: color-mix(in oklab, var(--wood) 72%, var(--sand)); }
+.coast-chart .tile-ground { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.coast-chart .tile-etch { fill: url(#chart-paper); stroke: var(--glint); stroke-width: 1.5; stroke-linejoin: round; }
+.coast-chart .tile-wood .tile-ground { fill: color-mix(in oklab, var(--wood) 75%, var(--sea-deep)); }
+.coast-chart .tile-sheep .tile-ground { fill: color-mix(in oklab, var(--wool) 42%, var(--sand)); }
 .coast-chart .tile-brick .tile-ground { fill: color-mix(in oklab, var(--brick) 65%, var(--sand)); }
 .coast-chart .tile-wheat .tile-ground { fill: color-mix(in oklab, var(--wheat) 70%, var(--sand)); }
 .coast-chart .tile-ore .tile-ground { fill: color-mix(in oklab, var(--ore) 55%, var(--sand)); }
@@ -63,14 +58,13 @@
 .coast-chart .number-hot .number-face { stroke: var(--destructive); stroke-width: 2; }
 .coast-chart .troop-detail { fill: var(--ink); }
 .coast-chart .troop-lenses { fill: var(--destructive); }
-.coast-chart .troop-shell { fill: var(--seat); stroke: var(--ink); stroke-width: 1.5; }
 .coast-chart .army-add circle { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
 .coast-chart .army-add path { stroke: var(--ink); stroke-width: 3; }
 
-.coast-chart .number-token text { fill: var(--ink); font: 700 0.625rem Georgia, serif; text-anchor: middle; }
+.coast-chart .number-token text { fill: var(--ink); font: var(--weight-display) .72rem var(--font-ui); text-anchor: middle; }
 .coast-chart .number-token .number-pips circle { fill: var(--chart-5); stroke: none; }
 
-.coast-chart .number-hot text { fill: var(--destructive); }
+.coast-chart .number-hot text { fill: var(--hot-number); }
 .coast-chart .edge-ink { fill: none; stroke: var(--chart-5); stroke-width: 2.2; stroke-linecap: round; opacity: .75; }
 .coast-chart .piece-road { fill: none; stroke: var(--seat); stroke-width: 6; stroke-linecap: round; }
 .coast-chart .piece { fill: var(--seat); stroke: var(--background); stroke-width: 1.6; pointer-events: none; }
@@ -78,7 +72,7 @@
 .coast-chart .port-piers { fill: none; pointer-events: none; }
 .coast-chart .pier:not(.is-owned) { opacity: .48; }
 .coast-chart .pier:not(.is-owned) .pier-deck { stroke: var(--line); }
-.coast-chart .pier-base { stroke: var(--chart-5); stroke-width: 5.5; filter: drop-shadow(0 1px 1px var(--shade)); }
+.coast-chart .pier-base { stroke: var(--chart-5); stroke-width: 5.5; filter: var(--icon-shadow); }
 .coast-chart .pier-deck { stroke: var(--gold); stroke-width: 4.5; stroke-dasharray: 3.2 1; }
 .coast-chart .port-access { visibility: hidden; fill: color-mix(in srgb, var(--gold) 40%, transparent); stroke: var(--paper); stroke-width: 2.5; }
 .coast-chart .harbor:focus-within .port-access { visibility: visible; filter: drop-shadow(0 0 2px var(--gold)); }
@@ -86,7 +80,7 @@
 .coast-chart .port circle { fill: var(--sand); stroke: var(--chart-5); stroke-width: 1.5; }
 .coast-chart .port:focus circle { stroke: var(--paper); stroke-width: 3; }
 .coast-chart .port-tag { fill: var(--background); }
-.coast-chart .port-rate { fill: var(--foreground); font: 700 9px "Space Grotesk Variable", system-ui, sans-serif; text-anchor: middle; pointer-events: none; }
+.coast-chart .port-rate { fill: var(--foreground); font: 700 9px var(--font-ui); text-anchor: middle; pointer-events: none; }
 .coast-chart .target { fill: var(--gold); fill-opacity: .08; stroke: var(--gold); stroke-width: 1.3; cursor: pointer; }
 .coast-chart .target-vertex { stroke-width: 2; }
 .coast-chart .target-edge { fill-opacity: .32; stroke-width: 2; }

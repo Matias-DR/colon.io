@@ -17,7 +17,7 @@
   stroke: var(--ink);
   stroke-width: 3.5;
   stroke-linejoin: round;
-  font: 700 13px "Space Grotesk Variable", sans-serif;
+  font: 700 13px var(--font-ui);
   text-anchor: middle;
 }
 .army-ring { stroke: var(--gold); stroke-width: 2; stroke-dasharray: 4 2; fill: color-mix(in srgb, var(--gold) 14%, transparent); }
@@ -57,7 +57,7 @@
 .ac-orders {
   text-align: center;
   padding: 10px;
-  border: 1px solid var(--border);
+  border: var(--divider);
   border-radius: var(--radius);
   color: var(--foreground);
   background: var(--panel-face);

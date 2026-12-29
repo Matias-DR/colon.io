@@ -57,21 +57,21 @@
 .port-route[data-seat] strong { color: var(--seat-accent, var(--gold)); }
 .port-route[data-kind="trail"] { border-color: var(--sand); }
 .port-route[data-state="closed"] { border-color: var(--destructive); border-style: dashed; }
-.port-route[data-state="closed"] .port-route-state { color: var(--destructive-foreground); }
+.port-route[data-state="closed"] .port-route-state { color: var(--destructive); }
 .port-route-state .port-cargo {
   display: inline-grid;
   place-items: center;
   inline-size: .95rem;
   block-size: .95rem;
   margin: 0 .08rem;
-  border-radius: 50%;
+  border-radius: var(--round);
   color: var(--ink);
   background: var(--seat-accent);
   font: 800 .65rem/1 var(--font-numbers);
 }
 .port-control.is-related { border-color: var(--gold); }
-.port-control[aria-pressed="true"] { outline: 2px solid var(--ring); outline-offset: 1px; z-index: 1; }
-.port-control:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; z-index: 2; }
+.port-control[aria-pressed="true"] { outline: var(--outline); outline-offset: 1px; z-index: 1; }
+.port-control:focus-visible { outline: var(--outline-strong); outline-offset: 3px; z-index: 2; }
 .port-control:disabled { cursor: default; }
 
 @container estuary (max-width: 34rem) {

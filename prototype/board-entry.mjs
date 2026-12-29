@@ -1,6 +1,11 @@
 import { coastLanguage } from "./coast-language.mjs";
 import { inviteFromPath } from "./coast-invite.mjs";
 
+const themeColor = document.createElement("meta");
+themeColor.name = "theme-color";
+themeColor.content = getComputedStyle(document.documentElement).backgroundColor;
+document.head.append(themeColor);
+
 const query = new URLSearchParams(location.search);
 const board = query.get("board");
 const invite = inviteFromPath(location.pathname);

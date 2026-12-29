@@ -1,5 +1,9 @@
 # Current handoff
 
+## Costa Táctica · 2026-12-29
+
+Restored the original dark shadcn preset and derived reusable game roles, including player paint for SVG and WebGL. Added lobby art, seat portraits, raised terrain, shared controls, distinct exit styling and a source guard. See [visual rules](dark-ui.md), [work units](../odd/tasks/costa-tactica.md) and `prototype/{palette.css,materials.css,palette.test.mjs}`. Build and Node 172/172 passed. Seven initial browser failures passed on focused rerun; the next full run stalled in private rooms. Isolated rooms 28/29, invitation timed out in group but passed alone. Independent 12/12 including a separate injected-color rejection probe. **Next:** investigate grouped invitation teardown and check touch/contrast on physical phones.
+
 ## Room invitation links · 2026-12-29
 
 Hosts can copy a code or a private `/online/<code>` link. Opening it fills the existing join form and clears the path; only confirmation takes a seat. See [rooms](private-online-rooms.md), `prototype/{coast-invite,board-entry,coast-online}.mjs`, the room server, Vite and Vercel configs. Reproduced the 404. Both builds, Node 168/168, Chromium 153/153 and local Vercel 1/1 passed. Independent checks confirmed prefill and seat retention; corrected local probes confirmed manual entry and rejection of expired and replaced links. **Next:** after authorized deployment, verify the rewrite and avoid logging invitation paths.

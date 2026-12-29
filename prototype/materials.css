@@ -21,6 +21,7 @@
   --wool: var(--player-3);
   --wheat: var(--gold);
   --ore: var(--focus);
+  --hot-number: color-mix(in oklab, var(--destructive) 58%, var(--ink));
   --sand: color-mix(in oklab, var(--gold) 48%, var(--paper));
   --sea: oklch(from var(--primary) calc(l - .07) calc(c * .29) calc(h - 46));
   --sea-deep: color-mix(in oklab, var(--sea) 65%, var(--ink));
@@ -34,9 +35,14 @@
   --bevel: inset 0 1px var(--glint), inset 0 -2px var(--shade);
   --lift: 0 3px 0 var(--ink), 0 6px 12px var(--shade);
   --relief: var(--bevel), var(--lift);
-  --inset: inset 0 2px 4px var(--shade);
+  --pressed: inset 0 2px 4px var(--shade);
+  --ivory: linear-gradient(145deg, var(--paper), var(--sand));
   --outline: 2px solid var(--focus);
+  --outline-strong: 3px solid var(--focus);
+  --gold-edge: 2px solid var(--gold);
   --edge: 1px solid var(--line);
+  --divider: 1px solid var(--border);
+  --icon-shadow: drop-shadow(0 1px 1px var(--shade));
   --rim: 2px solid var(--ink);
   --round: 50%;
   --pill: 999px;
