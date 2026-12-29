@@ -72,3 +72,48 @@ test("Coast keeps the mobile chart keyboard accessible without a location picker
   assert.equal(piece, marker, "the player's settlement and standings marker use the same chart color");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
+
+test("Coast uses shared materials and separates primary actions from exits", { timeout: 15000 }, async t => {
+  const { startPrivateRoomServer } = await import("../server/private-room-server.mjs");
+  const web = await startPrivateRoomServer({ webRoot: resolve(process.env.COLON_WEB_ROOT || "dist"), matchFactory: assert.fail });
+  const browser = await chromium.launch();
+  t.after(async () => { await browser.close(); await web.close(); });
+  const page = await browser.newPage({ viewport: { width: 390, height: 740 } });
+  await page.goto(web.origin + "/?lang=en");
+  await page.locator("#coast-create").waitFor();
+  assert.equal(await page.locator("#coast-create").getAttribute("data-variant"), "default");
+  await page.locator("#coast-create").click();
+  await page.locator("#coast-leave").waitFor();
+  assert.notEqual(await page.locator("#coast-leave").getAttribute("data-variant"), "default");
+  assert.equal(await page.locator("#coast-start").getAttribute("data-variant"), "default");
+
+  await roomFixture(page);
+  await page.goto(web.origin + "/?lang=en");
+  await page.locator("#coast-seats .ac-marker").first().waitFor();
+  const colors = await page.evaluate(() => {
+    const root = document.querySelector("#amber-coast");
+    const probe = document.createElement("span");
+    root.append(probe);
+    const color = token => {
+      probe.style.color = "var(--" + token + ")";
+      return getComputedStyle(probe).color;
+    };
+    const result = Array.from({ length: 4 }, (_, i) => ({
+      expected: color("player-" + i),
+      actual: getComputedStyle(root.querySelector(".s" + i + " .ac-marker")).backgroundColor,
+    }));
+    probe.remove();
+    return result;
+  });
+  for (const { expected, actual } of colors) assert.equal(actual, expected);
+  assert.notEqual(await page.locator('[data-ui="new"]').getAttribute("data-variant"), "default");
+  assert.equal(await page.locator(".ac-main").evaluate(el => getComputedStyle(el).backgroundColor),
+    await page.locator(".ac-main").evaluate(el => {
+      const probe = document.createElement("span");
+      el.append(probe);
+      probe.style.backgroundColor = "var(--sea)";
+      const value = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return value;
+    }));
+});

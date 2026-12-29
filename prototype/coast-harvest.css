@@ -17,10 +17,10 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid #d4a95c;
+  border: 1px solid var(--gold);
   border-radius: 50%;
-  background: #202733;
-  box-shadow: 0 2px 8px #10141c99;
+  background: var(--panel);
+  box-shadow: 0 2px 8px var(--shade);
   animation: var(--ac-flight), ac-collect var(--ac-flight-duration) both;
   animation-delay: var(--harvest-delay);
 }
@@ -30,9 +30,9 @@
   bottom: -5px;
   border-radius: 1em;
   padding: 1px 4px;
-  background: #202733;
-  color: #fff;
-  font: 700 11px/1.2 system-ui, sans-serif;
+  background: var(--panel);
+  color: var(--foreground);
+  font: 700 11px/1.2 var(--font-numbers);
 }
 @keyframes ac-collect {
   0%, 100% { opacity: 0; }

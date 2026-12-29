@@ -8,7 +8,7 @@ import { button, card, checkIcon, rightSidebar, tradeActionIcon } from './ui/pri
 
 const dict = lang => (en, es) => lang === 'es' ? es : en;
 const points = (n,t) => t(n===1?'point':'points',n===1?'punto':'puntos');
-const variantFor = style => style.includes('ac-primary') || style.includes('ac-new') ? 'default' : style.includes('ac-alt') || style.includes('ac-build') || style.includes('ac-card') ? 'secondary' : 'ghost';
+const variantFor = style => style.includes('ac-new') ? 'outline' : style.includes('ac-primary') ? 'default' : style.includes('ac-alt') || style.includes('ac-build') || style.includes('ac-card') ? 'secondary' : 'ghost';
 const btn = (key, text, style = '', attrs = {}) => button(text, {
   'data-ui': key, class: style, variant: variantFor(style), ...attrs,
 });
@@ -200,6 +200,7 @@ function tradeCallout({ offer, players }, table, lang, legal, result) {
     if(index<0)return '';
     const name=player===undefined?text:text+': '+playerName(player);
     return btn('act',tradeActionIcon(type),'ac-trade-action', {
+      variant: type==='accept' || type==='confirm' ? 'default' : 'outline',
       'data-index':index, 'data-trade-action':type, 'aria-label':name, title:name,
     });
   };
@@ -260,7 +261,7 @@ export function commandPanel(match,legal,mode,lang,table = {},selection = null) 
     title=s.winner===viewer?t('You won the island!','¡La isla es tuya!'):t(playerName(s.winner)+' wins', 'Victoria de '+playerName(s.winner));
     const score=s.winnerPoints ?? s.players[s.winner].points;
     details=t('Victory at','Victoria con')+' '+score+' '+points(score,t)+'.';
-    controls=btn('new',icon('islands')+t('Leave room','Salir de la sala'),'ac-primary');
+    controls=btn('new',icon('islands')+t('Leave room','Salir de la sala'),'ac-new');
   } else if(kind && choices.length) {
     if(phase==='main') controls=`<div class="ac-actions">${btn('cancel',t('Back','Volver'),'ac-alt')}</div>`;
   } else if(phase==='roll') {

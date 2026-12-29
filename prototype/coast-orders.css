@@ -10,31 +10,31 @@
 .army-pin.available { pointer-events: all; cursor: pointer; outline: none; }
 .army-pin.selected .army-ring { pointer-events: all; }
 .army-route { pointer-events: stroke; }
-.troop-shell { fill: var(--seat); stroke: #14212c; stroke-width: 1.5; }
+.troop-shell { fill: var(--seat); stroke: var(--ink); stroke-width: 1.5; }
 .army-count {
-  fill: #fff9e5;
+  fill: var(--paper);
   paint-order: stroke;
-  stroke: #121c24;
+  stroke: var(--ink);
   stroke-width: 3.5;
   stroke-linejoin: round;
   font: 700 13px "Space Grotesk Variable", sans-serif;
   text-anchor: middle;
 }
-.army-ring { stroke: #ffe49b; stroke-width: 2; stroke-dasharray: 4 2; fill: #ffd46824; }
+.army-ring { stroke: var(--gold); stroke-width: 2; stroke-dasharray: 4 2; fill: color-mix(in srgb, var(--gold) 14%, transparent); }
 .ac-placing .army-ring {
-  stroke: #ffdf73;
+  stroke: var(--gold);
   stroke-width: 3;
   stroke-dasharray: none;
-  fill: #ffe47b3d;
-  filter: drop-shadow(0 0 2px #241b0c);
+  fill: color-mix(in srgb, var(--gold) 24%, transparent);
+  filter: drop-shadow(0 0 2px var(--ink));
 }
 .army-pin:is(:hover,:focus-visible,.selected) .army-ring {
-  fill: #fffdbe42;
-  stroke: white;
+  fill: color-mix(in srgb, var(--paper) 26%, transparent);
+  stroke: var(--paper);
   stroke-width: 3;
   stroke-dasharray: none;
 }
-.army-route { stroke: #ffe49b; stroke-width: 3; stroke-dasharray: 4 4; }
+.army-route { stroke: var(--gold); stroke-width: 3; stroke-dasharray: 4 4; }
 .ac-icon.ac-troops {
   background: url("./coast-troops.svg?inline") center / contain no-repeat;
 }
@@ -51,8 +51,8 @@
   margin-right: -6px;
 }
 .ac-builds [data-build=recruit] {
-  --resource: var(--chart-4);
-  --tint: #33334a;
+  --resource: var(--player-2);
+
 }
 .ac-orders {
   text-align: center;
@@ -60,8 +60,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   color: var(--foreground);
-  background: var(--card);
-  box-shadow: 0 4px 14px #0004;
+  background: var(--panel-face);
+  box-shadow: var(--lift);
   font-size: .8125rem;
 }
 .ac-orders > * { width: 100%; }

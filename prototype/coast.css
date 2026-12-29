@@ -1,6 +1,6 @@
 html.ac-page { min-height: 100%; background: var(--background); }
-body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color: var(--foreground); background: var(--background); font: 0.9375rem/1.46 "Space Grotesk Variable", system-ui, sans-serif; }
-#amber-coast { color: var(--foreground); background: radial-gradient(ellipse at 70% 0%, #16343a 0, transparent 42%), var(--background); }
+body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color: var(--foreground); background: var(--background); font: 0.9375rem/1.46 var(--font-ui); }
+#amber-coast { color: var(--foreground); background: var(--sky); }
 #amber-coast *, #amber-coast *::before, #amber-coast *::after { box-sizing: border-box; }
 #amber-coast :is(h1,h2,h3,p,ol,figure) { margin: 0; }
 #amber-coast :is(h1,h2,h3) { color: inherit; letter-spacing: -.035em; line-height: 1.08; }
@@ -19,15 +19,15 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   background-size: 500% 400%;
 }
 #amber-coast :is(.ac-icon, .ac-die) svg { width: 100%; height: 100%; fill: var(--background); }
-#amber-coast .ac-top { color: var(--foreground); background: #0b2024; border-bottom: 1px solid var(--border); }
+#amber-coast .ac-top { color: var(--foreground); background: var(--panel-face); border-bottom: var(--edge); }
 .ac-bar,.ac-bar nav,.ac-brand,.ac-charthead,.ac-actions { display: flex; align-items: center; }
 .ac-bar { min-height: 62px; gap: 20px; }
-#amber-coast .ac-brand { gap: 10px; font: 700 1.25rem/1 "Space Grotesk Variable", system-ui, sans-serif; letter-spacing: .04em; color: var(--foreground); text-decoration: none; }
+#amber-coast .ac-brand { gap: 10px; font: 700 1.25rem/1 var(--font-ui); letter-spacing: .04em; color: var(--foreground); text-decoration: none; }
 .ac-bar nav { margin-left: auto; gap: 8px; }
 #amber-coast .ac-nav,#amber-coast .ac-new { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; }
 #amber-coast .ac-lang { height: 36px; cursor: pointer; }
 .ac-bar .ac-new { min-height: 36px; text-decoration: none; }
-.ac-kicker { font: 700 0.625rem/1.4 "Space Grotesk Variable", system-ui, sans-serif; letter-spacing: .13em; }
+.ac-kicker { font: 700 0.625rem/1.4 var(--font-ui); letter-spacing: .13em; }
 #amber-coast h1 { margin: 2px 0 4px; font-size: clamp(2.4375rem,4.5vw,3.875rem); font-weight: 600; line-height: 1.04; letter-spacing: -.057em; }
 .ac-sub { color: var(--muted-foreground); font-size: 0.875rem; }
 #amber-coast:not(.ac-lobby) {
@@ -92,12 +92,12 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #amber-coast .ac-widget-heading > :is(h2,span,.ac-turn-heading) { flex: 1; font-size: .87rem; font-weight: 600; }
 .ac-turn-heading { min-width: 0; }
 #coast-turn-title { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-#coast-turn-title[data-action] { white-space: normal; line-height: 1.2; text-wrap: balance; }
+#coast-turn-title[data-action] { color: var(--gold); white-space: normal; line-height: 1.2; text-wrap: balance; }
 #coast-turn-clock {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--primary);
+  color: var(--focus);
   font-size: .75rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -128,15 +128,18 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   font-size: .75rem;
   font-weight: 600;
   overflow-wrap: anywhere;
-  box-shadow: 0 3px 10px rgb(0 0 0 / .25);
+  box-shadow: var(--lift);
 }
 #coast-seed.ac-above { top: auto; bottom: 100%; }
 #coast-hand { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px; padding: 0 8px 8px; }
-.ac-wood, [data-build=road] { --resource: var(--chart-5); --tint: #29412d; }
-.ac-brick, [data-build=settlement] { --resource: var(--chart-2); --tint: #482d2a; }
-.ac-sheep, [data-build=city] { --resource: var(--chart-1); --tint: #1d403b; }
-.ac-wheat, [data-build=buy], .ac-card { --resource: var(--chart-3); --tint: #463a25; }
-.ac-ore { --resource: #aabac1; --tint: #2e3c40; }
+.ac-wood, [data-build=road] { --resource: var(--wood); }
+.ac-brick, [data-build=settlement] { --resource: var(--brick); }
+.ac-sheep, [data-build=city] { --resource: var(--wool); }
+.ac-wheat, [data-build=buy], .ac-card { --resource: var(--wheat); }
+.ac-ore { --resource: var(--ore); }
+:is(.ac-resource, .ac-build, .ac-trade-card, .ac-lot, .ac-monopoly-cards label) {
+  --tint: color-mix(in oklab, var(--resource) 16%, var(--panel));
+}
 .ac-resource, #amber-coast .ac-build {
   display: grid;
   grid-template-columns: minmax(0,1fr);
@@ -153,12 +156,12 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 .ac-resource-art { display: flex; align-items: center; }
 .ac-resource>span:nth-child(2) { color: var(--foreground); font-weight: 600; font-size: .62rem; }
-.ac-resource b { font: 600 1.125rem/1 "Space Grotesk Variable", system-ui, sans-serif; }
+.ac-resource b { font: 600 1.125rem/1 var(--font-ui); }
 #amber-coast .ac-hand-region:has(.ac-discard) {
   /* Keep every card reachable above the active seat and its dice callout. */
   z-index: 5;
   --width: min(360px, 96vw);
-  border-color: var(--primary);
+  border-color: var(--focus);
 }
 #coast-hand button.ac-resource { height: auto; touch-action: manipulation; }
 #coast-hand button.ac-resource:is(:enabled:hover,[data-selected]) {
@@ -193,12 +196,12 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   padding: 10px;
 }
 #coast-command:has(.ac-roll:only-child) { width: max-content; padding: 0; }
-#coast-command:has(h2) { background: var(--card); border-radius: var(--radius); }
-.s0, .coast-chart .seat-0 { --seat: var(--chart-2); }
-.s1, .coast-chart .seat-1 { --seat: var(--chart-3); }
-.s2, .coast-chart .seat-2 { --seat: var(--chart-4); }
-.s3, .coast-chart .seat-3 { --seat: var(--chart-1); }
-#coast-command h2 { font-weight: 600; font-size: clamp(1.5rem,2.3625vw,2.125rem); margin: 0; line-height: 1.06; }
+#coast-command:has(h2) { background: var(--panel-face); border-radius: var(--radius-panel); box-shadow: var(--relief); }
+.s0, .coast-chart .seat-0 { --seat: var(--player-0); }
+.s1, .coast-chart .seat-1 { --seat: var(--player-1); }
+.s2, .coast-chart .seat-2 { --seat: var(--player-2); }
+.s3, .coast-chart .seat-3 { --seat: var(--player-3); }
+#coast-command h2 { font-weight: var(--weight-display); font-size: clamp(1.5rem,2.3625vw,2.125rem); margin: 0; line-height: 1.06; }
 #coast-command .ac-turn-details { margin-top: 8px; font-size: 0.8125rem; color: var(--muted-foreground); line-height: 1.48; }
 .ac-controlset { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
 #amber-coast :is(.ac-primary,.ac-alt) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; font-size: 0.8125rem; font-weight: 650; }
@@ -240,7 +243,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-cost {
   display: inline-flex; align-items: end;
   color: var(--resource);
-  font: 700 .65rem/1 "Space Grotesk Variable",system-ui,sans-serif;
+  font: 700 .65rem/1 var(--font-ui);
   text-shadow: 0 1px 2px var(--background), -1px 0 1px var(--background);
 }
 .ac-cost .ac-icon { margin-right: -3px; }
@@ -251,7 +254,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   border: 1px solid var(--ring);
   box-shadow: 0 2px 0 var(--background);
 }
-.ac-actions .ac-primary { border-color: color-mix(in srgb, var(--primary) 50%, white); }
+.ac-actions .ac-primary { border-color: var(--focus); }
 .ac-actions button:hover { border-color: var(--foreground); }
 .ac-robber-targets button { overflow-wrap: anywhere; }
 #amber-coast .ac-roll {
@@ -266,17 +269,17 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-roll .ac-die {
   --ac-icon-size: 58px;
   transform: rotate(-10deg);
-  filter: drop-shadow(0 4px 2px #07151c80);
+  filter: drop-shadow(0 4px 2px var(--shade));
   pointer-events: auto;
 }
 .ac-roll .ac-die + .ac-die { transform: rotate(12deg); }
 #coast-command > :first-child { margin-top: 0; }
 #coast-seats { display: grid; gap: 5px; list-style: none; padding: 0 8px 8px; max-height: 43dvh; }
 .ac-seat { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); }
-[aria-current="true"] > .ac-seat { border: 2px solid var(--primary); padding: 5px 7px; }
-.ac-marker { display: grid; place-items: center; width: 32px; height: 32px; font-size: 1rem; border-radius: var(--radius); background: var(--seat); color: #10191b; }
+[aria-current="true"] > .ac-seat { border: 2px solid var(--gold); padding: 5px 7px; }
+.ac-marker { display: grid; place-items: center; width: 32px; height: 32px; font-size: 1rem; border-radius: var(--radius); background: var(--seat); color: var(--ink); }
 .ac-seat strong { font-size: 0.875rem; }.ac-seat div small { color: var(--muted-foreground); font-size: 0.6875rem; display: block; line-height: 1.25; }
-.ac-seat-score { white-space: nowrap; font: 600 1.25rem "Space Grotesk Variable",system-ui,sans-serif; color: var(--foreground); }.ac-seat-score small { color: var(--muted-foreground); font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
+.ac-seat-score { white-space: nowrap; font: 600 1.25rem var(--font-ui); color: var(--foreground); }.ac-seat-score small { color: var(--muted-foreground); font: 0.625rem var(--font-ui); }
 
 /* Offers and rolls share the arrow to the player whose turn it is. */
 #coast-seats [aria-details]:not([aria-current]) .ac-seat {
@@ -289,14 +292,14 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   z-index: 4;
   width: max-content;
   border-radius: var(--radius);
-  box-shadow: 0 6px 18px #07151c66;
+  box-shadow: var(--lift);
 }
 #coast-callout:has(#coast-incoming) { width: min(284px, calc(100% - 16px)); }
 .ac-seat-note {
-  --edge: color-mix(in srgb, var(--seat) 76%, var(--border));
+  --note-edge: color-mix(in srgb, var(--seat) 76%, var(--border));
   background: var(--card);
   color: var(--card-foreground);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--note-edge);
   border-radius: inherit;
   padding: 6px 10px;
 }
@@ -311,7 +314,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   position: absolute;
   width: 14px; height: 14px;
   background: var(--card);
-  border: solid var(--edge);
+  border: solid var(--note-edge);
   border-width: 1px 0 0 1px;
   transform: translate(-50%, -50%) rotate(var(--angle));
 }
@@ -346,18 +349,18 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #coast-incoming .ac-actions { justify-content: center; gap: 10px; }
 #coast-incoming .ac-trade-action {
   flex: none; width: 46px; height: 40px; padding: 0;
-  background: #acbac4; color: #10232c; border: 1px solid #ffffff40;
-  box-shadow: inset 0 -2px #0002, 0 2px 0 #0003;
+  background: var(--raised); color: var(--foreground); border: var(--edge);
+  box-shadow: var(--bevel), var(--lift);
 }
 #coast-incoming .ac-actions .ac-trade-action { width: 68px; }
-#coast-incoming :is([data-trade-action=accept], [data-trade-action=confirm]) { background: #58dda0; }
-#coast-incoming :is([data-trade-action=decline], [data-trade-action=cancel]) { background: #ff7b76; }
+#coast-incoming :is([data-trade-action=accept], [data-trade-action=confirm]) { background: var(--success); color: var(--ink); }
+#coast-incoming :is([data-trade-action=decline], [data-trade-action=cancel]) { background: var(--destructive); color: var(--ink); }
 #coast-incoming .ac-trade-action svg { width: 22px; height: 22px; }
 #coast-incoming .ac-trade-action:hover { filter: brightness(1.1); }
-#coast-incoming .ac-trade-action:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#coast-incoming .ac-trade-action:focus-visible { outline: var(--outline); outline-offset: 2px; }
 #coast-incoming .ac-trade-action:active { transform: translateY(1px); box-shadow: none; }
 .ac-reply small, .ac-reply-status { font-size: .75rem; color: var(--muted-foreground); }
-.ac-reply-status { text-align: center; color: var(--primary); }
+.ac-reply-status { text-align: center; color: var(--focus); }
 .ac-reply + .ac-actions { margin-top: 6px; }
 
 #coast-log { padding: 0 10px 6px; list-style: none; }
@@ -366,10 +369,10 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-log-id { flex: none; }
 .ac-log-gain { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; white-space: nowrap; font-weight: 600; }
 #coast-log i { color: var(--seat); font-style: normal; }
-.ac-log-id { color: var(--muted-foreground); font: 0.625rem "Space Grotesk Variable",system-ui,sans-serif; }
+.ac-log-id { color: var(--muted-foreground); font: 0.625rem var(--font-ui); }
 #coast-dialog-host { position: relative; z-index: 20; }
-#coast-dialog { color: var(--foreground); background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--primary); padding: 22px; box-shadow: 0 24px 90px #0009; width: min(520px,calc(100vw - 26px)); max-height: 88dvh; overflow: auto; border-radius: var(--radius); }
-#coast-dialog h2 { font-size: 1.875rem; font-weight: 600; margin: 0 0 12px; }
+#coast-dialog { color: var(--foreground); background: var(--panel-face); border: var(--edge); border-top: 3px solid var(--gold); padding: 22px; box-shadow: var(--lift); width: min(520px,calc(100vw - 26px)); max-height: 88dvh; overflow: auto; border-radius: var(--radius); }
+#coast-dialog h2 { font-size: 1.875rem; font-weight: var(--weight-display); margin: 0 0 12px; }
 #coast-dialog h3 { font-size: 1.1875rem; margin: 12px 0 4px; }
 #coast-dialog p { font-size: 0.8125rem; line-height: 1.5; color: var(--muted-foreground); }
 #coast-dialog label { display: block; font-size: 0.8125rem; font-weight: 600; margin: 12px 0 7px; }
@@ -433,7 +436,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-trade { display: grid; gap: 14px; min-width: 0; }
 .ac-trade-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: .875rem; }
 .ac-trade-heading strong { white-space: nowrap; }
-.ac-trade-heading strong span { color: var(--primary); font-size: 1rem; margin-right: 3px; }
+.ac-trade-heading strong span { color: var(--focus); font-size: 1rem; margin-right: 3px; }
 .ac-trade-get strong span { color: var(--ring); }
 .ac-trade-heading > span { color: var(--muted-foreground); font-size: .75rem; text-align: right; }
 .ac-trade-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 6px; }
@@ -441,9 +444,9 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-trade-partners .ac-resource {
   display: flex; flex-direction: column; justify-content: center; height: auto; gap: 2px; padding: 4px 0;
 }
-.ac-market-players { --resource: var(--ring); --tint: #1d403b; }
-.ac-market-bank { --resource: var(--chart-3); --tint: #463a25; }
-.ac-market-port { --resource: #9bcdec; --tint: #234054; }
+.ac-market-players { --resource: var(--player-2); }
+.ac-market-bank { --resource: var(--wheat); }
+.ac-market-port { --resource: var(--focus); }
 .ac-trade-partners button .ac-icon { width: var(--market-icon); height: var(--market-icon); }
 :is(.ac-market-bank, .ac-market-port) .ac-icon {
   background-image: url("./coast-markets.webp?inline");
@@ -472,10 +475,10 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-trade-stock { color: var(--foreground); }
 .ac-trade-step {
   margin-top: 3px; width: 100%; line-height: 34px; font-size: 1rem; font-weight: 600;
-  background: #0002; color: var(--resource); border-top: 1px solid var(--border);
+  background: var(--shade); color: var(--resource); border-top: 1px solid var(--border);
 }
 .ac-trade-hint { color: var(--muted-foreground); font-size: .75rem; text-align: center; }
-.ac-trade-card .ac-trade-add:not(:disabled):hover { background: #ffffff0f; }
+.ac-trade-card .ac-trade-add:not(:disabled):hover { background: var(--glint); }
 .ac-trade-card button.ac-trade-step {
   position: absolute; bottom: 0; left: 0; height: 35px; border-radius: 0 0 4px 4px;
   padding: 0; gap: 4px; font-size: .875rem; color: var(--background); background: var(--resource);
@@ -486,16 +489,14 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-mapwrap { overflow: auto; overscroll-behavior: contain; }
 /* Keep one continuous sea beneath the chart and the compact action dock. */
 .ac-main {
-  background-color: #16444a;
-  background-position: 0 var(--bar-height);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 36'%3E%3Cpath d='M4 11q4 2 8 0t8 0m11 16q4 2 8 0t8 0' fill='none' stroke='%2383c8b1' stroke-width='1' opacity='.32'/%3E%3C/svg%3E"),linear-gradient(#83c8b11a 1px,transparent 1px),linear-gradient(90deg,#83c8b11a 1px,transparent 1px);
-  background-size: 52px 36px,38px 38px,38px 38px;
+  background-color: var(--sea);
+  background-image: var(--ocean);
 }
 .ac-mapwrap .coast-chart :is(.sea,.sea-grain) { fill: transparent; }
-.ac-mapwrap .tile-etch { stroke: #8d784d; stroke-width: .8px; }
-.ac-mapwrap .coast-chart #chart-paper circle { fill: #445539; opacity: .35; }
-.ac-mapwrap .target-vertex { stroke: var(--primary); stroke-width: 1; stroke-opacity: .45; fill-opacity: .1; }
-.ac-mapwrap .target-vertex:is(:hover,:focus) { stroke: var(--primary); stroke-width: 2.5; stroke-opacity: 1; fill: var(--primary); fill-opacity: .44; }
+.ac-mapwrap .tile-etch { stroke: var(--wood); stroke-width: .8px; }
+.ac-mapwrap .coast-chart #chart-paper circle { fill: var(--leaf); opacity: .35; }
+.ac-mapwrap .target-vertex { stroke: var(--gold); stroke-width: 1; stroke-opacity: .45; fill-opacity: .1; }
+.ac-mapwrap .target-vertex:is(:hover,:focus) { stroke: var(--gold); stroke-width: 2.5; stroke-opacity: 1; fill: var(--gold); fill-opacity: .44; }
 @media (max-width:850px) {
   #amber-coast .ac-width { width: calc(100% - 32px); }
 }
@@ -665,12 +666,12 @@ body.ac-body {
     display: block;
     position: absolute; inset: 0;
     border-radius: 12%;
-    background: linear-gradient(145deg, #fff5d9, #d9c8a1);
-    box-shadow: inset 0 1px 2px #fff9e8, inset 0 -2px 3px #80613c66;
+    background: linear-gradient(145deg, var(--paper), var(--sand));
+    box-shadow: var(--bevel);
     transform: var(--turn) translateZ(calc(var(--ac-icon-size) * .49));
     backface-visibility: hidden;
   }
-  #coast-result:has(.is-tossed) { filter: drop-shadow(0 5px 3px #07151c55); }
+  #coast-result:has(.is-tossed) { filter: drop-shadow(0 5px 3px var(--shade)); }
   @keyframes ac-throw {
     0% {
       translate: var(--dx) var(--dy);

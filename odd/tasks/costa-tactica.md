@@ -20,10 +20,10 @@ S6. 7.- "**Conservaría Harbor at Night**  " ya que en (1) tenemos algo como "
 Scope: current web surfaces. Preserve the dark preset b1GM7HHdg as defined by shadcn 4.24.1; improve hierarchy through variants and derived colors, not replacements. Use shared game roles for seats and art; retain shapes, labels and game behavior. Verify source discipline, contrast, interaction and responsive rendering. Art direction, not pixel-for-pixel copies of concepts.
 
 ## Tasks
-- [ ] T1 S2 S5 S6 inline active — restore and lock original palette, derive shared materials, controls, depth and typography; common dependency, parent owns shared files.
-- [ ] T2 S1 S2 S5 delegated pending — depth, terrain, markers and SVG/WebGL paint on Coast; parallel disjoint board surface.
-- [ ] T3 S1 S2 S5 delegated pending — align Atlas, Estuary and Three Ports charts and controls; parallel disjoint legacy surface.
-- [ ] T4 S1 S2 S6 delegated pending — lobby, HUD, game actions, trade and forms; parallel disjoint Coast controls.
+- [x] T1 S2 S5 S6 inline 9200550 — restore and lock original palette, derive shared materials, controls, depth and typography; common dependency, parent owns shared files.
+- [ ] T2 S1 S2 S5 delegated active — depth, terrain, markers and SVG/WebGL paint on Coast; parallel disjoint board surface.
+- [ ] T3 S1 S2 S5 delegated active — align Atlas, Estuary and Three Ports charts and controls; parallel disjoint legacy surface.
+- [ ] T4 S1 S2 S6 delegated active — lobby, HUD, game actions, trade and forms; parallel disjoint Coast controls.
 - [ ] T5 S1 S2 S3 S4 S5 S6 inline pending — integrate original illustrations, automatic source guard, responsive iterations, full checks, docs and handoff; depends on T1–T4.
 
 ## Log
@@ -42,3 +42,4 @@ L1 4.- "**Elegiría A como dirección principal**, incorporando la profundidad d
 - **Jerarquía:** «Salir de la sala» utiliza el mismo ámbar que «Crear sala privada»." entonces fijate si esa paleta puede mejorarse y mejorala
 
 L2. Baseline clean. RDD off globally (disabled/unmanaged). Installed CLI confirmed Lyra/mauve/blue/amber, small, bold; pinned registry themes.ts and config.ts define original colors. Existing 5 browser theme checks passed on prior dist. Shared vocabulary first; disjoint migrations need several minutes each. Art and source guard are integrated last. No game-rule or deployment work.
+L3. T1 RED both preset hash and accessible roles failed before implementation; GREEN both passed after Vite build. 264 authored changed lines. T2–4 start together on shared materials; no overlapping edits. RDD disabled/unmanaged. Risk: item 3 (shared primitive presentation across routes); independent integrated check planned.
