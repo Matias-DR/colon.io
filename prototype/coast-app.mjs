@@ -380,22 +380,21 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     confirm.dataset.index=index;
     confirm.querySelector('[data-amount]').textContent='+'+count;
   }
-  function cancelArmy() {
+  function cancelBoardAction() {
     selection=null;
+    mode=null;
     render();
   }
   function backArmy() {
-    if(selection.to) selection={board,from:selection.from};
-    else selection=selection.from && match.state.phase!=='roll'?{board,recruiting:selection.recruiting}:null;
+    if(!selection.recruiting || !selection.from) return cancelBoardAction();
+    selection={board,recruiting:true};
     render();
   }
   root.addEventListener('click',event=>{
     const target=event.target.closest?.('[data-ui], #coast-map [data-kind][data-id]');
-    if(selection && !selection.recruiting && match.state.phase==='main' && event.target.closest('.ac-mapwrap')) {
+    if((selection || mode) && event.target.closest('.ac-mapwrap')) {
       if(pan.dragged || suspended || !canPlay()) return;
-      if(target?.dataset.ui==='army-site') pickArmySite(target.dataset.site);
-      else if(!event.target.closest('.army-pin.selected, .army-route, [data-ui]')) backArmy();
-      return;
+      if(!target && !event.target.closest('.army-pin.selected, .army-route')) return cancelBoardAction();
     }
     if(!target)return;
     if(!target.dataset.ui){
@@ -429,10 +428,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     else if(discard && ui==='discard-confirm' && !target.disabled) play({type:'discard-set',cards:{...discard}});
     else if(ui==='army'||ui==='recruit'){selection={board,recruiting:ui==='recruit'};render();}
     else if(ui==='army-site')pickArmySite(target.dataset.site);
-    else if(ui==='army-cancel' && selection?.to)cancelArmy();
+    else if(ui==='army-cancel' && selection?.to)cancelBoardAction();
     else if(ui==='army-back' && selection)backArmy();
     else if(ui==='act')play(legal[Number(target.dataset.index)]);
-    else if(ui==='cancel'){mode=null;render();}
+    else if(ui==='cancel')cancelBoardAction();
     else if(ui==='build'){const type=target.dataset.build;if(type==='buy')play(legal.find(a=>a.type==='buy'));else{ mode=type;render();}}
     else if(ui==='trade')trade();
     else if(ui==='dev')card(target.dataset.card);
@@ -449,7 +448,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       pickArmySite(army.dataset.site);
       return;
     }
-    if(selection && e.key==='Escape' && !suspended){cancelArmy();return;}
+    if(selection && e.key==='Escape' && !suspended){cancelBoardAction();return;}
     const site=e.target.closest?.('#coast-map [data-kind][data-id]');
     if(site && ['Enter',' '].includes(e.key)){e.preventDefault();if(canPlay() && !suspended && site.dataset.kind===panel.kind)pick(site.dataset.id);}
   });

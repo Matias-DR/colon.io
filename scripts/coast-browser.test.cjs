@@ -327,7 +327,7 @@ test('the Army X cancels the whole order without moving troops or spending an or
   assert.ok(await page.locator('[data-site=v31]').isVisible());
 });
 
-test('army targeting steps back only on unrelated board clicks, never on panning', async t => {
+test('army targeting cancels completely on one unrelated board click at any step, never on panning', async t => {
   const page = await open(t, 1280, 'conquest');
   const map = page.locator('.ac-mapwrap');
   const outside = () => map.click({position:{x:120,y:140}});
@@ -335,6 +335,16 @@ test('army targeting steps back only on unrelated board clicks, never on panning
   const destination = page.locator('[data-site=t6]');
   const army = page.locator('[data-ui=army]');
   await page.locator('.ac-roll').click();
+  const troops = page.locator('[data-army=v31] .army-count');
+  const before = await troops.textContent();
+  const cancelOutside = async () => {
+    await outside();
+    assert.ok(await army.isVisible());
+    assert.match(await army.textContent(), /2\/2/);
+    assert.equal(await page.locator('.ac-orders, [data-site], .army-route').count(), 0);
+    assert.equal(await troops.textContent(), before);
+    assert.equal(await page.locator('[data-army=t6]').count(), 0);
+  };
   await army.click();
   assert.equal(await page.locator('#coast-command').innerHTML(), '');
   await origin.click();
@@ -349,14 +359,49 @@ test('army targeting steps back only on unrelated board clicks, never on panning
   await page.mouse.move(430, 270, {steps:5});
   await page.mouse.up();
   assert.ok(await page.locator('[data-order=march]').isVisible());
+  await cancelOutside();
+  await army.click();
+  await origin.click();
+  await cancelOutside();
+  await army.click();
+  await cancelOutside();
+});
+
+test('an unrelated board click cancels troop placement and recruitment without spending troops or resources', async t => {
+  const page = await open(t, 1280, 'conquest');
+  const outside = () => page.locator('.ac-mapwrap').click({position:{x:120,y:140}});
+  const troops = page.locator('[data-army=v31] .army-count');
+  const before = await troops.textContent();
+  await page.locator('[data-site=v31]').click();
   await outside();
-  assert.equal(await page.locator('.ac-orders').count(), 0);
-  assert.ok(await destination.isVisible());
+  assert.ok(await page.locator('.ac-roll').isVisible());
+  assert.equal(await troops.textContent(), before);
+  await page.locator('.ac-roll').click();
+  const afterRoll = await troops.textContent();
+  const recruit = page.locator('[data-build=recruit]');
+  await recruit.click();
+  await page.locator('[data-site=v31]').click();
   await outside();
-  assert.ok(await origin.isVisible());
-  await outside();
-  assert.match(await army.textContent(), /2\/2/);
-  assert.equal(await page.locator('[data-army=t6]').count(), 0);
+  assert.equal(await page.locator('.ac-orders, [data-site]').count(), 0);
+  assert.ok(await recruit.isEnabled());
+  assert.equal(await troops.textContent(), afterRoll);
+});
+
+test('an unrelated board click cancels optional construction but not required setup', async t => {
+  const setup = await open(t, 1280, 'opening');
+  const outside = page => page.locator('.ac-mapwrap').click({position:{x:120,y:140}});
+  const choices = setup.locator('#coast-map [data-kind=vertex]');
+  const before = await choices.count();
+  assert.ok(before > 0);
+  await outside(setup);
+  assert.equal(await choices.count(), before);
+  const page = await open(t, 1280, 'build');
+  const city = page.locator('[data-build=city]');
+  await city.click();
+  await outside(page);
+  assert.ok(await city.isVisible());
+  assert.ok(await city.isEnabled());
+  assert.equal(await page.locator('#coast-map [data-kind]').count(), 0);
 });
 
 test('a mandatory reserve stays outside the Army carousel', async t => {
@@ -396,6 +441,9 @@ test('compact screens keep highlighted army sites clear of panels until confirma
   await page.locator('[data-site="t6"]').click();
   await page.locator('[data-slot=carousel]').waitFor();
   await page.locator('.ac-mapwrap').click({ position:{x:8,y:8} });
+  assert.ok(await army.isVisible());
+  await army.click();
+  await page.locator('[data-site="v31"]').press('Enter');
   await page.locator('[data-site="t6"]').press('Space');
   await page.locator('[data-slot=carousel]').waitFor();
   await page.keyboard.press('Escape');

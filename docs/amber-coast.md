@@ -22,11 +22,14 @@ you issue orders. The turn timer stays visible.
 Choose how many troops to leave behind with the carousel. If the route requires
 a reserve, the carousel counts only **extra** troops: zero sends everyone free
 to move. Check the odds before combat and press **✓** to confirm.
-Press **×** or **Esc** to cancel the entire order and return to the turn actions.
-Tap an unrelated spot on the board to go back just one step. Neither spends
-an order. Dragging the map keeps your selection. The voyage log shows
+Press **×** or **Esc** to cancel the entire order without spending it. The voyage log shows
 the battle result; expand **Battle rolls** for every comparison. The star next
 to a player's troop total marks Dominion. See [Conquest rules](coast-conquest.md).
+
+**Cancel a board action:** tap an unrelated spot on the board to cancel the
+whole action, whether you're placing troops, recruiting, issuing an army order
+or building during your turn. Dragging the map keeps your selection. Required
+moves such as initial setup cannot be canceled.
 
 **Choose the rules:** after creating a room, select **Edit rules** before starting. Set the mode, player limit, seconds per turn, points to win, hand limit on a seven, island seed and whether players can trade. Leave the seed blank for a random island. **Reset defaults** updates the draft; **Save rules** shares it with everyone. **Cancel** keeps the last saved rules. Guests can read the rules, but only the host can edit them. See [limits and defaults](private-online-rooms.md#interface-v1) and [rule effects](coast-match-rules.md). No account is needed.
 
