@@ -19,7 +19,7 @@ function coast(radius, scale, phase = 0) {
 }
 
 const land = coast(345, 1) + coast(159, 0.65, 2);
-const colors = ["#ba9063", "#77916a", "#9fafa4", "#c5a169", "#758f73", "#b18370"];
+const colors = ["var(--wood)", "var(--leaf)", "var(--ore)", "var(--sand)", "var(--wool)", "var(--brick)"];
 const gates = Object.values(routes).filter(({ kind }) => kind === "gate");
 
 function tokenPoint(site, seat) {
@@ -31,13 +31,13 @@ export function mountAtlasChart(viewport, selectLeg) {
   viewport.innerHTML = `<svg class="atlas-chart" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="atlas-chart-name">
     <title id="atlas-chart-name"></title>
     <defs>
-      <radialGradient id="atlas-water"><stop stop-color="#255b57"/><stop offset="100%" stop-color="#173a38"/></radialGradient>
+      <radialGradient id="atlas-water"><stop stop-color="var(--sea)"/><stop offset="100%" stop-color="var(--sea-deep)"/></radialGradient>
       <pattern id="atlas-soundings" width="28" height="28" patternUnits="userSpaceOnUse">
-        <circle cx="5" cy="5" r="1" fill="#e3d7ae" opacity=".22"/>
-        <path d="M18 16h6m-3-3v6" stroke="#b1c6ad" opacity=".14"/>
+        <circle cx="5" cy="5" r="1" fill="var(--sand)" opacity=".22"/>
+        <path d="M18 16h6m-3-3v6" stroke="var(--foam)" opacity=".14"/>
       </pattern>
       <pattern id="atlas-grid" width="38" height="44" patternUnits="userSpaceOnUse">
-        <path d="M19 0 38 11v22L19 44 0 33V11ZM0 11v22m38-22v22" stroke="#2d4638" stroke-width=".8" opacity=".26" fill="none"/>
+        <path d="M19 0 38 11v22L19 44 0 33V11ZM0 11v22m38-22v22" stroke="var(--ink)" stroke-width=".8" opacity=".26" fill="none"/>
       </pattern>
       <clipPath id="atlas-coast"><path d="${land}" clip-rule="evenodd"/></clipPath>
     </defs>

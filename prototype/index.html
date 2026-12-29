@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <meta name="color-scheme" content="dark">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101b23">
   <link rel="stylesheet" href="./theme.css">
   <title>Amber Coast — COLONYWAR</title>
   <link rel="icon" href="data:,">
@@ -48,11 +47,11 @@
           <svg viewBox="0 0 640 244" preserveAspectRatio="none" role="img" aria-labelledby="map-title">
             <title id="map-title" data-i18n="mapTitle">Bases A, B and C lead to the Junction. Three routes go from there to the Market: Stone Ford, Harbor Ferry and Ridge Road.</title>
             <defs>
-              <pattern id="soundings" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r=".55" fill="#d5ecd4"/></pattern>
-              <radialGradient id="estuary-depth"><stop stop-color="#235957"/><stop offset="1" stop-color="#163e3d"/></radialGradient>
+              <pattern id="soundings" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r=".55" fill="var(--foam)"/></pattern>
+              <radialGradient id="estuary-depth"><stop stop-color="var(--sea)"/><stop offset="1" stop-color="var(--sea-deep)"/></radialGradient>
               <linearGradient id="terrain-fade" x2="0" y2="100%">
-                <stop stop-color="white" stop-opacity="0"/><stop offset=".07" stop-color="white"/>
-                <stop offset=".94" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+                <stop stop-color="var(--paper)" stop-opacity="0"/><stop offset=".07" stop-color="var(--paper)"/>
+                <stop offset=".94" stop-color="var(--paper)"/><stop offset="1" stop-color="var(--paper)" stop-opacity="0"/>
               </linearGradient>
               <mask id="terrain-fringe" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="244">
                 <rect width="640" height="244" fill="url(#terrain-fade)"/>

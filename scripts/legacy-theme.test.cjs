@@ -23,3 +23,12 @@ test("the shared control layer survives language changes and starting Three Port
   assert.equal(await page.locator("button:not([data-slot=button],[data-slot=select-trigger])").count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
+
+test("legacy source shares material roles without private color definitions", () => {
+  const fs = require("node:fs");
+  const files = ["prototype/styles.css", "prototype/three-ports.css", "prototype/index.html"];
+  const source = files.map(file => fs.readFileSync(file, "utf8")).join("\n");
+  assert.doesNotMatch(source, /#[\da-f]{3,8}\b|\bhsl\(|--(?:ink|panel|sand|line)\s*:/i);
+  assert.match(source, /var\(--player-0\)/);
+  assert.match(source, /var\(--panel-face\)/);
+});

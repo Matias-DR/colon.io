@@ -21,7 +21,7 @@ Scope: current web surfaces. Preserve the dark preset b1GM7HHdg as defined by sh
 
 ## Tasks
 - [x] T1 S2 S5 S6 inline 9200550 — restore and lock original palette, derive shared materials, controls, depth and typography; common dependency, parent owns shared files.
-- [ ] T2 S1 S2 S5 delegated active — depth, terrain, markers and SVG/WebGL paint on Coast; parallel disjoint board surface.
+- [x] T2 S1 S2 S5 delegated 23a90e0 — depth, terrain, markers and SVG/WebGL paint on Coast; parallel disjoint board surface.
 - [ ] T3 S1 S2 S5 delegated active — align Atlas, Estuary and Three Ports charts and controls; parallel disjoint legacy surface.
 - [x] T4 S1 S2 S6 delegated e03f050 — lobby, HUD, game actions, trade and forms; parallel disjoint Coast controls.
 - [ ] T5 S1 S2 S3 S4 S5 S6 inline pending — integrate original illustrations, automatic source guard, responsive iterations, full checks, docs and handoff; depends on T1–T4.
@@ -44,3 +44,4 @@ L1 4.- "**Elegiría A como dirección principal**, incorporando la profundidad d
 L2. Baseline clean. RDD off globally (disabled/unmanaged). Installed CLI confirmed Lyra/mauve/blue/amber, small, bold; pinned registry themes.ts and config.ts define original colors. Existing 5 browser theme checks passed on prior dist. Shared vocabulary first; disjoint migrations need several minutes each. Art and source guard are integrated last. No game-rule or deployment work.
 L3. T1 RED both preset hash and accessible roles failed before implementation; GREEN both passed after Vite build. 264 authored changed lines. T2–4 start together on shared materials; no overlapping edits. RDD disabled/unmanaged. Risk: item 3 (shared primitive presentation across routes); independent integrated check planned.
 L4. T4 RED seat colors; isolated build + 3/3 green. Resolved local --edge shadowing; integrated hierarchy probe green. RDD disabled/unmanaged.
+L5. T2 RED missing depths and 3D paint. Isolated 3D green; sea awaited T4. Integrated build + 2/2 green after paint caching and T4. RDD disabled/unmanaged.

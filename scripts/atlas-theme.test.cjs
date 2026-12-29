@@ -31,3 +31,12 @@ test("the public Atlas route renders dark semantic panels and usable mobile dial
     await web.close();
   }
 });
+
+test("Atlas source uses shared material and categorical roles", () => {
+  const fs = require("node:fs");
+  const css = fs.readFileSync("prototype/atlas.css", "utf8");
+  const chart = fs.readFileSync("prototype/atlas-chart.mjs", "utf8");
+  assert.doesNotMatch(css + chart, /#[\da-f]{3,8}\b|\boklch\(|\bvar\(--chart-\d\)/i);
+  for (let i = 0; i < 3; i++) assert.match(css, new RegExp("var\\(--player-" + i + "\\)"));
+  assert.match(css, /var\(--relief\)/);
+});

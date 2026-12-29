@@ -4,13 +4,13 @@
 [data-board="three-ports-v1"] .track:not(.port-track),
 [data-board="three-ports-v1"] .nodes rect { display: none; }
 
-.port-track { stroke: #9ae5d0; stroke-width: 3.5; }
-.port-track[data-kind="trail"] { stroke: #e2bd7c; stroke-width: 2.5; stroke-dasharray: 4 5; }
-.port-track.closed { stroke: #e7ad80; stroke-dasharray: 8 8; }
+.port-track { stroke: var(--foam); stroke-width: 3.5; }
+.port-track[data-kind="trail"] { stroke: var(--sand); stroke-width: 2.5; stroke-dasharray: 4 5; }
+.port-track.closed { stroke: var(--destructive); stroke-dasharray: 8 8; }
 .port-track.is-related:not(.marked) { stroke-width: 5; }
 .port-marker {
-  fill: #2e5144;
-  stroke: #f5d293;
+  fill: var(--wood);
+  stroke: var(--sand);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
@@ -42,20 +42,20 @@
 }
 .port-control strong {
   display: block;
-  font: 700 clamp(.75rem, 2.9cqi, .99rem)/1.12 var(--serif);
+  font: 700 clamp(.75rem, 2.9cqi, .99rem)/1.12 var(--font-ui);
 }
 .port-control span {
   display: block;
   margin-block-start: .2rem;
-  color: #dfebe1;
-  font: 650 clamp(.65rem, 2.8cqi, .79rem)/1.15 var(--mono);
+  color: var(--foreground);
+  font: 650 clamp(.65rem, 2.8cqi, .79rem)/1.15 var(--font-numbers);
 }
 .port-destination {
   inline-size: min(22cqi, 9rem);
 }
-.port-destination .port-count { color: #ffddab; }
-.port-route[data-seat] strong { color: var(--seat-accent, #f6deb0); }
-.port-route[data-kind="trail"] { border-color: var(--chart-3); }
+.port-destination .port-count { color: var(--gold); }
+.port-route[data-seat] strong { color: var(--seat-accent, var(--gold)); }
+.port-route[data-kind="trail"] { border-color: var(--sand); }
 .port-route[data-state="closed"] { border-color: var(--destructive); border-style: dashed; }
 .port-route[data-state="closed"] .port-route-state { color: var(--destructive-foreground); }
 .port-route-state .port-cargo {
@@ -65,11 +65,11 @@
   block-size: .95rem;
   margin: 0 .08rem;
   border-radius: 50%;
-  color: #162521;
+  color: var(--ink);
   background: var(--seat-accent);
-  font: 800 .65rem/1 var(--mono);
+  font: 800 .65rem/1 var(--font-numbers);
 }
-.port-control.is-related { border-color: var(--primary); }
+.port-control.is-related { border-color: var(--gold); }
 .port-control[aria-pressed="true"] { outline: 2px solid var(--ring); outline-offset: 1px; z-index: 1; }
 .port-control:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; z-index: 2; }
 .port-control:disabled { cursor: default; }
