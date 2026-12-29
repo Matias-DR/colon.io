@@ -22,6 +22,39 @@ function opening(match, players) {
   assert.equal(sites.length > 0, true);
 }
 
+test('one reinforcement action places the selected count, preserves limits and restores old single placements', () => {
+  const game = createOnlineMatch({ players:2, seed:'reinforcement', settings:{mode:'conquest'}, random:()=>0 });
+  opening(game, 2);
+  const saved = game.checkpoint();
+  const [first, second] = game.view(0).legal.filter(a=>a.type==='reinforce');
+  saved.state.military.reinforcements = 3;
+  saved.state.military.garrisons[first.vertex] = 5;
+  const match = restoreOnlineMatch(saved);
+  const counts = site => match.view(0).legal.filter(a=>a.type==='reinforce' && a.vertex===site.vertex).map(a=>a.count ?? 1);
+  assert.deepEqual(counts(first), [1]);
+  assert.deepEqual(counts(second), [1,2,3]);
+  const before = match.checkpoint();
+  for (const count of [0,-1,1.5,'2',null,4]) assert.equal(match.act(0,{...second,count}),false);
+  assert.equal(match.act(1,{...second,count:2}),false);
+  assert.equal(match.act(0,{...first,count:2}),false);
+  assert.deepEqual(match.checkpoint(),before);
+  const place = {...second,count:2};
+  assert.ok(match.act(0,place));
+  const after = match.checkpoint();
+  assert.equal(after.nextEvent,before.nextEvent+1);
+  assert.equal(after.state.military.garrisons[second.vertex],4);
+  assert.equal(after.state.military.reinforcements,1);
+  assert.deepEqual(restoreOnlineMatch(after).view(1).journal.at(-1).a,place);
+  assert.deepEqual(counts(second),[1]);
+  assert.equal(match.act(0,place),false);
+  assert.ok(match.act(0,{type:'reinforce',vertex:first.vertex}));
+  const restored = restoreOnlineMatch(match.checkpoint()).view(0);
+  assert.equal(restored.state.military.garrisons[first.vertex],6);
+  assert.equal(restored.state.military.reinforcements,0);
+  assert.equal(restored.legal.some(a=>a.type==='reinforce'),false);
+  assert.equal(restored.state.phase,'roll');
+});
+
 test('restoring with room settings enforces rules without changing checkpoint or view shapes', () => {
   const settings = { victoryPoints: 5, discardLimit: 3, playerTrades: false };
   const game = createOnlineMatch({ players: 2, seed: 'settings', settings, random: () => 0 });

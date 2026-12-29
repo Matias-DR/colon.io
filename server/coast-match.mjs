@@ -47,9 +47,10 @@ function validAction(action, vertexCount, edgeCount, tileCount, playerCount) {
   const location = value => typeof value === 'string' && /^(v|t)(0|[1-9]\d*)$/.test(value)
     && (value[0] === 'v' ? index(Number(value.slice(1)), vertexCount) : index(Number(value.slice(1)), tileCount));
   switch (action.type) {
-    case 'settlement': case 'city':
-      return exact(['type', 'vertex']) && index(action.vertex, vertexCount);
-    case 'reinforce': case 'recruit': case 'muster':
+    case 'reinforce':
+      return index(action.vertex, vertexCount) && (exact(['type','vertex']) ||
+        (exact(['type','vertex','count']) && Number.isInteger(action.count) && action.count >= 1 && action.count <= 3));
+    case 'settlement': case 'city': case 'recruit': case 'muster':
       return exact(['type', 'vertex']) && index(action.vertex, vertexCount);
     case 'march': case 'attack': case 'siege':
       return exact(['type', 'from', 'to', 'count']) && location(action.from) && location(action.to)
@@ -260,6 +261,7 @@ function safeEvent(action) {
   const event = { type: action.type };
   if (action.player !== undefined) event.player = action.player;
   if (['reinforce', 'recruit', 'muster'].includes(action.type)) event.vertex = action.vertex;
+  if (action.type === 'reinforce' && own(action, 'count')) event.count = action.count;
   if (['march', 'attack', 'siege'].includes(action.type)) {
     Object.assign(event, { from: action.from, to: action.to, count: action.count });
   }

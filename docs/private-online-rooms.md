@@ -61,7 +61,10 @@ Conquest adds public `state.military`: garrisons, tile control, sieges, orders,
 reinforcements, Dominion and the last battle. Military journal actions include
 their public vertex or source, destination and count. Attack and siege entries
 also include resolved battle dice and outcome. Other seats' hands remain
-private. `reinforce`, `recruit` and `muster` take a numeric `vertex`; `march`,
+private. `reinforce`, `recruit` and `muster` take a numeric `vertex`.
+Only `reinforce` also accepts an optional integer `count` from 1 to 3
+(default 1), limited by the remaining grant and free space at the base.
+The whole placement produces one journal entry. `march`,
 `attack` and `siege` take `from` and `to` IDs (`v0` or `t0` style) and an integer
 `count`. Only legal commands for the acting seat are accepted.
 

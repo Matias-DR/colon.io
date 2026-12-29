@@ -147,17 +147,23 @@ function canPay(state,seat,cost) {
   return Object.entries(cost).every(([r,n])=>state.players[seat].resources[r]>=n);
 }
 const COST2={wheat:1,sheep:1}, COST4={wheat:2,ore:1};
+export { COST2 as RECRUIT_COST, COST4 as MUSTER_COST };
+
+// A missing count is the original single-troop order.
+const placementCount = a => a.type==='reinforce' ? (Object.hasOwn(a,'count') ? a.count : 1)
+  : a.type==='recruit' ? 2 : 4;
 
 function legalOrder(a,board,state,m) {
   const seat=state.turn;
   if(a.type==='reinforce'||a.type==='recruit'||a.type==='muster'){
-    if(!keys(a,['type','vertex'])) return false;
+    const counted=a.type==='reinforce' && Object.hasOwn(a,'count');
+    if(!keys(a,counted ? ['type','vertex','count'] : ['type','vertex'])) return false;
     if(!integer(a.vertex)) return false;
     const b=state.buildings[a.vertex];
     if(b?.owner!==seat) return false;
-    const count=a.type==='reinforce'?1:a.type==='recruit'?2:4;
-    if(m.garrisons[a.vertex]+count>CAP[b.kind]) return false;
-    if(a.type==='reinforce') return state.phase==='roll'&&m.reinforcements>0;
+    const count=placementCount(a);
+    if(!integer(count)||count<1||m.garrisons[a.vertex]+count>CAP[b.kind]) return false;
+    if(a.type==='reinforce') return state.phase==='roll'&&count<=m.reinforcements;
     return state.phase==='main'&&(a.type!=='muster'||b.kind==='city')
       &&canPay(state,seat,a.type==='recruit'?COST2:COST4);
   }
@@ -178,8 +184,18 @@ function legalOrder(a,board,state,m) {
 
 export function militaryActions(board,state,m) {
   const actions=[];
-  if(state.phase==='roll'||state.phase==='main') {
-    for(const v of board.vertices) for(const type of ['reinforce','recruit','muster']){
+  if(state.phase==='roll') {
+    for(const {id:vertex} of board.vertices) {
+      for(let count=1;count<=m.reinforcements;count++) {
+        const a=count===1 ? {type:'reinforce',vertex} : {type:'reinforce',vertex,count};
+        if(!legalOrder(a,board,state,m)) break;
+        actions.push(a);
+      }
+    }
+    return actions;
+  }
+  if(state.phase==='main') {
+    for(const v of board.vertices) for(const type of ['recruit','muster']){
       const a={type,vertex:v.id};
       if(legalOrder(a,board,state,m)) actions.push(a);
     }
@@ -254,9 +270,10 @@ function cleanSieges(m) {
 export function applyMilitary(a,board,state,m,random,pay) {
   if(!legalOrder(a,board,state,m)) return false;
   if(['reinforce','recruit','muster'].includes(a.type)){
-    if(a.type==='reinforce') m.reinforcements--;
+    const count=placementCount(a);
+    if(a.type==='reinforce') m.reinforcements-=count;
     else pay(state.turn,a.type==='recruit'?COST2:COST4);
-    m.garrisons[a.vertex]+=a.type==='reinforce'?1:a.type==='recruit'?2:4;
+    m.garrisons[a.vertex]+=count;
     return true;
   }
   const from=node(a.from,board,state,m),to=node(a.to,board,state,m);
