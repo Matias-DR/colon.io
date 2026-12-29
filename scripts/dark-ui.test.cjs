@@ -22,7 +22,8 @@ test('Coast has one dark palette and readable action, text and chart colors unde
       const css = getComputedStyle(document.documentElement);
       const ctx = document.createElement('canvas').getContext('2d');
       const palette = Object.fromEntries(['background','foreground','card','muted-foreground',
-        'primary','primary-foreground','ring', ...[1,2,3,4,5].map(n => 'chart-'+n)].map(key => {
+        'primary','primary-foreground','ring','focus', ...[1,2,3,4,5].map(n => 'chart-'+n),
+        ...[0,1,2,3].map(n => 'player-'+n), 'leaf'].map(key => {
           const value = css.getPropertyValue('--'+key).trim();
           if (!value || !CSS.supports('color', value)) return [key, null];
           ctx.fillStyle = value;
@@ -43,11 +44,13 @@ test('Coast has one dark palette and readable action, text and chart colors unde
       return rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
     };
     for (const [ink, surface, ratio] of [['foreground','background',4.5], ['muted-foreground','card',4.5],
-      ['primary-foreground','primary',4.5], ['ring','background',3], ...[1,2,3,4,5].map(n=>['chart-'+n,'card',3])]) {
+      ['primary-foreground','primary',4.5], ['ring','background',3], ['focus','card',3],
+      ...['player-0','player-1','player-2','player-3','leaf'].map(key=>[key,'card',3])]) {
       const [a,b] = [luminance(p[ink]),luminance(p[surface])].sort((a,b)=>b-a);
       assert.ok((a+.05)/(b+.05) >= ratio, ink+' on '+surface);
     }
     assert.equal(new Set([1,2,3,4,5].map(n=>p['chart-'+n].join(','))).size, 5);
+    assert.equal(new Set([0,1,2,3].map(n=>p['player-'+n].join(','))).size, 4);
     await page.close();
   }
 });

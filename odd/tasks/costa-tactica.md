@@ -1,0 +1,44 @@
+# Costa Táctica — shared game UI, original Lyra colors
+Branch: feat/costa-tactica from 3846fd0 · ask-on-risk · ~1,650 authored lines forecast · local commits only.
+Checks: npm test, npm run build, npm run test:browser, focused CSS and Chromium probes.
+
+## Specs
+S1. 4.- "**Elegiría A como dirección principal**, incorporando la profundidad de las piezas de B y la limpieza visual de C para formularios y configuraciones.  " ok vayamos por esto
+
+S2. 5.- unificar la paleta y los estilos de manera que no se repitan colores ni ningun otor estilo, deben compartirse y poder reutilizarse cada variable
+
+S3. 6.- me parece bien, teniendo en cuenta lo anterior, quisiera que tomes este plan y te definas todas las tareas que creas necesarias y que realices las iteraciones que tambien crea necesarias para llegar a resultados
+
+S4. 7.- agregar esa comprobacion automatica
+
+S5. 1.- "pero sus colores originales fueron reemplazados deliberadamente" esto no debe ocurrir y no debe pasar en adelante tampoco
+
+S6. 7.- "**Conservaría Harbor at Night**  " ya que en (1) tenemos algo como "
+
+- **Jerarquía:** «Salir de la sala» utiliza el mismo ámbar que «Crear sala privada»." entonces fijate si esa paleta puede mejorarse y mejorala
+
+Scope: current web surfaces. Preserve the dark preset b1GM7HHdg as defined by shadcn 4.24.1; improve hierarchy through variants and derived colors, not replacements. Use shared game roles for seats and art; retain shapes, labels and game behavior. Verify source discipline, contrast, interaction and responsive rendering. Art direction, not pixel-for-pixel copies of concepts.
+
+## Tasks
+- [ ] T1 S2 S5 S6 inline active — restore and lock original palette, derive shared materials, controls, depth and typography; common dependency, parent owns shared files.
+- [ ] T2 S1 S2 S5 delegated pending — depth, terrain, markers and SVG/WebGL paint on Coast; parallel disjoint board surface.
+- [ ] T3 S1 S2 S5 delegated pending — align Atlas, Estuary and Three Ports charts and controls; parallel disjoint legacy surface.
+- [ ] T4 S1 S2 S6 delegated pending — lobby, HUD, game actions, trade and forms; parallel disjoint Coast controls.
+- [ ] T5 S1 S2 S3 S4 S5 S6 inline pending — integrate original illustrations, automatic source guard, responsive iterations, full checks, docs and handoff; depends on T1–T4.
+
+## Log
+L1 4.- "**Elegiría A como dirección principal**, incorporando la profundidad de las piezas de B y la limpieza visual de C para formularios y configuraciones.  " ok vayamos por esto
+
+5.- unificar la paleta y los estilos de manera que no se repitan colores ni ningun otor estilo, deben compartirse y poder reutilizarse cada variable
+
+6.- me parece bien, teniendo en cuenta lo anterior, quisiera que tomes este plan y te definas todas las tareas que creas necesarias y que realices las iteraciones que tambien crea necesarias para llegar a resultados
+
+7.- agregar esa comprobacion automatica
+
+1.- "pero sus colores originales fueron reemplazados deliberadamente" esto no debe ocurrir y no debe pasar en adelante tampoco
+
+7.- "**Conservaría Harbor at Night**  " ya que en (1) tenemos algo como "
+
+- **Jerarquía:** «Salir de la sala» utiliza el mismo ámbar que «Crear sala privada»." entonces fijate si esa paleta puede mejorarse y mejorala
+
+L2. Baseline clean. RDD off globally (disabled/unmanaged). Installed CLI confirmed Lyra/mauve/blue/amber, small, bold; pinned registry themes.ts and config.ts define original colors. Existing 5 browser theme checks passed on prior dist. Shared vocabulary first; disjoint migrations need several minutes each. Art and source guard are integrated last. No game-rule or deployment work.

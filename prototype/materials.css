@@ -1,0 +1,52 @@
+/* Costa Táctica. The preset owns color; the game owns what each color means. */
+:root {
+  --ink: var(--background);
+  --paper: var(--primary-foreground);
+  --gold: var(--chart-1);
+  --focus: color-mix(in oklab, var(--sidebar-primary), var(--foreground) 64%);
+  --line: color-mix(in oklab, var(--ring) 65%, var(--card));
+  --shade: color-mix(in srgb, var(--ink) 60%, transparent);
+  --veil: color-mix(in srgb, var(--ink) 76%, transparent);
+  --glint: color-mix(in srgb, var(--foreground) 22%, transparent);
+  --success: oklch(from var(--chart-2) l calc(c * .72) calc(h + 90));
+  --leaf: oklch(from var(--chart-1) calc(l - .06) calc(c * .78) calc(h + 40));
+
+  /* The five amber stops are a scale, not categorical player identities. */
+  --player-0: color-mix(in oklab, var(--destructive) 80%, var(--chart-2));
+  --player-1: var(--gold);
+  --player-2: oklch(from var(--sidebar-primary) calc(l + .16) calc(c * .62) calc(h + 39));
+  --player-3: oklch(from var(--success) calc(l + .05) c calc(h + 27));
+  --wood: var(--leaf);
+  --brick: var(--player-0);
+  --wool: var(--player-3);
+  --wheat: var(--gold);
+  --ore: var(--focus);
+  --sand: color-mix(in oklab, var(--gold) 48%, var(--paper));
+  --sea: oklch(from var(--primary) calc(l - .07) calc(c * .29) calc(h - 46));
+  --sea-deep: color-mix(in oklab, var(--sea) 65%, var(--ink));
+  --sea-light: color-mix(in oklab, var(--sea) 72%, var(--player-3));
+  --foam: color-mix(in oklab, var(--player-3) 32%, var(--paper));
+  --ocean: radial-gradient(ellipse at 48% 35%, var(--sea), var(--sea-deep));
+  --sky: radial-gradient(ellipse at 55% 0%, var(--sea-deep), var(--background) 70%);
+  --panel: color-mix(in oklab, var(--card) 72%, var(--sea-deep));
+  --raised: color-mix(in oklab, var(--secondary) 70%, var(--sea));
+  --panel-face: linear-gradient(var(--raised), var(--panel) 45%);
+  --bevel: inset 0 1px var(--glint), inset 0 -2px var(--shade);
+  --lift: 0 3px 0 var(--ink), 0 6px 12px var(--shade);
+  --relief: var(--bevel), var(--lift);
+  --inset: inset 0 2px 4px var(--shade);
+  --outline: 2px solid var(--focus);
+  --edge: 1px solid var(--line);
+  --rim: 2px solid var(--ink);
+  --round: 50%;
+  --pill: 999px;
+  --radius-control: var(--radius);
+  --radius-panel: calc(var(--radius) * 1.8);
+  --font-ui: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-numbers: ui-monospace, Consolas, monospace;
+  --weight-display: 700;
+  --tracking-display: -.035em;
+  --control-height: 44px;
+  --disabled: .55;
+  --snap: 120ms ease-out;
+}

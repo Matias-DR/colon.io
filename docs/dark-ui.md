@@ -1,15 +1,17 @@
-# Harbor at night
+# Costa Táctica
 
-Riskon has one visual theme, including on a device set to light mode. Action
-hierarchy comes from contrast, not a different skin for each game.
+The fixed dark [preset](../prototype/palette.css) is the single source of raw
+colors. Keep the original shadcn roles intact. [Game materials](../prototype/materials.css)
+derive light, depth, surfaces, seat colors and terrain from those roles. Reuse a
+role before adding one; keep layout and board geometry local.
 
-| Role | Token / color | Use |
+| Role | Variable | Use |
 | --- | --- | --- |
-| Open sea | `--background` · `#101b23` | Viewport and negative space |
-| Chart table | `--card` · `#182832` | Command, inventory and status panels |
-| Beacon amber | `--primary` · `#ffc269` | The main available action; dark ink on amber |
-| Sea glass | `--ring` · `#8de6db` | Keyboard focus, distinct from selection |
-| Game series | `--chart-1…5` · teal, coral, gold, lavender, leaf | Seat/route data, paired with labels, glyphs or line patterns |
+| Mauve | `--background`, `--card` | Shell and dialogs |
+| Blue | `--primary` + `--primary-foreground` | Main action; exit uses a secondary variant |
+| Amber | `--chart-1…5` | Ordered tones, not player identities |
+| Focus | `--focus` | Keyboard outline, distinct from selection |
+| Crews | `--player-0…3` | Matching marks, pieces and labels across views |
 
 ## Action feedback
 
@@ -31,10 +33,10 @@ styles alone would leave four component implementations to maintain.
 
 The [chosen preset](https://ui.shadcn.com/create?preset=b1GM7HHdg) decodes to
 Lyra, Space Grotesk, inherited headings, Lucide, small radii, default menu color
-and bold menu accent. Its original color choices were mauve, blue and amber.
-The maritime palette above replaces the **rendered** base, theme and chart;
-`components.json` keeps the registry's base identifier so future
-[shadcn CLI](https://ui.shadcn.com/docs/cli) additions remain compatible.
+and bold menu accent. The dark values follow the [4.24.1 registry](https://github.com/shadcn-ui/ui/blob/shadcn%404.24.1/apps/v4/registry/themes.ts)
+and its [theme composition](https://github.com/shadcn-ui/ui/blob/shadcn%404.24.1/apps/v4/registry/config.ts):
+mauve base, blue theme, amber chart scale and primary menu accent. The
+palette test pins these roles independently of shared game materials.
 
 - [Registry primitives](../prototype/components/ui/) are the shared source
   for buttons, cards, badges, labels, inputs, selects, tables,
@@ -63,7 +65,7 @@ The maritime palette above replaces the **rendered** base, theme and chart;
 - Only the UI surfaces are primitives. Hexes, pieces, dice and voyage paths
   are game content. Their geometry, hit targets and data do not depend on
   React, and seat and route meanings never depend on color alone.
-- Edit [the palette](../prototype/palette.css), not individual screen
+- Edit shared materials, not preset colors or individual screen
   backgrounds. [The Tailwind Vite integration](https://tailwindcss.com/docs/installation/using-vite)
   compiles the semantic utilities for the lobby and boards. The web build serves a same-origin WOFF2 with
   `font-src 'self'`.
