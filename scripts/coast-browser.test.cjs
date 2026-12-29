@@ -970,7 +970,7 @@ test('Year of Plenty still requires a pair and submits the chosen resources', as
   await form.waitFor({ state:'hidden' });
 });
 
-test('building and development choices use the resource card layout and keep their costs and counts', async t => {
+test('building and special choices use the resource card layout and keep their costs and counts', async t => {
   const page = await open(t, 1440, 'build');
   const builds = page.locator('[data-build]');
   assert.deepEqual(await builds.evaluateAll(cards => cards.map(card =>
@@ -978,8 +978,11 @@ test('building and development choices use the resource card layout and keep the
     ['1 Madera','1 Ladrillo'], ['1 Madera','1 Ladrillo','1 Lana','1 Trigo'],
     ['2 Trigo','3 Mineral'], ['1 Lana','1 Trigo','1 Mineral'],
   ]);
-  await page.locator('[data-build=buy]').click();
+  const special = page.locator('[data-build=buy]');
+  assert.equal(await special.locator('span:nth-child(2)').first().textContent(), 'Especial');
+  await special.click();
   assert.equal(await page.locator('[data-ui=dev] b').innerText(), '1');
+  assert.match(await page.locator('#coast-log li').first().textContent(), /Compra: Especial/);
   const cards = page.locator('[data-build], [data-ui=dev]');
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height:720 });

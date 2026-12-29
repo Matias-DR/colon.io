@@ -226,11 +226,16 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   font-size: .6875rem;
   font-weight: 600;
   text-align: center;
-  text-wrap: balance;
 }
 #amber-coast :is(.ac-build,.ac-card):disabled { opacity: .69; filter: saturate(.65); }
 #amber-coast :is(.ac-build,.ac-card):enabled:is(:hover,:focus-visible) { border-color: var(--resource); }
-.ac-build > span:nth-child(2) { color: var(--foreground); }
+.ac-build > span:nth-child(2) {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--foreground);
+}
 .ac-build small { display: flex; justify-content: center; gap: 2px; min-width: 0; }
 .ac-build[data-build=settlement] small { gap: 0; }
 .ac-cost {

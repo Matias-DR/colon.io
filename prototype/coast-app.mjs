@@ -32,7 +32,7 @@ function describe(entry,lang,table) {
   const labels={
     settlement:t('Founded a settlement','Fundación de un poblado'),city:t('Upgraded a settlement to a city','Mejora de poblado a ciudad'),
     road:t('Built a road','Construcción de un camino'),end:t('Ended the turn','Fin del turno'),
-    buy:t('Drew a development card','Compra de una carta de desarrollo'),accept:t('Accepted the offer','Oferta aceptada'),
+    buy:t('Bought: ','Compra: ')+label('buy',lang),accept:t('Accepted the offer','Oferta aceptada'),
     decline:t('Declined the trade','Intercambio rechazado'),robber:t('Moved the orc','Movimiento del orco'),
     discard:t('Discarded one card','Descarte de una carta'),steal:t('Stole a card from ','Robo de una carta a ')+seat(a.player,lang,table),
     'discard-set':t('Discarded cards','Descarte de cartas'),

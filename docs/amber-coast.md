@@ -38,7 +38,7 @@ You steal exactly one random resource card from the chosen adjacent rival. Each 
 
 **Discard on seven:** when it's your turn to discard, **Your resources** opens even if folded. Tap a resource once per card to set aside. The card shows how many remain available. Tap **−** below it to take one back. When **Selected** reaches the required total, press **Discard** to send the whole set. No cards leave your hand while you choose.
 
-**Roll and build:** after setup, the dice bounce until you hover or roll. Click either die directly on the chart (bottom center, just above your resources on phones), or focus the pair and press **Enter** or **Space**. The dice tumble across the chart and settle beside your seat after 1.5 and 1.62 seconds. With reduced motion, they wait without bouncing and glide straight to your seat in 1.5 seconds without spinning. Other players’ rolls appear beside their seats without animation. The faces and total stay with the roller until the turn ends, even during a trade. Building and development cards use the same layout as resources, with the cost or number held below the name.
+**Roll and build:** after setup, the dice bounce until you hover or roll. Click either die directly on the chart (bottom center, just above your resources on phones), or focus the pair and press **Enter** or **Space**. The dice tumble across the chart and settle beside your seat after 1.5 and 1.62 seconds. With reduced motion, they wait without bouncing and glide straight to your seat in 1.5 seconds without spinning. Other players’ rolls appear beside their seats without animation. The faces and total stay with the roller until the turn ends, even during a trade. Action cards show the cost below the name. Names stay on one line and end in an ellipsis if space runs out.
 
 **Watch the turn clock:** the bar under the turn heading empties over the configured turn time (default **1:30**). Each starting settlement and its road share that time. Later, rolling, trading, responding to offers and resolving a seven all use the same turn budget. At zero, the game declines pending offers, completes mandatory actions using the first legal choice, then passes. It does not buy anything. In [private rooms](private-online-rooms.md), the server keeps the clock even if you reload.
 
@@ -68,7 +68,7 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 **Your resources** stays fixed against the left and bottom edges, even when folded. This browser remembers folded sections across turns, language changes and reloads. If storage is unavailable, changes last only while the game is open.
 
-Owned development cards line up beneath resources. Look for the sword and shield (Knight), hammer (Road building), harvest basket (Year of plenty), coins (Monopoly) and star medal (Victory point). Each number shows how many you hold. Narrow layouts keep the icons and counts visible even when names do not fit.
+Choose **Special** to draw a card. Owned special cards line up beneath resources. Look for the sword and shield (Knight), hammer (Road building), harvest basket (Year of plenty), coins (Monopoly) and star medal (Victory point). Each number shows how many you hold. Narrow layouts keep the icons and counts visible even when names do not fit.
 
 **Reset layout:** Use the circular arrow next to the magnifying glass to restore the default folded sections without changing the match or zoom.
 
@@ -76,12 +76,12 @@ Owned development cards line up beneath resources. Look for the sword and shield
 | --- | --- |
 | Where to settle | Leave one empty junction between settlements. After setup, build onto your road network. The second setup settlement supplies one starting card per neighboring productive tile. |
 | When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the orc. Then trade and build in any order. |
-| What to pay | Road: timber + brick. Settlement: timber + brick + wool + grain. City: two grain + three ore. Development card: wool + grain + ore. |
+| What to pay | Road: timber + brick. Settlement: timber + brick + wool + grain. City: two grain + three ore. Special: wool + grain + ore. |
 | Whom to trade with | When player trades are on, open **Trade** and select the two people to offer to all other players. Tap a card under **You give** or **You ask for** to add one. Tap its selected quantity or right-click the card to remove one. **Have** shows your stock. Check both quantities, then **Send offer**. |
 | Bank and ports | Under **Trade with**, each card shows your best rate instead of a quantity, even if you’re short on cards. The anchor (generic port, **3X1**) replaces the bank building (**4X1**). A resource icon with **2X1** means you can give two of that resource for one other card. Select a rate, choose what to give and receive, then confirm with **Make exchange**. Only exchanges you can pay for and the bank can supply are enabled. |
 | When seven appears | A hand above the chosen limit (default seven cards) discards half, rounded down. Move the orc to another tile and, if possible, take one random card from an adjacent rival. |
 | What earns points | Settlements count one and cities two. The longest uninterrupted road (at least five) and largest army (at least three played knights) each count two. Victory cards count for their owner without announcing them to rivals during play. |
-| Development cards | Play one per turn, not on its purchase turn. Knights move the orc; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank. For Monopoly, select a resource card and confirm with **Play card**. Every rival gives you all their cards of that type. |
+| Special cards | Play one per turn, not on its purchase turn. Knights move the orc; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank. For Monopoly, select a resource card and confirm with **Play card**. Every rival gives you all their cards of that type. |
 
 The coast, neighboring hexes, production numbers, ports and legal road network are generated together. The generator checks for eight nonadjacent opening sites with useful production across at least two resources. This is a playability check, not proof of equal win rates.
 

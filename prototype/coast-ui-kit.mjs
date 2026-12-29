@@ -25,7 +25,7 @@ export function icon(id, size = 20) {
 
 const labels = {
   wood:['Timber','Madera'],brick:['Brick','Ladrillo'],sheep:['Wool','Lana'],wheat:['Grain','Trigo'],ore:['Ore','Mineral'],desert:['Dunes','Dunas'],
-  settlement:['Settlement','Poblado'],city:['City','Ciudad'],road:['Road','Camino'],buy:['Development card','Carta de desarrollo'],
+  settlement:['Settlement','Poblado'],city:['City','Ciudad'],road:['Road','Camino'],buy:['Special','Especial'],
   knight:['Knight','Caballero'],'road-building':['Road building','Construcción de caminos'],plenty:['Year of plenty','Cosecha abundante'],
   monopoly:['Monopoly','Monopolio'],vp:['Victory point','Punto de victoria'],
 };
