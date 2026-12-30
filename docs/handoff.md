@@ -1,5 +1,9 @@
 # Current handoff
 
+## Painted Coast · 2026-12-29
+
+The generated island now uses a painted sea, layered cliffs and foam, aligned terrain/goods sheets, raised number chips and gold sites. See [work and evidence](../odd/tasks/painted-coast.md), `prototype/coast-chart.{mjs,css}`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Fixed four obstructed opening sites at 320×568. Build, Node 172/172 and Chromium 159/159 passed; visually compared opening, zoom and Conquest. **Next:** check touch and readability on physical phones. Changes local to `feat/painted-coast`.
+
 ## Direct room invitation links · 2026-12-29
 
 Opening `/online/<code>` clears the path and joins automatically with the saved nickname or default label. Existing seats take priority. A rejected link falls back to manual entry. See [rooms](private-online-rooms.md), `prototype/coast-online.mjs` and `scripts/{private-room,vercel-room}-browser.test.mjs`. Reproduced the confirmation requirement. Registered browser cleanup before server shutdown in link tests. Both builds, 4 focused checks including local Vercel, Node 172/172 and independent single-join/seat checks passed. Chromium 155/157; Estuary title and SVG fallback passed on isolated rerun. **Next:** verify direct entry on the deployed site after publication.
