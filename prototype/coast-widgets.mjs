@@ -30,8 +30,7 @@ export function createCoastWidgets(root) {
 
   function save() {
     try {
-      if (!positions.size && !folded.size) localStorage.removeItem(layoutKey);
-      else localStorage.setItem(layoutKey, JSON.stringify({
+      localStorage.setItem(layoutKey, JSON.stringify({
         positions: Object.fromEntries(positions),
         folded: Object.fromEntries(folded),
       }));
@@ -123,12 +122,6 @@ export function createCoastWidgets(root) {
     dispose() {
       compact.removeEventListener('change', restore);
       calloutObserver.disconnect();
-    },
-    resetLayout() {
-      folded.clear();
-      positions.clear();
-      restore();
-      save();
     },
     newFrame() {
       lastCallout = undefined;

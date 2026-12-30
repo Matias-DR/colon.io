@@ -1,5 +1,9 @@
 # Current handoff
 
+## Panel preferences · 2026-12-29
+
+Removed the toolbar reset, its action, storage deletion and both help strings. Panel folds still survive reloads and language changes. See [controls](amber-coast.md), `prototype/coast-{panels,app,widgets}.mjs` and `scripts/coast-browser.test.cjs`. Reproduced the unwanted button. Build and Node 172/172 passed. Chromium 160/164 during concurrent edits; all four failures and both toolbar tests passed on a fresh build. **Next:** rerun Chromium on a stable checkout.
+
 ## Actionable board outlines · 2026-12-29
 
 Legal settlement, upgrade, road, orc and troop targets pulse every 1.6s; reduced motion keeps a steady outline. See [controls](amber-coast.md), `prototype/coast{,-chart}.css` and `scripts/coast-{browser.test,room-fixture}.cjs`. The shared checkout had six browser timeouts. Isolated on `dd29059` with only the marker changes, the build, Node 172/172 and Chromium 7/7 focused checks passed, including the turn clock and both seats. **Next:** check contrast on a physical phone.
@@ -302,7 +306,7 @@ Checked 500 layouts and desktop/mobile interactions in Chromium, Firefox and Web
 
 ## Saved Coast layout · 2026-12-15
 
-[Amber Coast](amber-coast.md) saves panel positions and folds in this browser's `riskon.coast.v1.layout` key. **Reset layout** next to **+** removes only that key and restores the responsive defaults without changing the match or zoom. See `prototype/coast-widgets.mjs`, `coast-panels.mjs`, `coast-app.mjs`, `coast.css` and `scripts/coast-browser.test.cjs`.
+[Amber Coast](amber-coast.md) remembers folded panels in this browser's `riskon.coast.v1.layout` key. Docked panels ignore legacy positions but preserve them on save. See `prototype/coast-widgets.mjs`, `coast-panels.mjs`, `coast-app.mjs`, `coast.css` and `scripts/coast-browser.test.cjs`.
 
 Web, offline and local production builds passed, with 96 Node, 70 browser, 9 private-room and 1 simulated production checks. An isolated Chromium profile retained changes over a restart and defaults over a second restart after reset. Blocked and malformed storage also passed. **Next:** check on a physical phone if available.
 
@@ -314,7 +318,7 @@ Verified the chart and offline regression tests, 500 island layouts, and desktop
 
 ## Full-screen Coast board · 2026-12-15
 
-[Amber Coast](amber-coast.md) fills the viewport in local, private and offline matches. Drag the dotted grips or use the keyboard to reposition six floating panels. See the saved layout notes above for persistence and reset controls.
+[Amber Coast](amber-coast.md) fills the viewport in local, private and offline matches. See the saved layout notes above for panel preferences.
 
 Web, offline and simulated production builds passed, with 95 Node, 69 browser, 9 room and 1 simulated production checks. Chromium verified touch dragging and all 57 opening sites on `COBRE-27` at seven viewport sizes. **Next:** check on a physical phone if available.
 

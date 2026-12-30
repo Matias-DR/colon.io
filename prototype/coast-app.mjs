@@ -413,7 +413,6 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       return;
     }
     if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
-    if(ui==='reset-layout'){widgets.resetLayout();return;}
     if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang,table.settings));return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;

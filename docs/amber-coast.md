@@ -92,8 +92,6 @@ Raised number chips keep the roll and probability dots separate from the goods.
 
 Choose **Special** to draw a card. Owned special cards line up beneath resources. Look for the sword and shield (Knight), hammer (Road building), harvest basket (Year of plenty), coins (Monopoly) and star medal (Victory point). Each number shows how many you hold. Narrow layouts keep the icons and counts visible even when names do not fit.
 
-**Reset layout:** Use the circular arrow next to the magnifying glass to restore the default folded sections without changing the match or zoom.
-
 | Decision | Rule |
 | --- | --- |
 | Where to settle | Leave one empty junction between settlements. After setup, build onto your road network. The second setup settlement supplies one starting card per neighboring productive tile. |

@@ -23,7 +23,6 @@ function widgetHeading(t, name, target, title = `<h2>${name}</h2>`) {
 
 export function shell(lang) {
   const t=dict(lang);
-  const resetLayout=t('Reset layout','Restablecer distribución');
   const players = `<section class="ac-players-region ac-players" data-panel="players" aria-label="${t('Standings','Clasificación')}">
     ${widgetHeading(t,t('Players','Jugadores'),'coast-seats',`<div class="ac-turn-heading">
       <h2 id="coast-turn-title" aria-live="polite"></h2><div id="coast-turn-clock"></div>
@@ -41,9 +40,6 @@ export function shell(lang) {
           </div>
           ${soundControls(lang)}
           <span class="ac-zoom" role="group" aria-label="Zoom"></span>
-          ${btn('reset-layout',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/>
-          </svg>`, '', {size:'icon', title:resetLayout, 'aria-label':resetLayout})}
           <div data-language-picker></div>
       </div>
     </header>
@@ -314,7 +310,7 @@ export function rulesContent(lang,settings = DEFAULT_SETTINGS) {
       [t('Battle','Combate'),t('Compare the highest dice in pairs (up to three vs two). The lower die loses one troop; ties favor defense. Repeat until one side falls. Siege from a hex adds two settlement or four city defenders. A successful siege reduces production by one until your next turn or loss of the source. The last base is safe.',
         'Compara los dados de mayor a menor por parejas (hasta tres contra dos). El menor pierde una tropa; en empate gana la defensa. Se repite hasta vencer. Al asediar desde un terreno, el poblado suma dos defensores y la ciudad cuatro. Un asedio exitoso reduce la producción en uno hasta tu siguiente turno o hasta perder el origen. La última base está protegida.')],
     ] : [],
-    [t('Arrange the board','Organizar el tablero'),t('Table and map controls stay at the top. Players and the voyage log are on the right. Your resources stay in the bottom-left corner. Use the chevron to fold a panel. This browser remembers which panels you fold. Choose Reset layout next to the zoom controls to restore the defaults.','Los controles de la mesa y del mapa están arriba. Los jugadores y la bitácora están a la derecha. Tus recursos permanecen en la esquina inferior izquierda. Usa la flecha del panel para plegarlo. Este navegador recuerda qué paneles pliegas. Usa Restablecer distribución junto al zoom para volver a la distribución predeterminada.')],
+    [t('Arrange the board','Organizar el tablero'),t('Table and map controls stay at the top. Players and the voyage log are on the right. Your resources stay in the bottom-left corner. Use the chevron to fold a panel. This browser remembers which panels you fold.','Los controles de la mesa y del mapa están arriba. Los jugadores y la bitácora están a la derecha. Tus recursos permanecen en la esquina inferior izquierda. Usa la flecha del panel para plegarlo. Este navegador recuerda qué paneles pliegas.')],
     ['Zoom',t('Select the magnifying glass to adjust map zoom from 100% to 250% with the slider. This browser remembers your zoom and sound settings.','Selecciona la lupa y usa el deslizador para ajustar el zoom del mapa del 100 % al 250 %. Este navegador recuerda el zoom y la configuración de sonido.')],
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Turn clock','Tiempo del turno'),t(`Each turn lasts up to ${time}. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.`,`Cada turno dura hasta ${time}. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.`)],

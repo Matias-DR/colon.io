@@ -687,14 +687,14 @@ test('one fixed match header holds table and map controls', async t => {
     const box = await header.boundingBox();
     assert.deepEqual([box.x,box.y,box.width], [0,0,width]);
     const language = await header.locator('[data-ui=language]').boundingBox();
-    const reset = await header.locator('[data-ui=reset-layout]').boundingBox();
+    const zoom = await header.locator('.ac-zoom-trigger').boundingBox();
     const leave = await header.locator('[data-ui=new]').boundingBox();
     const seed = await header.locator('[data-ui=seed]').boundingBox();
     assert.ok(leave.x + leave.width <= seed.x || leave.y + leave.height <= seed.y, 'map tools overlap leave');
-    assert.ok(language.x >= reset.x + reset.width && language.x > width / 2);
-    assert.ok(Math.abs(language.y + language.height / 2 - reset.y - reset.height / 2) < 2);
+    assert.ok(language.x >= zoom.x + zoom.width && language.x > width / 2);
+    assert.ok(Math.abs(language.y + language.height / 2 - zoom.y - zoom.height / 2) < 2);
     for (const selector of ['.ac-brand','[data-ui=rules]','[data-ui=language]','[data-ui=new]',
-      '[data-ui=seed]','.ac-sound-trigger','.ac-zoom-trigger','[data-ui=reset-layout]']) {
+      '[data-ui=seed]','.ac-sound-trigger','.ac-zoom-trigger']) {
       const item = await header.locator(selector).boundingBox();
       assert.ok(item.x >= 0 && item.x + item.width <= width && item.y + item.height <= box.height, selector);
     }
@@ -854,13 +854,12 @@ test('map zoom adjusts by single points, survives language changes and restores 
   assert.equal(await zoom.locator('output').textContent(), '105%');
 });
 
-test('the map toolbar restores defaults and forgets only the saved layout', async t => {
+test('the toolbar has no layout reset and panel folds persist across reloads and language changes', async t => {
   const page = await open(t, 320);
   const toolbar = page.locator('.ac-charthead');
-  const reset = toolbar.getByRole('button', { name:'Restablecer distribución', exact:true });
+  assert.equal(await toolbar.locator('[data-ui=reset-layout]').count(), 0);
   const log = page.locator('[data-panel=log]');
   const found = () => page.locator('#coast-map [data-kind=vertex]').first().press('Enter');
-  await page.evaluate(() => localStorage.setItem('other-setting', 'keep'));
   await found();
   await page.locator('#coast-log').waitFor({state:'attached'});
   const initial = await toolbar.boundingBox();
@@ -869,28 +868,16 @@ test('the map toolbar restores defaults and forgets only the saved layout', asyn
   assert.equal(await log.locator('.ac-fold').getAttribute('aria-expanded'), 'false');
   await log.locator('.ac-fold').click();
   const hand = page.locator('.ac-hand-region');
-  const handDefault = await hand.boundingBox();
   await hand.locator('.ac-fold').click();
   await page.reload();
   assert.equal(await hand.locator('.ac-fold').getAttribute('aria-expanded'), 'false');
   assert.deepEqual(await toolbar.boundingBox(), initial);
   await page.locator('#coast-log').waitFor({state:'attached'});
   assert.equal(await page.locator('#coast-log').isVisible(), true);
-  await setMapZoom(page, 105);
-  const zoomed = await page.locator('#coast-map').boundingBox();
-  await reset.click();
-  assert.deepEqual(await hand.boundingBox(), handDefault);
-  assert.deepEqual(await toolbar.boundingBox(), initial);
-  assert.deepEqual(await log.boundingBox(), logDefault);
-  assert.equal(await page.locator('#amber-coast').getAttribute('data-phase'), 'setup-road');
-  assert.deepEqual(await page.locator('#coast-map').boundingBox(), zoomed);
-  assert.deepEqual(await page.evaluate(() => ({...localStorage})), {'other-setting':'keep','riskon.coast.v1.zoom':'105'});
-  await page.reload();
-  assert.deepEqual(await toolbar.boundingBox(), initial);
-  await page.locator('#coast-log').waitFor({state:'attached'});
-  assert.deepEqual(await log.boundingBox(), logDefault);
   await chooseLanguage(page, 'en');
-  await toolbar.getByRole('button', {name:'Reset layout', exact:true}).click();
+  assert.equal(await toolbar.locator('[data-ui=reset-layout]').count(), 0);
+  assert.equal(await hand.locator('.ac-fold').getAttribute('aria-expanded'), 'false');
+  assert.equal(await log.locator('.ac-fold').getAttribute('aria-expanded'), 'true');
 });
 
 test('a room opens on a live Spanish island and accepts a founding by keyboard', async t => {
