@@ -31,17 +31,20 @@ export function shell(lang) {
   return `<header class="ac-bar ac-match-bar">
     <div class="ac-identity"><a class="ac-brand" href="?lang=${lang}">${icon('rose',36)}<strong>COLONYWAR</strong></a>
       <h1>${t('Amber Coast','Costa Ámbar')}</h1></div>
-    <nav aria-label="${t('Table controls','Controles de mesa')}">${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav') }
-    ${btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new')}</nav>
-      <div class="ac-charthead">
-          <div class="ac-seed-help">
-            ${btn('seed',icon('question',18)+checkIcon(),'relative', {size:'icon', 'aria-label':t('Copy island seed','Copiar semilla de la isla'), 'aria-describedby':'coast-seed'})}
-            <span id="coast-seed" role="tooltip" hidden></span>
-          </div>
-          ${soundControls(lang)}
-          <span class="ac-zoom" role="group" aria-label="Zoom"></span>
-          <div data-language-picker></div>
+    <nav class="ac-charthead" aria-label="${t('Table controls','Controles de mesa')}">
+      ${btn('rules',icon('book',17)+t('Rules','Reglas'),'ac-nav')}
+      <div class="ac-map-tools">
+        <div class="ac-seed-help">
+          ${btn('seed',icon('question',18)+checkIcon(),'relative', {size:'icon', 'aria-label':t('Copy island seed','Copiar semilla de la isla'), 'aria-describedby':'coast-seed'})}
+          <span id="coast-seed" role="tooltip" hidden></span>
+        </div>
+        ${soundControls(lang)}
+        <span class="ac-zoom" role="group" aria-label="Zoom"></span>
+        <div data-language-picker></div>
       </div>
+      ${btn('new',icon('islands',19)+t('Leave room','Salir de la sala'),'ac-new')}
+      <div data-match-menu></div>
+    </nav>
     </header>
     <main class="ac-main">
       <div class="ac-mapwrap"><div id="coast-map"></div></div>
@@ -311,7 +314,7 @@ export function rulesContent(lang,settings = DEFAULT_SETTINGS) {
         'Compara los dados de mayor a menor por parejas (hasta tres contra dos). El menor pierde una tropa; en empate gana la defensa. Se repite hasta vencer. Al asediar desde un terreno, el poblado suma dos defensores y la ciudad cuatro. Un asedio exitoso reduce la producción en uno hasta tu siguiente turno o hasta perder el origen. La última base está protegida.')],
     ] : [],
     [t('Arrange the board','Organizar el tablero'),t('Table and map controls stay at the top. Players and the voyage log are on the right. Your resources stay in the bottom-left corner. Use the chevron to fold a panel. This browser remembers which panels you fold.','Los controles de la mesa y del mapa están arriba. Los jugadores y la bitácora están a la derecha. Tus recursos permanecen en la esquina inferior izquierda. Usa la flecha del panel para plegarlo. Este navegador recuerda qué paneles pliegas.')],
-    ['Zoom',t('Select the magnifying glass to adjust map zoom from 100% to 250% with the slider. This browser remembers your zoom and sound settings.','Selecciona la lupa y usa el deslizador para ajustar el zoom del mapa del 100 % al 250 %. Este navegador recuerda el zoom y la configuración de sonido.')],
+    ['Zoom',t('Select the magnifying glass or Match menu → Map zoom to adjust zoom from 100% to 250%. This browser remembers your zoom and sound settings.','Selecciona la lupa o Menú de la partida → Zoom del mapa para ajustar el zoom del 100 % al 250 %. Este navegador recuerda el zoom y la configuración de sonido.')],
     [t('Found','Fundar'),t('Place two settlements, each with one adjoining road. The second round runs in reverse order. Your second settlement gives you starting supplies.','Coloca dos poblados con un camino cada uno. La segunda ronda va en orden inverso. Tu segundo poblado te da recursos iniciales.')],
     [t('Turn clock','Tiempo del turno'),t(`Each turn lasts up to ${time}. A starting settlement and its road share that time. At zero, the game declines open offers, completes required moves and passes the turn.`,`Cada turno dura hasta ${time}. Cada poblado inicial y su camino comparten ese tiempo. Al llegar a cero, el juego rechaza las ofertas pendientes, completa las jugadas obligatorias y pasa el turno.`)],
     [t('Produce','Producir'),t(`Two dice activate numbered tiles for everyone. A settlement earns one card; a city earns two. On seven, hands over ${discardLimit} discard half, and the pirate blocks a tile and can steal a card.`,`Dos dados activan los terrenos numerados para todos. Un poblado recibe una carta; una ciudad, dos. Con un siete, quien tenga más de ${discardLimit} descarta la mitad. El pirata bloquea un terreno y puede robar una carta.`)],

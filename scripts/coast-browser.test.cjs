@@ -4,7 +4,7 @@ const { resolve } = require('node:path');
 const { chromium } = require('playwright-core');
 
 const { roomFixture } = require('./coast-room-fixture.cjs');
-const { chooseLanguage } = require('./select-language.cjs');
+const { chooseLanguage: chooseFromSelect } = require('./select-language.cjs');
 const moves = new WeakMap();
 let web, browser;
 before(async () => {
@@ -28,8 +28,20 @@ async function open(t, width=1280, stage='opening', prepare) {
   return page;
 }
 
+async function menuAction(page, name) {
+  await page.locator('.ac-match-bar [aria-haspopup=menu]').click();
+  await page.getByRole('menuitem', { name }).click();
+}
+
+async function chooseLanguage(page, lang) {
+  const menu = page.locator('.ac-match-bar [aria-haspopup=menu]');
+  if (await menu.isVisible()) await menu.click();
+  await chooseFromSelect(page, lang);
+}
+
 async function setMapZoom(page, percent) {
-  await page.locator('.ac-zoom-trigger').click();
+  if (await page.locator('.ac-zoom-trigger').isVisible()) await page.locator('.ac-zoom-trigger').click();
+  else await menuAction(page, /Zoom del mapa|Map zoom/);
   await page.getByRole('slider', { name: 'Zoom', exact: true }).fill(String(percent));
   await page.keyboard.press('Escape');
 }
@@ -652,7 +664,7 @@ async function resolveSeven(page) {
 }
 
 test('the language dropdown shows the current language and changes it only on selection', async t => {
-  const page = await open(t, 320);
+  const page = await open(t);
   const picker = page.getByRole('combobox', { name: 'Idioma' });
   assert.equal(await picker.getAttribute('data-slot'), 'select-trigger');
   assert.equal(await picker.textContent(), 'Español');
@@ -680,24 +692,28 @@ test('the language dropdown shows the current language and changes it only on se
 
 test('one fixed match header holds table and map controls', async t => {
   const page = await open(t, 1360, 'roll');
-  for (const [width,height] of [[1360,601],[320,640],[521,360],[740,360]]) {
+  for (const [width,height] of [[1360,601],[320,640],[521,360],[740,360],[960,600],[961,600]]) {
     await page.setViewportSize({width,height});
     const header = page.locator('header.ac-bar');
     assert.equal(await header.evaluate(el => getComputedStyle(el).position), 'fixed');
     const box = await header.boundingBox();
     assert.deepEqual([box.x,box.y,box.width], [0,0,width]);
-    const language = await header.locator('[data-ui=language]').boundingBox();
-    const zoom = await header.locator('.ac-zoom-trigger').boundingBox();
-    const leave = await header.locator('[data-ui=new]').boundingBox();
-    const seed = await header.locator('[data-ui=seed]').boundingBox();
-    assert.ok(leave.x + leave.width <= seed.x || leave.y + leave.height <= seed.y, 'map tools overlap leave');
-    assert.ok(language.x >= zoom.x + zoom.width && language.x > width / 2);
-    assert.ok(Math.abs(language.y + language.height / 2 - zoom.y - zoom.height / 2) < 2);
-    for (const selector of ['.ac-brand','[data-ui=rules]','[data-ui=language]','[data-ui=new]',
-      '[data-ui=seed]','.ac-sound-trigger','.ac-zoom-trigger']) {
+    assert.ok(box.height <= 56);
+    const controls = width <= 960 ? ['[aria-haspopup=menu]'] :
+      ['[data-ui=rules]','[data-ui=seed]','.ac-sound-trigger','.ac-zoom-trigger','[data-ui=language]','[data-ui=new]'];
+    await header.locator(controls[0]).waitFor();
+    assert.equal(await header.locator('button:visible').count(), controls.length);
+    let right = 0;
+    for (const selector of ['.ac-brand', ...controls]) {
       const item = await header.locator(selector).boundingBox();
-      assert.ok(item.x >= 0 && item.x + item.width <= width && item.y + item.height <= box.height, selector);
+      assert.ok(item.x >= right && item.x + item.width <= width && item.y + item.height <= box.height, selector);
+      if (selector !== '.ac-brand') {
+        assert.ok(Math.abs(item.y + item.height / 2 - box.height / 2) < 2, selector);
+        if (selector !== controls[0]) assert.ok(item.x - right <= 32, selector);
+      }
+      right = item.x + item.width;
     }
+    assert.ok(width - right <= 24);
   }
 });
 
@@ -798,7 +814,7 @@ test('the hand ignores saved coordinates and stays docked through folding, turns
 });
 
 test('map zoom uses one magnifier button and the same range control as volume', async t => {
-  const page = await open(t, 320);
+  const page = await open(t);
   const zoom = page.locator('.ac-zoom');
   const trigger = zoom.getByRole('button');
   assert.equal(await trigger.count(), 1);
@@ -1077,7 +1093,7 @@ test('players choose unranked legal sites on a chart without extra labels or a t
 });
 
 test('the seed button briefly replaces the question mark only after copying the seed', async t => {
-  const page = await open(t, 320);
+  const page = await open(t);
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: {
       async writeText(value) {
@@ -1107,17 +1123,77 @@ test('the seed button briefly replaces the question mark only after copying the 
   assert.match(await page.locator('#coast-seed').innerText(), /COBRE-27/);
 });
 
-test('the room shows its seed without offering a restart', async t => {
+test('the mobile match menu has one shadcn language Select with keyboard navigation', async t => {
   const page = await open(t, 320);
-  const seed = page.getByRole('button', { name: 'Semilla de la isla' });
-  await seed.focus();
-  assert.match(await page.locator('#coast-seed').innerText(), /COBRE-27/);
+  const trigger = page.getByRole('button', { name: 'Menú de la partida' });
+  await trigger.press('Enter');
+  const menu = page.getByRole('menu');
+  const picker = menu.getByRole('combobox', { name: 'Idioma' });
+  assert.equal(await picker.count(), 1);
+  assert.equal(await picker.getAttribute('data-slot'), 'select-trigger');
+  assert.equal(await picker.textContent(), 'Español');
+  assert.equal(await menu.getByRole('menuitem', { name: /English|Español/ }).count(), 0);
+  const row = menu.getByRole('group').filter({ has: page.getByRole('combobox') });
+  assert.equal(await row.innerText(), 'Español');
+  assert.ok(await row.locator('svg.lucide-languages').isVisible());
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowUp');
+  await menu.locator('[role=combobox]:focus').waitFor();
+  await page.keyboard.press('Enter');
+  const list = page.getByRole('listbox');
+  await list.waitFor();
+  assert.deepEqual(await list.getByRole('option').allTextContents(), ['English', 'Español']);
   await page.keyboard.press('Escape');
-  assert.ok(await page.locator('#coast-seed').isHidden());
-  assert.equal(await page.getByRole('menuitem').count(), 0);
-  assert.equal(await page.getByRole('button', { name: 'Nueva isla' }).count(), 0);
-  await page.getByRole('button', { name: 'Reglas' }).click();
-  assert.ok(await page.getByRole('dialog').isVisible());
+  await list.waitFor({ state:'hidden' });
+  assert.ok(await menu.isVisible());
+  assert.equal(await picker.textContent(), 'Español');
+  await picker.press('Space');
+  await list.waitFor();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.locator('html[lang=en]').waitFor();
+  await menu.waitFor({ state:'hidden' });
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-seed'), 'COBRE-27');
+  await page.getByRole('button', { name:'Match menu' }).click();
+  const translated = menu.getByRole('combobox', { name:'Language' });
+  assert.equal(await translated.textContent(), 'English');
+  assert.equal(await row.innerText(), 'English');
+});
+
+test('the mobile match menu exposes every tool and keeps leaving behind confirmation', async t => {
+  const page = await open(t, 320);
+  const trigger = page.getByRole('button', { name: 'Menú de la partida' });
+  assert.ok(await trigger.isVisible());
+  await trigger.press('Enter');
+  const menu = page.getByRole('menu');
+  assert.equal(await menu.getAttribute('data-slot'), 'dropdown-menu-content');
+  assert.match(await menu.innerText(), /COBRE-27/);
+  assert.doesNotMatch(await menu.innerText(), /Nueva isla/);
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async value => { window.copiedSeed = value; } },
+  }));
+  await menuAction(page, /Copiar semilla/);
+  assert.equal(await page.evaluate(() => window.copiedSeed), 'COBRE-27');
+  await page.keyboard.press('Escape');
+  await setMapZoom(page, 126);
+  assert.equal(await page.locator('.ac-zoom output').textContent(), '126%');
+  await menuAction(page, 'Reglas');
+  const dialog = page.getByRole('dialog');
+  await dialog.waitFor();
+  assert.match(await dialog.innerText(), /Cómo se juega/);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await chooseLanguage(page, 'en');
+  await page.locator('.ac-match-bar [aria-haspopup=menu]:focus').waitFor();
+  await page.setViewportSize({ width: 568, height: 320 });
+  await menuAction(page, 'Leave room');
+  await dialog.waitFor();
+  assert.match(await dialog.innerText(), /Leave the private room/);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#amber-coast').getAttribute('data-seed'), 'COBRE-27');
 });
 
 test('the log appears only after a move and panels omit numbered subtitles, round badge and speed toggle', async t => {
@@ -2199,20 +2275,20 @@ test('setup countdown skips missed seconds without replay on redraw', async t =>
 
 test('sound controls retain volume and mute across repaint and language changes', async t => {
   const page = await open(t, 320);
-  await page.getByRole('button', { name: 'Configuración de sonido' }).click();
+  await menuAction(page, 'Configuración de sonido');
   const volume = page.getByRole('slider', { name: 'Volumen' });
   assert.equal(await volume.inputValue(), '60');
   await volume.fill('25');
   await page.getByRole('button', { name: 'Silenciar' }).click();
   await page.keyboard.press('Escape');
   await chooseLanguage(page, 'en');
-  await page.getByRole('button', { name: 'Sound settings' }).click();
+  await menuAction(page, 'Sound settings');
   assert.equal(await volume.count(), 0);
   await page.reload();
-  await page.getByRole('button', { name: 'Sound settings' }).click();
+  await menuAction(page, 'Sound settings');
   assert.equal(await page.getByRole('slider', { name: 'Volume' }).inputValue(), '25');
   await page.getByRole('button', { name: 'Unmute' }).click();
   await page.reload();
-  await page.getByRole('button', { name: 'Sound settings' }).click();
+  await menuAction(page, 'Sound settings');
   assert.equal(await page.getByRole('slider', { name: 'Volume' }).inputValue(), '25');
 });

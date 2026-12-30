@@ -165,7 +165,10 @@ test('host edits match settings while a guest joins and both play the saved rule
     await page.locator('.ac-seat-score').first().waitFor();
     assert.match(await page.locator('.ac-seat-score').first().textContent(), /\/ 8/);
     assert.ok(Number(await page.locator('#coast-turn-clock [role="progressbar"]').getAttribute('aria-valuenow')) > 85);
-    await page.locator('[data-ui="rules"]').click();
+    if (page === host) {
+      await page.getByRole('button', { name: 'Menú de la partida' }).click();
+      await page.getByRole('menuitem', { name: 'Reglas' }).click();
+    } else await page.locator('[data-ui="rules"]').click();
     const rules = await page.getByRole('dialog').innerText();
     assert.match(rules, /2:00/);
     assert.match(rules, /over 9|más de 9/);
@@ -811,9 +814,10 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
   await guest.locator(board).waitFor();
   const seed = await host.locator(board).getAttribute('data-seed');
   assert.equal(await guest.locator(board).getAttribute('data-seed'), seed);
-  await host.getByRole('combobox', { name: 'Idioma' }).click({ trial: true });
-  await host.getByRole('button', { name: 'Semilla de la isla' }).focus();
-  assert.equal(await host.getByRole('tooltip').innerText(), 'SEMILLA / ' + seed);
+  const matchMenu = host.getByRole('button', { name: 'Menú de la partida' });
+  await matchMenu.click();
+  assert.equal(await host.getByRole('menu').getByRole('combobox', { name: 'Idioma' }).textContent(), 'Español');
+  assert.ok(await host.getByRole('menuitem', { name: /Copiar semilla/ }).getByText(seed, { exact: true }).isVisible());
   await host.keyboard.press('Escape');
   assert.equal(await host.locator('#coast-island-menu, #coast-seed-input').count(), 0);
   assert.equal(await guest.locator('[data-ui="advance"]').count(), 0);
@@ -889,7 +893,8 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
 
   await guest.getByRole('button', { name: 'Rules', exact: true }).click();
   await guest.getByRole('dialog').waitFor();
-  await host.getByRole('button', { name: 'Salir de la sala', exact: true }).click();
+  await matchMenu.click();
+  await host.getByRole('menuitem', { name: 'Salir de la sala', exact: true }).click();
   await host.getByRole('dialog').getByRole('button', { name: 'Salir y cerrar la sala' }).click();
   await notifications(guest).filter({ hasText: 'This room closed or expired' }).waitFor();
   assert.equal(await notifications(guest).count(), 1);
@@ -1010,7 +1015,8 @@ test('leave dialog keeps both actions on one row without clipping in either lang
     await dialog.waitFor({ state: 'hidden' });
     assert.ok(await page.locator('#coast-map').isVisible());
   }
-  await guest.getByRole('button', { name: 'Salir de la sala', exact: true }).click();
+  await guest.getByRole('button', { name: 'Menú de la partida' }).click();
+  await guest.getByRole('menuitem', { name: 'Salir de la sala', exact: true }).click();
   await guest.getByRole('dialog').getByRole('button', { name: 'Salir de la partida' }).click();
   await guest.locator('#coast-create').waitFor();
   await host.reload();

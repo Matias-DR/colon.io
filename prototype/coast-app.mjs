@@ -8,6 +8,7 @@ import { renderIsland } from './coast-chart.mjs';
 import { previewMove } from './coast-preview.mjs';
 import { createCoastPan } from './coast-pan.mjs';
 import { createZoomControls } from './coast-zoom.jsx';
+import { mountMatchMenu } from './coast-match-menu.jsx';
 import { mountPlacement } from './coast-placement.jsx';
 import { createHarvestFlights } from './coast-harvest.mjs';
 import { createTurnClock } from './coast-turn-clock.jsx';
@@ -126,6 +127,10 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     if(tooltip) tooltip.hidden=true;
     document.removeEventListener('keydown',dismissSeed);
   }
+  async function copySeed() {
+    try { await navigator.clipboard.writeText(String(board.seed)); return true; }
+    catch { return false; }
+  }
   function bindRoomSeed() {
     const help = root.querySelector('.ac-seed-help');
     const trigger = help.querySelector('button');
@@ -150,15 +155,20 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       trigger.focus({preventScroll:true});
       showSeed();
       for (const part of [question, check]) part.getAnimations().forEach(animation => animation.cancel());
-      try { await navigator.clipboard.writeText(String(board.seed)); }
-      catch { return; }
+      if (!await copySeed()) return;
       question.animate({ visibility: ['hidden', 'hidden'] }, 1500);
       check.animate({ visibility: ['visible', 'visible'] }, 1500);
     });
   }
   const zoom = createZoomControls(setZoom);
-  let languageRoot, placementRoot;
+  let languageRoot, placementRoot, unmountMenu;
+  function openSettings(selector, source) {
+    const panel = root.querySelector(selector);
+    panel.showPopover({ source });
+    panel.querySelector('input').focus({ preventScroll: true });
+  }
   function frame() {
+    unmountMenu?.();
     placementRoot?.unmount();
     placementRoot=null;
     languageRoot?.unmount();
@@ -179,6 +189,11 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       onClose:()=>{ suspended=false; positionRobber(); },
     });
     zoom.mount(root.querySelector('.ac-zoom'), lang);
+    unmountMenu = mountMatchMenu(root.querySelector('[data-match-menu]'), {
+      lang, seed: board.seed, copySeed, changeLanguage, showRules, confirmLeave,
+      showSound: source => openSettings('.ac-sound-panel', source),
+      showZoom: source => openSettings('.ac-zoom-panel', source),
+    });
   }
   function setZoom(percent) {
     const field=root.querySelector('.ac-mapwrap'),surface=$('coast-map');
@@ -390,6 +405,18 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     selection={board,recruiting:true};
     render();
   }
+  function showRules() {
+    popup(t('How to play','Cómo se juega'),rulesContent(lang,table.settings));
+  }
+  function confirmLeave() {
+    const warning=table.host
+      ? t('This closes the room for everyone.', 'Esto cierra la sala para todos.')
+      : t('The game will continue without you. You won’t be able to rejoin.', 'La partida continuará sin ti. No podrás volver a entrar.');
+    const confirm=table.host ? t('Leave and close room','Salir y cerrar la sala') : t('Leave match','Salir de la partida');
+    popup(t('Leave the private room?','¿Salir de la sala privada?'),
+      `<p>${warning} ${t('Close the tab instead if you want to come back.', 'Cierra la pestaña si quieres volver más tarde.')}</p>
+      ${button(confirm,{'data-ui':'leave-room',variant:'destructive'})}`);
+  }
   root.addEventListener('click',event=>{
     const target=event.target.closest?.('[data-ui], #coast-map [data-kind][data-id]');
     if((selection || mode) && event.target.closest('.ac-mapwrap')) {
@@ -402,18 +429,9 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       return;
     }
     const ui=target.dataset.ui;
-    if(ui==='new'){
-      const warning=table.host
-        ? t('This closes the room for everyone.', 'Esto cierra la sala para todos.')
-        : t('The game will continue without you. You won’t be able to rejoin.', 'La partida continuará sin ti. No podrás volver a entrar.');
-      const confirm=table.host ? t('Leave and close room','Salir y cerrar la sala') : t('Leave match','Salir de la partida');
-      popup(t('Leave the private room?','¿Salir de la sala privada?'),
-        `<p>${warning} ${t('Close the tab instead if you want to come back.', 'Cierra la pestaña si quieres volver más tarde.')}</p>
-        ${button(confirm,{'data-ui':'leave-room',variant:'destructive'})}`);
-      return;
-    }
+    if(ui==='new'){confirmLeave();return;}
     if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
-    if(ui==='rules'){popup(t('How to play','Cómo se juega'),rulesContent(lang,table.settings));return;}
+    if(ui==='rules'){showRules();return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;
     if(discard && (ui==='discard-add' || ui==='discard-remove')) {
@@ -438,7 +456,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   function changeLanguage(next) {
     lang = next;
     frame(); network.changeLanguage(lang); render();
-    root.querySelector('[data-ui="language"]').focus({preventScroll:true});
+    const trigger = root.querySelector('[data-match-menu] button') ?? root.querySelector('[data-ui="language"]');
+    trigger.focus({preventScroll:true});
   }
   root.addEventListener('keydown',e=>{
     const army=e.target.closest?.('[data-ui="army-site"]');
@@ -467,6 +486,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     update,
     dispose() {
       disposed = true;
+      unmountMenu?.();
       placementRoot?.unmount();
       languageRoot?.unmount();
       zoom.unmount();

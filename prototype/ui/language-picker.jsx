@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { languages } from "../coast-language.mjs";
 
-function LanguagePicker({ lang, onChange, triggerProps }) {
+export function LanguagePicker({ lang, onChange, triggerProps }) {
   // A controlled Select notifies during the input event, not in a React
   // effect: the game may replace the entire header in response.
   const [value, setValue] = React.useState(lang);
