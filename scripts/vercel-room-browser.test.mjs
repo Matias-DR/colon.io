@@ -63,8 +63,6 @@ test('two browser profiles play and reconnect using the production Vite entry an
   await host.getByRole('button', { name: 'Create private room' }).click();
   const invite = await host.locator('#coast-copy').textContent();
   await guest.goto(origin + '/online/' + invite + '?lang=en');
-  assert.equal(await guest.getByLabel('Invitation code').inputValue(), invite);
-  await guest.getByRole('button', { name: 'Join room' }).click();
   await guest.getByRole('heading', { name: 'Private lobby' }).waitFor();
   await host.getByRole('button', { name: 'Start match' }).click();
   const board = '#amber-coast[data-room-revision]';

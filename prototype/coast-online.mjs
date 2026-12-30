@@ -76,6 +76,7 @@ export function mountPrivateRooms(initialCode = '') {
   document.documentElement.classList.add('ac-page');
   document.body.className = 'ac-body';
   let current = { room: null }, invite, draft = initialCode, nickname = savedNickname(), notice = '', connection = 'connecting';
+  let openingLink = Boolean(initialCode);
   let table, tableKey, lobbyKey, reading, sending = false, sendingType = '', timer;
   let pendingMove = null;
   let rulesDraft = null;
@@ -142,7 +143,7 @@ export function mountPrivateRooms(initialCode = '') {
     }
     table?.dispose();
     table = tableKey = null;
-    const key = JSON.stringify([lang, room?.id, room?.revision, room?.inviteRevision, Boolean(invite), Boolean(rulesDraft)]);
+    const key = JSON.stringify([lang, room?.id, room?.revision, room?.inviteRevision, Boolean(invite), Boolean(rulesDraft), openingLink]);
     if (key !== lobbyKey || !lobby.isConnected) {
       const focus = lobby.contains(document.activeElement) ? document.activeElement.id : null;
       const changedStage = Boolean(lobby.querySelector('.ac-lobby-table')) !== Boolean(room);
@@ -158,8 +159,8 @@ export function mountPrivateRooms(initialCode = '') {
         <div data-language-picker></div></nav>
         </div></header><main class="ac-width ac-lobby-main">
         <h1 id="coast-room-title" tabindex="-1" class="${room ? '' : 'sr-only'}">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
-        <p role="status" hidden>${t('Cannot reach the room server. Retrying…', 'No se pudo conectar con el servidor de salas. Reintentando…')}</p>
-        ${room ? lobbyTable(room) : card(`
+        <p role="status" hidden></p>
+        ${room ? lobbyTable(room) : openingLink ? '' : card(`
           <div class="ac-nickname">
             ${uiLabel(t('Nickname (optional)','Apodo (opcional)'),{for:'coast-nickname'})}
             ${input({id:'coast-nickname',name:'nickname',maxlength:20,autocomplete:'off',autocapitalize:'none',spellcheck:'false',autocorrect:'off'})}
@@ -184,8 +185,13 @@ export function mountPrivateRooms(initialCode = '') {
       else if (focus) document.getElementById(focus)?.focus();
     }
     if (progressRoot) updateProgress();
-    lobby.querySelector('main > [role="status"]').hidden = connection !== 'lost';
-    lobby.querySelector('.ac-brand').setAttribute('aria-busy', String(connection !== 'ready'));
+    const status = lobby.querySelector('main > [role="status"]');
+    const statusMessage = connection === 'lost'
+      ? t('Cannot reach the room server. Retrying…', 'No se pudo conectar con el servidor de salas. Reintentando…')
+      : openingLink ? t('Joining room…', 'Entrando en la sala…') : '';
+    if (status.textContent !== statusMessage) status.textContent = statusMessage;
+    status.hidden = !statusMessage;
+    lobby.querySelector('.ac-brand').setAttribute('aria-busy', String(openingLink || connection !== 'ready'));
     const nicknameInput = lobby.querySelector('#coast-nickname');
     if (nicknameInput) {
       nicknameInput.value = nickname;
@@ -263,7 +269,10 @@ export function mountPrivateRooms(initialCode = '') {
       rulesDraft = null;
     }
     current = next;
-    if (next.room) draft = nickname = '';
+    if (next.room) {
+      openingLink = false;
+      draft = nickname = '';
+    }
   }
 
   function schedule(delay = 1250) {
@@ -283,7 +292,15 @@ export function mountPrivateRooms(initialCode = '') {
       if (reading === request) { connection = 'lost'; quiet = true; }
     } finally {
       clearTimeout(deadline);
-      if (reading === request) { reading = null; paint(); schedule(connection === 'lost' ? 2200 : 1250); }
+      if (reading === request) {
+        reading = null;
+        // A restored seat takes priority. Only a successful empty read can start a link join.
+        if (openingLink && connection === 'ready') void joinRoom();
+        else {
+          paint();
+          schedule(connection === 'lost' ? 2200 : 1250);
+        }
+      }
     }
   }
 
@@ -318,6 +335,7 @@ export function mountPrivateRooms(initialCode = '') {
     } finally {
       clearTimeout(deadline);
       sending = false;
+      if (type === 'join') openingLink = false;
       sendingType = '';
       pendingMove = null;
       paint();
@@ -346,11 +364,15 @@ export function mountPrivateRooms(initialCode = '') {
     }
     if (event.target.id !== 'coast-join') return;
     draft = String(new FormData(event.target).get('invite') ?? '');
+    await joinRoom();
+  });
+
+  async function joinRoom() {
     if (!canJoin()) return;
     if (!await send('join', { invite: draft.trim() }) && notice === 'invite_unavailable') {
       lobby.querySelector('#coast-join-code')?.focus();
     }
-  });
+  }
   lobby.addEventListener('click', async event => {
     const control = event.target.closest('[data-room]');
     const type = control?.dataset.room;

@@ -185,16 +185,17 @@ test('without the room API the home page waits for a connection instead of deali
   assert.equal(await page.locator('#coast-map').count(), 0);
 });
 
-test('a room link prefills the code but only confirmation takes a seat', async t => {
+test('a room link joins once with the saved nickname without confirmation', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
-  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
-  t.after(() => web.close());
   const { page: host } = await open(t);
   const { page: guest } = await open(t, { locale: 'en-US' });
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
   await host.goto(web.origin + '/online?lang=es');
   await host.locator('#coast-create').click();
   const code = await host.locator('#coast-invite-code').textContent();
   const link = web.origin + '/online/' + code;
+  await guest.addInitScript(() => localStorage.setItem('riskon.coast.v1.nickname', 'Mar'));
   const joins = [];
   guest.on('request', req => {
     if (req.method() === 'POST' && req.url() === web.origin + api) joins.push(req.postDataJSON());
@@ -203,28 +204,54 @@ test('a room link prefills the code but only confirmation takes a seat', async t
   assert.equal(response.status(), 200);
   assert.equal(response.headers()['cache-control'], 'no-store');
   assert.equal(response.headers()['referrer-policy'], 'no-referrer');
-  assert.equal(await guest.getByLabel('Código de invitación').inputValue(), code);
+  await guest.getByRole('heading', { name: 'Sala de espera' }).waitFor();
   assert.equal(guest.url(), web.origin + '/online?lang=es');
   await chooseLanguage(guest, 'en');
-  assert.equal(await guest.getByLabel('Invitation code').inputValue(), code);
-  assert.deepEqual(joins, []);
-  await guest.locator('#coast-nickname').fill('Mar');
-  await guest.getByRole('button', { name: 'Join room' }).click();
   await guest.getByRole('heading', { name: 'Private lobby' }).waitFor();
   assert.deepEqual(joins, [{ type: 'join', invite: code, nickname: 'Mar' }]);
   await host.getByText('Mar', { exact: true }).waitFor();
   await guest.reload();
+  await guest.getByText('Mar', { exact: true }).waitFor();
+  await guest.goto(link);
   await guest.getByText('Mar', { exact: true }).waitFor();
   assert.equal(joins.length, 1);
   assert.equal((await guest.request.get(link + '/extra')).status(), 404);
   assert.equal((await guest.request.get(link.slice(0, -1))).status(), 404);
 });
 
-test('the host can copy a room link separately from the code', async t => {
+test('an unavailable room link allows manual entry without retrying the link', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { page: host } = await open(t);
+  const { page: guest } = await open(t);
   const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
   t.after(() => web.close());
+  await host.goto(web.origin + '/online');
+  await host.locator('#coast-create').click();
+  const code = await host.locator('#coast-invite-code').textContent();
+  const invalid = 'x'.repeat(24);
+  const joins = [];
+  guest.on('request', req => {
+    if (req.method() === 'POST' && req.url() === web.origin + api) joins.push(req.postDataJSON());
+  });
+  await guest.goto(web.origin + '/online/' + invalid + '?lang=en');
+  const field = guest.getByLabel('Invitation code');
+  await guest.locator('#coast-join-code[aria-invalid="true"]').waitFor();
+  assert.equal(await field.inputValue(), invalid);
+  await Promise.all([
+    guest.waitForResponse(res => res.url() === web.origin + api && res.request().method() === 'GET'),
+    guest.evaluate(() => window.dispatchEvent(new Event('online'))),
+  ]);
+  await field.fill(code);
+  await guest.getByRole('button', { name: 'Join room' }).click();
+  await guest.getByRole('heading', { name: 'Private lobby' }).waitFor();
+  assert.deepEqual(joins, [{ type: 'join', invite: invalid }, { type: 'join', invite: code }]);
+});
+
+test('the host can copy a room link separately from the code', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { page } = await open(t, { viewport: { width: 320, height: 568 } });
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
   await page.goto(web.origin + '/?lang=es');
   await page.locator('#coast-create').click();
   const code = await page.locator('#coast-invite-code').textContent();

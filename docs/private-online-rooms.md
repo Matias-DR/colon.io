@@ -12,7 +12,9 @@ The entry card places a horizontal separator below the shared **Nickname** field
 
 The host can click the code to copy it or choose **Copy link** to share `/online/<code>` on the current origin. Both buttons show a check for 1.5 seconds after a successful copy. If clipboard access fails, the code or link is selected for manual copying. Instructions and errors use [Sonner toasts](dark-ui.md#action-feedback).
 
-Opening the link fills in the code and replaces the path with `/online`. Choose an optional nickname and press **Join room** to take a seat. Opening a link alone never joins a room or replaces an existing seat. If you reload before joining, reopen the invitation or enter the code manually.
+Opening the link replaces the path with `/online` and joins the room automatically using the saved nickname or the default seat label. An existing seat takes priority, even if the link points to a different room. If the server rejects the invitation, the entry form shows the code so you can correct it. The browser won't retry a rejected invitation on its own.
+
+To choose a different nickname before joining, open `/online` without the link, enter the nickname and code, and select **Join room**.
 
 The bar under the code starts full and empties over 15 minutes. At zero the code disappears. **Regenerate code** starts a fresh countdown. **Start match** stays next to it, with **Close room** on the right.
 
