@@ -6,8 +6,8 @@ const RESOURCE = {
   ore: { en: 'Quarry', es: 'Cantera' }, desert: { en: 'Dunes', es: 'Dunas' }
 };
 const WORDS = {
-  en: { title: 'Amber Coast island board', robber: 'Orc', port: 'Port', generic: 'Any resource', settlement: 'Settlement', city: 'City', road: 'Road', site: 'site', yourAccess: 'your access' },
-  es: { title: 'Tablero de la isla Costa Ámbar', robber: 'Orco', port: 'Puerto', generic: 'Cualquier recurso', settlement: 'Poblado', city: 'Ciudad', road: 'Camino', site: 'sitio', yourAccess: 'tu acceso' }
+  en: { title: 'Amber Coast island board', robber: 'Pirate', port: 'Port', generic: 'Any resource', settlement: 'Settlement', city: 'City', road: 'Road', site: 'site', yourAccess: 'your access' },
+  es: { title: 'Tablero de la isla Costa Ámbar', robber: 'Pirata', port: 'Puerto', generic: 'Cualquier recurso', settlement: 'Poblado', city: 'Ciudad', road: 'Camino', site: 'sitio', yourAccess: 'tu acceso' }
 };
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 const numericId = (value) => Number.isSafeInteger(value) && value >= 0;
@@ -59,17 +59,16 @@ function armyLayer(board, state, orders, lang) {
     const add = target && orders.placing
       ? '<g class="army-add" transform="translate(-17 -17)" aria-hidden="true"><circle r="12"/><path d="M-6 0H6M0-6V6"/></g>' : '';
     // Leave the token, building and troop count visible when WebGL replaces the soldier.
-    const besideOrc = !fort && state.robber === site.id;
-    const offset = besideOrc ? '24 -15' : '23 -2';
-    const countOffset = fort ? '13 19' : besideOrc ? '13 8' : '0 26';
+    const besidePirate = !fort && state.robber === site.id;
+    const offset = besidePirate ? '24 -15' : '23 -2';
+    const countOffset = fort ? '13 19' : besidePirate ? '13 8' : '0 26';
     const unitMark = owner == null || !count ? '' : `<g transform="translate(${offset})">
       <g data-piece="troop-${id}">
-        <path class="troop-shell" d="M-5-8Q-5-14 0-14T5-8V-6L10-5 11 1 8 4 6 3 7 11H2L0 5-2 11H-7L-6 3-8 4-11 1-10-5-5-6Z"/>
-        <path class="troop-detail" d="M-4-11L0-10 4-11V-7H-4ZM-8 2L9-2V1L-8 5ZM-10 11H10V14H-10Z"/>
-        <g class="troop-lenses">
-          <path class="troop-lens" d="M-3.6-10.3L-.6-9.2V-8L-3.4-8.7Z"/>
-          <path class="troop-lens" d="M3.6-10.3L.6-9.2V-8L3.4-8.7Z"/>
-        </g>
+        <path class="troop-detail" d="M-5-13H5L4-7H6V-5H-6V-7H-4ZM-5 6H5V12H8V14H-8V12H-5Z"/>
+        <path class="troop-face" d="M-4-5H4V0H-4ZM-4-12H4V-10H-4Z"/>
+        <path class="troop-shell" d="M-4-1H4L8 1V6L5 5V9H-5V5L-8 6V1Z"/>
+        <path class="troop-belts" d="M-4 0L4 6M4 0L-4 6"/>
+        <path class="troop-musket" d="M7 10L11-13"/>
       </g>
       <g transform="translate(${countOffset})"><text class="army-count">${count}</text></g>
     </g>`;

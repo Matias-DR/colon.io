@@ -18,6 +18,9 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   background: url("./coast-icons.webp?inline") no-repeat;
   background-size: 500% 400%;
 }
+.ac-icon.ac-settlement { background: url("./coast-settlement.webp") center / contain no-repeat; }
+.ac-icon.ac-city { background: url("./coast-city.webp") center / contain no-repeat; }
+.ac-icon.ac-road { background: url("./coast-road.webp") center / contain no-repeat; }
 #amber-coast :is(.ac-icon, .ac-die) svg { width: 100%; height: 100%; fill: var(--background); }
 #amber-coast .ac-top { color: var(--foreground); background: var(--panel-face); border-bottom: var(--edge); }
 .ac-bar,.ac-bar nav,.ac-brand,.ac-charthead,.ac-actions { display: flex; align-items: center; }
@@ -221,8 +224,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   background-size: 500% 100%;
 }
 /* Left to right in art/coast-development.blend. */
-[data-card=knight] .ac-icon { background-position: 0% 0; }
-[data-card=road-building] .ac-icon { background-position: 25% 0; }
+[data-card=knight] .ac-icon { background: url("./coast-pirate.webp") center / contain no-repeat; }
+[data-card=road-building] .ac-icon { background: url("./coast-road.webp") center / contain no-repeat; }
 [data-card=plenty] .ac-icon { background-position: 50% 0; }
 [data-card=monopoly] .ac-icon { background-position: 75% 0; }
 [data-card=vp] .ac-icon { background-position: 100% 0; }

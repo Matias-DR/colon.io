@@ -42,7 +42,7 @@ the reserved troops. A failed siege leaves surviving defenders in place.
 ## Production and scoring
 
 An occupied numbered tile gives its controller one extra resource when it
-produces, subject to the normal bank shortage and orc rules. The largest
+produces, subject to the normal bank shortage and pirate rules. The largest
 territorial presence earns 2 Dominion points at five or more tiles; a tied
 incumbent retains the award. The award is separate from Longest Road and
 Largest Army.

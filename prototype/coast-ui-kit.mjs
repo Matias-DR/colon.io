@@ -19,6 +19,9 @@ function position(id) {
 }
 
 export function icon(id, size = 20) {
+  if (['road', 'settlement', 'city'].includes(id)) {
+    return `<span aria-hidden="true" class="ac-icon ac-${id}" style="--ac-icon-size:${size}px"></span>`;
+  }
   const style = `--ac-icon-size:${size}px; background-position:${position(id)}`;
   return `<span aria-hidden="true" class="ac-icon" style="${style}">${id === 'dice' ? pips(3) : ''}</span>`;
 }

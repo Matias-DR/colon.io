@@ -1,5 +1,9 @@
 # Current handoff
 
+## Maritime miniatures · 2026-12-30
+
+Blender now builds a pirate, marine, fishing cottage, beacon fort and painted boardwalk. See [controls and rebuild](amber-coast.md), `scripts/coast-pieces.py`, `prototype/coast-pieces.glb`, five WebPs and the chart/UI fallbacks. Checked desktop and 390px screenshots, owner colors, WebGL loss and independent icon comparisons. Build, Node 175/175 and focused Chromium 8/8 passed. Full Chromium 161/163: paused-clock language test passed after rebuilding with the current menu; stopped a stalled private-room run. Rooms then finished 29/30; the clock timeout passed alone. **Next:** check crowded boards on a physical phone.
+
 ## Panel preferences · 2026-12-29
 
 Removed the toolbar reset, its action, storage deletion and both help strings. Panel folds still survive reloads and language changes. See [controls](amber-coast.md), `prototype/coast-{panels,app,widgets}.mjs` and `scripts/coast-browser.test.cjs`. Reproduced the unwanted button. Build and Node 172/172 passed. Chromium 160/164 during concurrent edits; all four failures and both toolbar tests passed on a fresh build. **Next:** rerun Chromium on a stable checkout.

@@ -18,7 +18,7 @@ test('Conquest overlays only the legal military targets and leaves production an
   assert.match(map, /data-army="t6"/);
   assert.match(map, /data-piece="troop-v31"/);
   assert.match(map, /data-piece="troop-t6"/);
-  assert.equal(map.match(/class="troop-lens"/g)?.length, 4, 'two fallback eyes per soldier');
+  assert.equal(map.match(/class="troop-musket"/g)?.length, 2, 'one fallback musket per militiaman');
   assert.doesNotMatch(map, /army-badge/);
   assert.match(map, /data-ui="army-site" data-site="t6"/);
   assert.equal(map.match(/data-ui="army-site"/g).length, 1);

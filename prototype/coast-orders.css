@@ -36,7 +36,7 @@
 }
 .army-route { stroke: var(--gold); stroke-width: 3; stroke-dasharray: 4 4; }
 .ac-icon.ac-troops {
-  background: url("./coast-troops.svg?inline") center / contain no-repeat;
+  background: url("./coast-troop.webp") center / contain no-repeat;
 }
 .ac-builds:has([data-build=recruit]) {
   /* Allow extra room for the settlement and special card costs. */

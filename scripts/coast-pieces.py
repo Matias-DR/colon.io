@@ -1,5 +1,5 @@
 """Rebuild with blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py."""
-from math import atan2, cos, hypot, pi, sin, tau
+from math import atan2, cos, sin, tau
 from pathlib import Path
 
 import bpy
@@ -18,7 +18,7 @@ def finish(name, rgb):
     return material
 
 
-paint = finish('Paint', (.05, .44, .58))
+paint = finish('Paint', (.018, .245, .34))
 oak = finish('Walnut', (.115, .038, .016))
 stone = finish('Limestone', (1, .77, .46))
 brass = finish('Brass', (1, .48, .06))
@@ -61,68 +61,6 @@ def complete(name):
     parts.clear()
 
 
-def cottage(x, y, size):
-    def block(material, pos, dims, pitch=0):
-        u, v, z = pos
-        box(material, (x + size*u, y + size*v, .13 + size*z),
-            tuple(size*d for d in dims), .025*size, pitch)
-
-    block(stone, (0, 0, .34), (1, .96, .68))
-    block(oak, (0, -.49, .25), (.31, .06, .5))
-    block(oak, (.5, 0, .36), (.055, .34, .3))
-    block(brass, (.53, 0, .36), (.045, .22, .19))
-    # Solid triangular gable with a deep overhanging painted roof.
-    for side in [-1, 1]:
-        block(oak, (side*.29, 0, .79), (hypot(.68, .55), 1.22, .09),
-              side*atan2(.55, .68))
-        block(paint, (side*.29, 0, .88), (hypot(.68, .55), 1.24, .17),
-              side*atan2(.55, .68))
-    block(paint, (0, 0, .69), (.69, .99, .69), pi/4)
-    block(oak, (.33, .27, 1.04), (.18, .2, .52))
-    block(stone, (.33, .27, 1.31), (.23, .24, .1))
-
-
-box(oak, (0, 0, .05), (1.27, 1.23, .1), .045)
-box(paint, (0, 0, .14), (1.28, 1.24, .13), .05)
-cottage(0, 0, 1)
-complete('settlement')
-
-# Fortified harbor with a high square beacon and a lower gatehouse.
-box(oak, (0, 0, .06), (1.76, 1.36, .12), .055)
-box(paint, (0, 0, .16), (1.78, 1.38, .16), .055)
-cottage(-.32, -.16, .86)
-box(stone, (.4, .2, .77), (.7, .72, 1.26))
-for z in (.42, 1.05):
-    box(oak, (.4, -.17, z), (.17, .055, .3))
-    box(oak, (.76, .2, z), (.055, .17, .3))
-box(paint, (.4, .2, 1.37), (.88, .9, .22))
-for x in (.08, .72):
-    for y in (-.13, .53):
-        box(paint, (x, y, 1.56), (.23, .24, .26))
-box(brass, (.4, .2, 1.73), (.065, .065, .7))
-box(paint, (.16, .2, 1.96), (.48, .08, .26))
-complete('city')
-
-# The long axis is local X. Leave the corner pegs on the board visible.
-box(oak, (0, 0, .07), (6, .84, .14), .065)
-box(paint, (0, 0, .27), (6, .86, .42), .105)
-for x in (-2.52, 2.52):
-    box(brass, (x, 0, .49), (.18, .68, .055), .024)
-complete('road')
-
-# The orc uses the same mesh assembly and export path as the other carvings.
-skin = finish('Orc skin', (.16, .49, .045))
-shadow = finish('Deep moss', (.055, .18, .022))
-ivory = finish('Tusk ivory', (.94, .77, .43))
-iron = finish('Battered iron', (.105, .15, .17))
-edge = finish('Forged edges', (.32, .39, .38))
-crest = finish('War crest', (.58, .026, .018))
-ember = finish('Crest highlights', (.95, .12, .025))
-eye = finish('Ember eyes', (1, .52, .025))
-for metal in (iron, edge):
-    metal.node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value = .65
-
-
 def bead(material, center, scale, tilt=0):
     ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1, location=center)
     obj = bpy.context.object
@@ -158,119 +96,211 @@ def taper(material, points, radii, sides=8):
     part(material)
 
 
-# Dark stepped plinth, chased brass lip and heavy breastplate.
-lathe(ink, 0, .77, .77, .15, 16)
-lathe(brass, .14, .75, .73, .075, 16)
-lathe(iron, .21, .71, .58, .16, 16)
-lathe(iron, .34, .54, .71, .65, 10)
-bead(iron, (0, 0, .91), (.88, .49, .42))
-for side in (-1, 1):
-    box(edge, (side*.30, -.53, .78), (.52, .11, .085), .025, side*-.27)
-    bead(brass, (side*.51, -.57, .78), (.055, .04, .055))
-box(brass, (0, -.61, .67), (.23, .10, .24), .045)
-box(crest, (0, -.68, .67), (.11, .06, .13), .025, pi/4)
-
-# Overlapping shoulder plates, brass rivets and outward-facing spikes.
-for side in (-1, 1):
-    bead(brass, (side*.73, 0, 1.00), (.44, .49, .34), side*.25)
-    bead(iron, (side*.75, -.015, 1.07), (.43, .47, .33), side*.25)
-    box(edge, (side*.78, -.39, 1.02), (.51, .14, .13), .035, side*.18)
-    for x in (.59, .93):
-        bead(brass, (side*x, -.475, 1.04), (.07, .045, .07))
-    for x, z, length in ((.65, 1.29, .36), (.92, 1.23, .43)):
-        taper(edge, [(side*x, .03, z), (side*(x+.08), .03, z+.19),
-                     (side*(x+.18), .03, z+length)], [.13, .085, .008])
-
-# Green skull, ears, cheekbones, protruding jaw and deep-set eyes.
-bead(shadow, (0, 0, 1.48), (.48, .41, .53))
-bead(skin, (0, -.08, 1.54), (.45, .37, .46))
-for side in (-1, 1):
-    taper(skin, [(side*.33, -.02, 1.51), (side*.53, -.01, 1.57),
-                 (side*.70, .02, 1.72)], [.15, .12, .008])
-    bead(skin, (side*.32, -.33, 1.42), (.18, .15, .18), side*.3)
-bead(skin, (0, -.29, 1.24), (.46, .33, .23))
-box(skin, (0, -.43, 1.17), (.62, .31, .19), .08)
-box(shadow, (0, -.55, 1.35), (.54, .10, .13), .045)
-bead(skin, (0, -.43, 1.49), (.17, .17, .16))
-for side in (-1, 1):
-    bead(ink, (side*.205, -.385, 1.64), (.19, .10, .13), side*.22)
-    bead(eye, (side*.205, -.464, 1.64), (.115, .055, .064), side*.22)
-    bead(ink, (side*.20, -.507, 1.64), (.029, .02, .055))
-    box(skin, (side*.20, -.42, 1.75), (.39, .18, .14), .06, side*-.27)
-    taper(ivory, [(side*.29, -.55, 1.27), (side*.36, -.61, 1.43),
-                  (side*.39, -.59, 1.59)], [.11, .075, .008])
-    bead(ivory, (side*.095, -.604, 1.36), (.052, .045, .065))
-
-# A flared scarlet crest, ridged in warm red and strapped in brass.
-bead(iron, (0, .015, 1.87), (.41, .34, .23))
-box(brass, (0, .01, 1.99), (.27, .58, .12), .045)
-bead(crest, (0, .055, 2.12), (.16, .37, .24))
-for x in (-.10, .10):
-    taper(crest, [(x, -.10, 2.06), (x, .04, 2.30), (x, .29, 2.43)],
-          [.10, .085, .008], 6)
-for y, z in ((-.20, 2.12), (0, 2.29), (.21, 2.24)):
-    taper(ember, [(0, y, z-.10), (0, y+.03, z+.07), (0, y+.09, z+.15)],
-          [.12, .075, .008], 6)
-complete('robber')
+# The plinth, brass hardware and warm timber tie the five carvings together.
+cream = finish('Canvas', (.99, .89, .68))
+iron = finish('Gunmetal', (.22, .29, .34))
+skin = finish('Sunburn', (.78, .32, .14))
+red = finish('Vermilion', (.73, .035, .018))
+navy = finish('Indigo', (.012, .036, .085))
+posts = finish('Pilings', (.21, .077, .026))
+boards = finish('Planking', (.58, .26, .082))
+plaster = finish('Plaster', (.96, .68, .34))
+light = finish('Beacon', (1, .68, .025))
+hat = finish('Tricorn', (.021, .014, .023))
+cap = finish('Shako', (.027, .05, .079))
+silver = finish('Cutlass', (.67, .83, .9))
 
 
-# Orbital infantry. Keep broad paint surfaces legible at tabletop scale.
-power = finish('Power cells', (.08, .92, 1))
-lenses = finish('Crimson lenses', (.94, .008, .004))
-lens_shader = lenses.node_tree.nodes.get('Principled BSDF')
-lens_shader.inputs['Emission Color'].default_value = (1, .018, .006, 1)
-lens_shader.inputs['Emission Strength'].default_value = .85
-lathe(ink, 0, .99, .97, .125, 16)
-lathe(paint, .12, .97, .91, .09, 16)
-lathe(iron, .20, .91, .88, .05, 16)
-box(ink, (0, .06, 1.12), (.91, .69, .62), .13)
-box(paint, (0, .04, 1.57), (1.16, .87, .83), .19)
-box(iron, (0, .53, 1.74), (1.08, .42, .94), .11)
-box(paint, (0, .68, 1.82), (.65, .29, .66), .07)
-for side in (-1, 1):
-    # Staggered magnetic boots, flared greaves and segmented hip armour.
-    x, y = side * .405, side * .135
-    box(ink, (x, y-.12, .365), (.56, .79, .25), .06)
-    box(paint, (x, y-.16, .485), (.55, .74, .29), .08)
-    box(paint, (x, y, .717), (.52, .59, .53), .085, side*.11)
-    box(iron, (x, y-.30, .81), (.36, .135, .30), .06)
-    box(paint, (side*.39, y, 1.076), (.45, .64, .33), .055, side*.15)
-    # Power pack vents, twin shoulder shells and gauntlets.
-    box(iron, (side*.46, .48, 2.09), (.28, .36, .47), .055)
-    box(power, (side*.46, .48, 2.327), (.13, .19, .035), .01)
-    box(ink, (side*.736, -.02, 1.49), (.46, .60, .72), .11)
-    box(iron, (side*.793, -.02, 1.78), (.68, .91, .53), .12, side*.19)
-    box(paint, (side*.775, -.02, 1.88), (.72, .96, .57), .14, side*.19)
-    box(paint, (side*.758, -.34, 1.33), (.495, .67, .53), .095, -side*.21)
-    box(ink, (side*.54, -.66, 1.27+side*.095), (.36, .34, .36), .075)
-    box(brass, (side*.183, -.405, 1.79), (.41, .065, .095), .02, -side*.42)
+def beam(material, a, b, radius, sides=8):
+    taper(material, [a, b], [radius, radius], sides)
 
-# Recessed lenses slope down toward the armored nose bridge.
-lathe(ink, 1.91, .51, .49, .143, 12)
-box(paint, (0, -.097, 2.29), (.826, .832, .76), .191)
-box(ink, (0, -.445, 2.30), (.748, .235, .415), .104)
-for side in (-1, 1):
-    box(paint, (side*.182, -.507, 2.463), (.374, .162, .118), .038, -side*.30)
-    taper(lenses, [(side*.067, -.575, 2.286), (side*.173, -.582, 2.314),
-                   (side*.293, -.567, 2.364), (side*.333, -.548, 2.394)],
-          [.032, .065, .055, .018])
-box(paint, (0, -.542, 2.296), (.092, .155, .282), .024)
-box(paint, (0, -.49, 2.115), (.408, .204, .19), .055)
-box(stone, (0, -.119, 2.674), (.119, .41, .028), .01)
 
-# Compact rail carbine cradled across the chest.
-box(iron, (0, -.76, 1.398), (1.685, .318, .299), .052, -.178)
-box(ink, (.901, -.76, 1.564), (.36, .36, .34), .04, -.178)
-box(power, (.87, -.948, 1.56), (.137, .025, .23), .01, -.178)
-box(ink, (-.078, -.749, 1.175), (.328, .249, .426), .039, -.178)
-box(brass, (-.12, -.928, 1.369), (.482, .042, .105), .013, -.178)
+def relief(material, outline, y, depth, bevel=.012):
+    # Extrude a counterclockwise silhouette in the front (XZ) plane.
+    n = len(outline)
+    verts = [(x, v, z) for v in (y-depth/2, y+depth/2) for x, z in outline]
+    faces = [tuple(range(n)), tuple(reversed(range(n, n*2)))]
+    for i in range(n):
+        j = (i+1) % n
+        faces.append((i, i+n, j+n, j))
+    mesh = bpy.data.meshes.new('Relief')
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new('Relief', mesh)
+    bpy.context.collection.objects.link(obj)
+    ops.object.select_all(action='DESELECT')
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    part(material, bevel)
+
+
+def plinth(material, radius):
+    lathe(ink, 0, radius, radius, .105)
+    lathe(brass, .095, radius, radius-.02, .055)
+    lathe(material, .14, radius-.02, radius-.09, .11)
+
+
+def quay(width, depth, count, decking):
+    for y in (-depth*.4, depth*.4):
+        box(oak, (0, y, .13), (width, .115, .17), .018)
+    step = width/count
+    for i in range(count):
+        x = -width/2 + step*(i+.5)
+        box(decking, (x, 0, .235), (step-.024, depth, .105), .023)
+    for x in (-width*.435, width*.435):
+        for y in (-depth*.47, depth*.47):
+            beam(posts, (x, y, 0), (x, y, .42), .098)
+            beam(brass, (x, y, .33), (x, y, .375), .103)
+
+
+# Broad painted planks keep ownership legible even at the narrowest zoom.
+quay(3.6, .84, 11, paint)
+for y in (-.425, .425):
+    box(boards, (0, y, .195), (3.59, .076, .165), .012)
+for x in (-1.18, 1.18):
+    box(brass, (x, 0, .294), (.085, .83, .045), .01)
+complete('road')
+
+
+# Fisherman's cottage. The projecting gable frames a round brass attic window.
+quay(1.72, 1.42, 8, boards)
+relief(plaster, [(-.61, .28), (.61, .28), (.61, 1.07), (0, 1.59), (-.61, 1.07)], 0, 1.06)
+for s in (-1, 1):
+    box(oak, (s*.56, -.53, .67), (.095, .08, .8), .01)
+    box(oak, (s*.61, 0, .71), (.06, .48, .47), .01)
+    box(brass, (s*.645, 0, .71), (.03, .35, .32), .01)
+    box(oak, (s*.665, 0, .71), (.025, .045, .34), .005)
+    pitch = s*atan2(.62, .78)
+    box(oak, (s*.39, 0, 1.30), (1.05, 1.36, .12), .024, pitch)
+    box(paint, (s*.39, 0, 1.38), (1.08, 1.4, .14), .025, pitch)
+    for i in (1, 2):
+        box(paint, (s*.26*i, 0, 1.78-.207*i), (.065, 1.39, .07), .014, pitch)
+box(paint, (0, 0, 1.72), (.17, 1.44, .15))
+box(oak, (0, -.55, .66), (.48, .08, .75))
+box(paint, (0, -.60, .63), (.33, .04, .66), .012)
+bead(brass, (.095, -.64, .61), (.045, .04, .045))
+beam(brass, (0, -.53, 1.22), (0, -.59, 1.22), .148, 12)
+beam(navy, (0, -.59, 1.22), (0, -.60, 1.22), .099, 12)
+complete('settlement')
+
+
+# The upgrade trades the wide gable for a crenellated battery and a lantern.
+plinth(paint, 1.05)
+box(stone, (0, -.03, .55), (1.57, 1.27, .65), .08)
+box(oak, (0, -.04, .84), (1.67, 1.37, .085))
+box(paint, (0, -.04, .925), (1.74, 1.41, .15))
+for s in (-1, 1):
+    for k in (-1, 0, 1):
+        box(stone, (k*.67, s*.58-.04, 1.07), (.32, .22, .23))
+    box(stone, (s*.71, -.04, 1.07), (.23, .27, .23))
+    for k in (-1, 1):
+        box(navy, (s*.78, k*.31, .58), (.06, .17, .26))
+    box(navy, (s*.55, -.67, .6), (.14, .05, .23))
+box(oak, (0, -.68, .43), (.45, .09, .42))
+beam(oak, (0, -.66, .63), (0, -.725, .63), .225, 12)
+lathe(cream, .97, .52, .34, .83, 12)
+lathe(paint, 1.20, .49, .44, .24, 12)
+lathe(navy, 1.72, .42, .5, .13, 12)
+lathe(brass, 1.84, .48, .48, .085, 12)
+lathe(light, 1.915, .38, .38, .41, 8)
+for i in range(6):
+    x, y = .39*cos(tau*i/6), .39*sin(tau*i/6)
+    beam(navy, (x, y, 1.9), (x, y, 2.35), .042)
+lathe(navy, 2.30, .57, .57, .075, 12)
+lathe(paint, 2.36, .56, .09, .28, 12)
+beam(oak, (0, 0, 2.47), (0, 0, 2.98), .04)
+relief(paint, [(0, 2.66), (.36, 2.71), (.68, 2.65), (.58, 2.8),
+               (.69, 2.9), (.36, 2.98), (0, 2.95)], 0, .06)
+complete('city')
+
+
+def sailor(coat, trousers):
+    plinth(coat, .72)
+    for s in (-1, 1):
+        x = s*.225
+        box(ink, (x, -.075, .35), (.38, .53, .23), .075)
+        beam(trousers, (x, 0, .39), (x, 0, .83), .178)
+        beam(ink, (x, 0, .35), (x, 0, .54), .19)
+        bead(coat, (s*.42, 0, 1.19), (.22, .29, .33), s*.22)
+        bead(brass, (s*.45, 0, 1.39), (.20, .26, .086), s*.21)
+    lathe(coat, .65, .49, .365, .32, 12)
+    lathe(coat, .94, .36, .485, .49, 12)
+    lathe(oak, .88, .436, .41, .125, 12)
+    box(brass, (0, -.43, .94), (.19, .07, .14), .015)
+    lathe(cream, 1.39, .365, .34, .13, 12)
+    bead(oak, (0, .045, 1.79), (.485, .415, .47))
+    bead(skin, (0, -.085, 1.81), (.445, .40, .435))
+    bead(skin, (0, -.47, 1.75), (.098, .09, .103))
+    for s in (-1, 1):
+        bead(skin, (s*.428, -.07, 1.76), (.092, .09, .135))
+        bead(ink, (s*.185, -.449, 1.835), (.048, .038, .066))
+        bead(oak, (s*.19, -.446, 1.94), (.132, .034, .036), -s*.19)
+
+
+# An upright flintlock, crossed canvas belts and a tall shako distinguish the militia.
+sailor(paint, cream)
+for s in (-1, 1):
+    box(cream, (0, -.438+s*.012, 1.23), (.105, .067, .755), .016, s*.99)
+bead(brass, (0, -.505, 1.23), (.094, .05, .094))
+lathe(cap, 2.025, .45, .53, .565, 12)
+lathe(paint, 2.39, .52, .535, .165, 12)
+lathe(brass, 2.54, .544, .548, .061, 12)
+bead(ink, (0, -.26, 2.057), (.505, .435, .067))
+bead(brass, (0, -.501, 2.30), (.134, .075, .159))
+bead(red, (-.395, -.08, 2.61), (.108, .115, .216), -.17)
+beam(oak, (.49, -.16, .35), (.79, -.16, 2.19), .079)
+box(oak, (.51, -.16, .56), (.20, .17, .59), .035, .16)
+beam(iron, (.67, -.17, 1.36), (.897, -.17, 2.79), .063)
+for x, z in ((.695, 1.54), (.792, 2.14)):
+    beam(brass, (x, -.165, z), (x+.012, -.165, z+.078), .093)
+beam(paint, (.48, 0, 1.02), (.58, -.215, 1.23), .161)
+bead(skin, (.626, -.254, 1.28), (.15, .13, .146))
+beam(paint, (-.51, 0, 1.12), (-.5, -.13, .91), .15)
+bead(skin, (-.48, -.155, .85), (.126, .126, .14))
 complete('troop')
 
 
-def render_orc_icon(path):
-    # Camera approximates the board's oblique, front-facing miniature view.
-    for obj in bpy.context.scene.objects:
-        obj.hide_render = obj.name != 'robber'
+# Pirate captain: one swept blade, red sash, patch and a gold-edged skull tricorn.
+sailor(navy, red)
+lathe(red, .79, .48, .46, .135, 12)
+box(red, (-.31, -.37, .705), (.185, .092, .43), .02, .35)
+box(red, (0, -.425, 1.22), (.17, .10, .50), .022)
+for s in (-1, 1):
+    box(brass, (s*.22, -.395, 1.24), (.058, .076, .47), .016, s*.31)
+    bead(brass, (s*.48, -.138, 1.69), (.069, .05, .101))
+bead(oak, (0, -.235, 1.59), (.432, .334, .325))
+for s in (-1, 1):
+    bead(ink, (s*.151, -.51, 1.67), (.199, .079, .083), s*.23)
+bead(ink, (-.187, -.469, 1.837), (.142, .055, .115))
+beam(ink, (-.42, -.25, 1.94), (.22, -.432, 1.759), .029)
+lathe(red, 1.967, .485, .495, .17)
+bead(red, (-.482, -.027, 1.992), (.145, .153, .139))
+relief(red, [(-.84, 1.54), (-.54, 2.04), (-.45, 1.95), (-.64, 1.51),
+             (-.70, 1.66)], 0, .09)
+lathe(hat, 2.085, .61, .49, .41)
+bead(hat, (0, 0, 2.114), (.959, .68, .108))
+brim = [(-.96, 2.29), (-.57, 2.04), (0, 2.095), (.57, 2.04), (.96, 2.29),
+        (.94, 2.45), (.57, 2.375), (.26, 2.665), (0, 2.73), (-.26, 2.665),
+        (-.57, 2.375), (-.94, 2.45)]
+relief(hat, brim, -.44, .22, .03)
+taper(brass, [(x, -.551, z) for x, z in brim[5:]], [.034]*7)
+bead(cream, (0, -.554, 2.44), (.171, .065, .139))
+box(cream, (0, -.56, 2.31), (.165, .075, .102), .015)
+for s in (-1, 1):
+    bead(ink, (s*.071, -.618, 2.43), (.042, .018, .048))
+    beam(cream, (-.195, -.57, 2.21-s*.059), (.195, -.57, 2.21+s*.059), .023)
+beam(navy, (-.49, -.04, 1.08), (-.55, -.27, 1.01), .183)
+bead(skin, (-.53, -.32, 1.04), (.155, .155, .15))
+beam(navy, (.48, 0, 1.056), (.734, -.247, 1.22), .17)
+bead(skin, (.762, -.305, 1.247), (.159, .152, .147))
+beam(brass, (.62, -.3, 1.08), (.931, -.3, 1.47), .062)
+beam(brass, (.729, -.31, 1.56), (1.07, -.31, 1.305), .054)
+relief(silver, [(.817, 1.47), (1, 1.369), (1.24, 1.86), (1.28, 2.22),
+                (1.16, 2.54), (1.088, 2.06), (1, 1.78)], -.303, .12, .024)
+complete('robber')
+
+
+def render_icons(folder):
     scene = bpy.context.scene
 
     def aim(obj, target):
@@ -278,14 +308,12 @@ def render_orc_icon(path):
 
     ops.object.camera_add(location=(.68, -3.41, 3.12))
     camera = bpy.context.object
-    aim(camera, (0, 0, 1.13))
     camera.data.type = 'ORTHO'
-    camera.data.ortho_scale = 2.85
     scene.camera = camera
     for pos, power, color, size in (
-        ((-3, -4, 6), 550, (1, .86, .65), 4),
-        ((3, -2, 4), 320, (.63, .80, 1), 3),
-        ((1, 3, 5), 650, (1, .34, .12), 3),
+        ((-3, -4, 6), 420, (1, .86, .65), 4),
+        ((3, -2, 4), 190, (.63, .80, 1), 3),
+        ((1, 3, 5), 390, (1, .34, .12), 3),
     ):
         ops.object.light_add(type='AREA', location=pos)
         light = bpy.context.object
@@ -303,12 +331,30 @@ def render_orc_icon(path):
     scene.render.image_settings.file_format = 'WEBP'
     scene.render.image_settings.color_mode = 'RGBA'
     scene.render.image_settings.quality = 100
-    scene.render.filepath = str(path)
-    ops.render.render(write_still=True)
+    # Fit each projected mesh, not its origin. The road turns diagonally for the cards.
+    for name, yaw, pitch in (
+        ('robber', .20, .34), ('troop', .25, .29), ('settlement', .55, .52),
+        ('city', .43, .52), ('road', .85, .66),
+    ):
+        model = bpy.data.objects[name]
+        for obj in scene.objects:
+            if obj.type == 'MESH':
+                obj.hide_render = obj != model
+        direction = Vector((sin(yaw)*cos(pitch), -cos(yaw)*cos(pitch), sin(pitch)))
+        rotation = direction.to_track_quat('Z', 'Y')
+        projected = [rotation.inverted() @ v.co for v in model.data.vertices]
+        low = Vector([min(axis) for axis in zip(*projected)])
+        high = Vector([max(axis) for axis in zip(*projected)])
+        camera.rotation_euler = rotation.to_euler()
+        camera.location = rotation @ ((low+high)/2) + 6*direction
+        camera.data.ortho_scale = max((high-low)[:2])*1.07
+        label = 'pirate' if name == 'robber' else name
+        scene.render.filepath = str(folder / f'coast-{label}.webp')
+        ops.render.render(write_still=True)
 
 
 output = Path(__file__).resolve().parents[1] / 'prototype' / 'coast-pieces.glb'
 ops.export_scene.gltf(filepath=str(output), export_format='GLB', export_animations=False,
-                      export_cameras=False, export_lights=False, export_yup=True)
+                      export_texcoords=False, export_cameras=False, export_lights=False, export_yup=True)
 
-render_orc_icon(output.parent / 'coast-orc.webp')
+render_icons(output.parent)

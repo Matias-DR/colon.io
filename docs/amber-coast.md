@@ -37,13 +37,13 @@ moves such as initial setup cannot be canceled.
 
 **Language:** open the dropdown on the right of the game or private lobby header and choose **English** or **Español**. On small screens, **EN** or **ES** shows the current language. Changing it keeps your place in the game.
 
-**Board pieces:** settlements have a pitched roof, cities have a watchtower and roads have brass bands. In Conquest, one armored soldier represents each occupied base or hex, with its troop count beside it. Roofs, roads and armor use the owner's color. The green orc with ivory tusks and spiked armor marks the blocked tile. The chart remains playable with flat pieces while the models load or if 3D is unavailable.
+**Board pieces:** a fisherman's cottage on a timber pier marks a settlement. Upgrade it to a coastal fort with a beacon and pennant. Plank walkways mark roads. In Conquest, one marine with a musket and crossed belts represents each occupied base or hex; the number beside it is the troop count. Roofs, walkways, fort stripes and uniforms carry the owner's color. The pirate in a black tricorn blocks production. The chart keeps flat pieces while the models load or if 3D is unavailable.
 
-The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a separate [orthographic layer](../prototype/coast-models.mjs). The SVG owns placement, animation timing, zoom and input. To rebuild the five models and render the [orc icon](../prototype/coast-orc.webp) from the repository root with Blender 5.2, run `blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py`, then `node --test prototype/coast-models.test.mjs`. Rebuild the web app before browser tests.
+The browser loads [the Blender miniatures](../prototype/coast-pieces.glb) in a separate [orthographic layer](../prototype/coast-models.mjs). The SVG owns placement, animation timing, zoom and input. To rebuild the five models and render the five transparent WebP icons for construction, recruitment, cards and the [pirate pointer](../prototype/coast-pirate.webp) from the repository root with Blender 5.2, run `blender -b --factory-startup --python-exit-code 1 -P scripts/coast-pieces.py`, then `node --test prototype/coast-models.test.mjs`. Rebuild the web app before browser tests.
 
 **Follow your turn:** the heading above the seats tells you what to do, including where to place pieces, how many cards to discard and when to answer an offer.
 
-**Move the orc:** the orc follows your pointer. Click or tap a highlighted tile to place it. That tile produces nothing for anyone until the orc moves away. Other tiles with the same number still produce normally.
+**Move the pirate:** the pirate follows your pointer. Click or tap a highlighted tile to place it. That tile produces nothing for anyone until the pirate moves away. Other tiles with the same number still produce normally.
 
 You steal exactly one random resource card from the chosen adjacent rival. Each card in their hand has the same chance of being taken, even if several are the same resource. Rivals without resources are skipped. If only one rival has resources, the theft is automatic. If several do, choose one using the outlined buttons. If none do, the tile stays blocked but nobody loses a card.
 
@@ -53,11 +53,11 @@ You steal exactly one random resource card from the chosen adjacent rival. Each 
 
 **Watch the turn clock:** the bar under the turn heading empties over the configured turn time (default **1:30**). Each starting settlement and its road share that time. Later, rolling, trading, responding to offers and resolving a seven all use the same turn budget. At zero, the game declines pending offers, completes mandatory actions using the first legal choice, then passes. It does not buy anything. In [private rooms](private-online-rooms.md), the server keeps the clock even if you reload.
 
-**Place pieces:** A settlement drops into place, a road draws along its edge, a city grows from its base and the orc hops onto the chosen tile. Your placement starts immediately. While “Sending move…” is visible, the piece and its cost are provisional. Confirmation unlocks the next action without restarting the 1.4-second animation. With reduced motion, the piece glows in place instead.
+**Place pieces:** A settlement drops into place, a road draws along its edge, a city grows from its base and the pirate hops onto the chosen tile. Your placement starts immediately. While “Sending move…” is visible, the piece and its cost are provisional. Confirmation unlocks the next action without restarting the 1.4-second animation. With reduced motion, the piece glows in place instead.
 
 **Pending moves:** Only you see the preview. If a move fails, the board returns to its last confirmed state. If the reply is lost, wait for the room to refresh before trying again: the move may already have counted. Dice, stolen cards, trade payments, points and the next turn always come from the server.
 
-**Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. When you steal a card, the stolen resource flies from the orc’s tile to your player card as soon as the theft is confirmed. No card means no flight. Only you see your gains, and reconnecting does not replay past flights.
+**Collect resources:** each paying tile sends its resource icon to your card in the Players list. The icon follows the first die’s 1.5-second path, or glides straight there with reduced motion. On your roll, the icons launch once both dice land. Starting grants and payouts on a rival’s roll fly immediately. When you steal a card, the stolen resource flies from the pirate’s tile to your player card as soon as the theft is confirmed. No card means no flight. Only you see your gains, and reconnecting does not replay past flights.
 
 **Voyage log:** starting settlements and rolls show what you received, even when another player rolled. Each resource appears once with its icon and the total you gained. Other players see only their own gains.
 
@@ -74,7 +74,7 @@ layer ignores pointer events and follows the same zoom and pan as the chart.
 Each terrain has its own illustration. Match its symbol to a specialty port.
 Gold dots appear only where you can place a settlement right now. They
 disappear when you choose a site or another player takes over. A pulsing
-outline marks available sites, houses you can upgrade, roads, orc destinations
+outline marks available sites, houses you can upgrade, roads, pirate destinations
 and troop targets. With reduced motion, the outline stays steady.
 Raised number chips keep the roll and probability dots separate from the goods.
 
@@ -95,13 +95,13 @@ Choose **Special** to draw a card. Owned special cards line up beneath resources
 | Decision | Rule |
 | --- | --- |
 | Where to settle | Leave one empty junction between settlements. After setup, build onto your road network. The second setup settlement supplies one starting card per neighboring productive tile. |
-| When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the orc. Then trade and build in any order. |
+| When to build | Roll two dice. Each matching tile pays its neighboring settlements one resource and cities two, except the tile occupied by the pirate. Then trade and build in any order. |
 | What to pay | Road: timber + brick. Settlement: timber + brick + wool + grain. City: two grain + three ore. Special: wool + grain + ore. |
 | Whom to trade with | When player trades are on, open **Trade** and select the two people to offer to all other players. Tap a card under **You give** or **You ask for** to add one. Tap its selected quantity or right-click the card to remove one. **Have** shows your stock. Check both quantities, then **Send offer**. |
 | Bank and ports | Under **Trade with**, each card shows your best rate instead of a quantity, even if you’re short on cards. The anchor (generic port, **3X1**) replaces the bank building (**4X1**). A resource icon with **2X1** means you can give two of that resource for one other card. Select a rate, choose what to give and receive, then confirm with **Make exchange**. Only exchanges you can pay for and the bank can supply are enabled. |
-| When seven appears | A hand above the chosen limit (default seven cards) discards half, rounded down. Move the orc to another tile and, if possible, take one random card from an adjacent rival. |
+| When seven appears | A hand above the chosen limit (default seven cards) discards half, rounded down. Move the pirate to another tile and, if possible, take one random card from an adjacent rival. |
 | What earns points | Settlements count one and cities two. The longest uninterrupted road (at least five) and largest army (at least three played knights) each count two. Victory cards count for their owner without announcing them to rivals during play. |
-| Special cards | Play one per turn, not on its purchase turn. Knights move the orc; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank. For Monopoly, select a resource card and confirm with **Play card**. Every rival gives you all their cards of that type. |
+| Special cards | Play one per turn, not on its purchase turn. Knights move the pirate; Road Building lays two free roads if available; Year of Plenty takes two resources from the bank. For Monopoly, select a resource card and confirm with **Play card**. Every rival gives you all their cards of that type. |
 
 The coast, neighboring hexes, production numbers, ports and legal road network are generated together. The generator checks for eight nonadjacent opening sites with useful production across at least two resources. This is a playability check, not proof of equal win rates.
 
@@ -111,12 +111,12 @@ The reference for the mechanics is the [Colonist base rules](https://colonist.io
 
 ### Sound settings
 
-After your first interaction, dice tumble, paid resources slide into your hand as a single batch, pieces land with different weights, and buying a card sounds like drawing from a deck. Trades, moving the orc and theft have their own cues.
+After your first interaction, dice tumble, paid resources slide into your hand as a single batch, pieces land with different weights, and buying a card sounds like drawing from a deck. Trades, moving the pirate and theft have their own cues.
 
-After a seven, only the player who needs to discard next hears two quick card swishes and a high chime. Selecting cards does not repeat the sound. Only the player placing the orc hears its battle cry: after the roll if nobody must discard, after the last discard otherwise, or when playing a Knight.
+After a seven, only the player who needs to discard next hears two quick card swishes and a high chime. Selecting cards does not repeat the sound. Only the player placing the pirate hears the placement cue: after the roll if nobody must discard, after the last discard otherwise, or when playing a Knight.
 
 Only you hear your turn's countdown: a double chime at ten seconds, then a tick each second down to one, even if another player is discarding or responding to an offer. A separate chime marks the start of your turn, and a short melody plays if you win.
 
-The [private lobby](private-online-rooms.md) signals arrivals, departures and match start. Panning, zooming, refreshes and reconnects do not replay sounds. The [orc’s cry](../prototype/coast-orc.wav) is an original Sound effect bundled with the game as 24 kHz mono PCM. Other cues are synthesized locally. If browser audio is unavailable, play continues silently.
+The [private lobby](private-online-rooms.md) signals arrivals, departures and match start. Panning, zooming, refreshes and reconnects do not replay sounds. The [placement cue](../prototype/coast-orc.wav) is an original Sound effect bundled with the game as 24 kHz mono PCM. Other cues are synthesized locally. If browser audio is unavailable, play continues silently.
 
 The speaker beside the map zoom controls opens volume and mute settings. The private lobby has the same control in its header. Labels follow the selected language. Volume defaults to 60%; muting preserves the selected level. Preferences are saved in this browser when storage is available, and otherwise last for the current page. Keyboard users can open the settings, adjust the slider with arrow keys, and dismiss the popover with Escape.

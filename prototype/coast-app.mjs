@@ -34,7 +34,7 @@ function describe(entry,lang,table) {
     settlement:t('Founded a settlement','Fundación de un poblado'),city:t('Upgraded a settlement to a city','Mejora de poblado a ciudad'),
     road:t('Built a road','Construcción de un camino'),end:t('Ended the turn','Fin del turno'),
     buy:t('Bought: ','Compra: ')+label('buy',lang),accept:t('Accepted the offer','Oferta aceptada'),
-    decline:t('Declined the trade','Intercambio rechazado'),robber:t('Moved the orc','Movimiento del orco'),
+    decline:t('Declined the trade','Intercambio rechazado'),robber:t('Moved the pirate','Movimiento del pirata'),
     discard:t('Discarded one card','Descarte de una carta'),steal:t('Stole a card from ','Robo de una carta a ')+seat(a.player,lang,table),
     'discard-set':t('Discarded cards','Descarte de cartas'),
     offer:a.player===undefined?t('Offered a trade to the table','Oferta para toda la mesa'):t('Offered a trade to ','Propuesta de intercambio a ')+seat(a.player,lang,table),

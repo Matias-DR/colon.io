@@ -50,7 +50,7 @@
 .coast-chart .tile .chart-icon { filter: var(--icon-shadow); }
 .coast-chart .board-mark { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
 .coast-chart .mark-robber, .ac-robber-pointer {
-  background: url("./coast-orc.webp") center / contain no-repeat;
+  background: url("./coast-pirate.webp") center / contain no-repeat;
 }
 .ac-robber-pointer {
   position: fixed; top: -34px; left: 6px;
@@ -83,7 +83,9 @@
 .coast-chart .number-token .number-face { fill: url(#chip-face); stroke: var(--chart-5); stroke-width: 1.35; }
 .coast-chart .number-hot .number-face { stroke: var(--hot-number); stroke-width: 1.5; }
 .coast-chart .troop-detail { fill: var(--ink); }
-.coast-chart .troop-lenses { fill: var(--destructive); }
+.coast-chart .troop-face { fill: var(--gold); }
+.coast-chart .troop-belts { stroke: var(--paper); stroke-width: 1.6; }
+.coast-chart .troop-musket { stroke: var(--ink); stroke-width: 2.5; }
 .coast-chart .army-add circle { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
 .coast-chart .army-add path { stroke: var(--ink); stroke-width: 3; }
 

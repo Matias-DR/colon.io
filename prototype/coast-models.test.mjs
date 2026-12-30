@@ -22,47 +22,38 @@ test('the Blender library contains five solid, self-contained miniatures with pa
   }
 });
 
-test('the troop helmet has two red lenses separated by a solid bridge', () => {
-  const bytes = readFileSync(new URL('./coast-pieces.glb', import.meta.url));
-  const end = 20 + bytes.readUInt32LE(12);
-  const gltf = JSON.parse(bytes.toString('utf8', 20, end));
-  const node = gltf.nodes.find(n => n.name === 'troop');
-  const lenses = gltf.meshes[node.mesh].primitives.find(p => gltf.materials[p.material].name === 'Crimson lenses');
-  assert.ok(lenses, 'missing red lenses');
-  const [r, g, b] = gltf.materials[lenses.material].pbrMetallicRoughness.baseColorFactor;
-  assert.ok(r > g && r > b);
-  const offset = accessor => end + 8 + (gltf.bufferViews[accessor.bufferView].byteOffset ?? 0) + (accessor.byteOffset ?? 0);
-  const positions = gltf.accessors[lenses.attributes.POSITION];
-  const stride = gltf.bufferViews[positions.bufferView].byteStride ?? 12;
-  const indices = gltf.accessors[lenses.indices];
-  const width = {5121:1, 5123:2, 5125:4}[indices.componentType];
-  const x = i => bytes.readFloatLE(offset(positions) + bytes.readUIntLE(offset(indices) + i * width, width) * stride);
-  const sides = new Set();
-  for (let i = 0; i < indices.count; i += 3) {
-    const face = [x(i), x(i + 1), x(i + 2)];
-    assert.ok(face.every(v => v < -.03) || face.every(v => v > .03), 'no lens crosses the nose');
-    sides.add(Math.sign(face[0]));
-  }
-  assert.equal(sides.size, 2);
-});
-
-test('the robber is an armored green orc with ivory tusks and a red crest', () => {
+test('the maritime carvings have distinct silhouettes and fittings', () => {
   const bytes = readFileSync(new URL('./coast-pieces.glb', import.meta.url));
   const gltf = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)));
-  const node = gltf.nodes.find(n => n.name === 'robber');
-  const materials = gltf.meshes[node.mesh].primitives.map(p => gltf.materials[p.material].name);
-  for (const name of ['Orc skin', 'Tusk ivory', 'Battered iron', 'War crest']) {
-    assert.ok(materials.includes(name), `missing ${name}`);
+  function bounds(kind, finish) {
+    const node = gltf.nodes.find(n => n.name === kind);
+    const part = gltf.meshes[node.mesh].primitives.find(p => gltf.materials[p.material].name === finish);
+    assert.ok(part, kind + ' missing ' + finish);
+    return gltf.accessors[part.attributes.POSITION];
   }
+  const span = (part, axis) => part.max[axis] - part.min[axis];
+  const hat = bounds('robber', 'Tricorn');
+  assert.ok(span(hat, 0) > 2 * span(hat, 1), 'wide folded brim');
+  assert.ok(bounds('robber', 'Cutlass').max[1] > hat.min[1], 'saber raised beside the hat');
+  const musket = bounds('troop', 'Gunmetal');
+  assert.ok(musket.max[1] > bounds('troop', 'Shako').max[1], 'musket clears the cap');
+  assert.ok(bounds('settlement', 'Pilings').min[1] < bounds('settlement', 'Plaster').min[1]);
+  assert.ok(bounds('city', 'Beacon').min[1] > bounds('city', 'Limestone').max[1]);
+  const deck = bounds('road', 'Paint');
+  assert.ok(span(deck, 0) > 3 * span(deck, 2), 'long timber walkway');
+  assert.ok(deck.max[1] > bounds('road', 'Planking').max[1], 'paint on top of the dock');
+  assert.ok(bounds('road', 'Pilings').max[1] > deck.max[1]);
 });
 
-test('the orc fallback is a square transparent lossless WebP', () => {
-  const bytes = readFileSync(new URL('./coast-orc.webp', import.meta.url));
-  assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
-  assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8L');
-  assert.equal(bytes[20], 0x2f);
-  const header = bytes.readUInt32LE(21);
-  assert.equal((header & 0x3fff) + 1, 256);
-  assert.equal(((header >>> 14) & 0x3fff) + 1, 256);
-  assert.equal((header >>> 28) & 1, 1);
-});
+for (const kind of ['pirate', 'troop', 'settlement', 'city', 'road']) {
+  test(kind + ' has a square transparent lossless WebP miniature', () => {
+    const bytes = readFileSync(new URL('./coast-' + kind + '.webp', import.meta.url));
+    assert.equal(bytes.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(bytes.toString('ascii', 8, 16), 'WEBPVP8L');
+    assert.equal(bytes[20], 0x2f);
+    const header = bytes.readUInt32LE(21);
+    assert.equal((header & 0x3fff) + 1, 256);
+    assert.equal(((header >>> 14) & 0x3fff) + 1, 256);
+    assert.equal((header >>> 28) & 1, 1);
+  });
+}

@@ -50,15 +50,15 @@ test('each pier connects the port badge to both ends of its own edge beneath the
   }
 });
 
-test('land, ports and the orc use miniature artwork without obscuring the tile or port labels', () => {
+test('land, ports and the pirate use miniature artwork without obscuring the tile or port labels', () => {
   const svg = renderIsland(board, { ...state, robber: 0 }, { lang: 'es', kind: 'tile', targets: [0] });
   const tiles = svg.split('data-tile-id="').slice(1).map(tile => tile.split('class="board-edges"')[0]);
   for (const { id, resource } of board.tiles) {
     assert.match(tiles[id], /class="tile-art" aria-hidden="true"/);
     assert.ok(tiles[id].includes(`width="${id === 0 ? 32 : 42}" height="${id === 0 ? 32 : 42}"><span class="map-good good-${resource}">`), resource);
   }
-  assert.match(tiles[0], /class="robber"[^>]*aria-label="Orco"/);
-  assert.match(renderIsland(board, state, { lang: 'en' }), /class="robber"[^>]*aria-label="Orc"/);
+  assert.match(tiles[0], /class="robber"[^>]*aria-label="Pirata"/);
+  assert.match(renderIsland(board, state, { lang: 'en' }), /class="robber"[^>]*aria-label="Pirate"/);
   assert.match(tiles[0], /class="board-mark mark-robber"/);
   assert.match(tiles[0], /data-kind="tile" data-id="0"[^>]*aria-label="Bosque, 6"/);
   const [, generic, specialty] = svg.split('class="port"');

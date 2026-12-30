@@ -1204,7 +1204,7 @@ test('special cards share the resource hand without scrolling or covering turn a
       const style = getComputedStyle(icon);
       return {
         shape: { x:box.x, width:box.width, height:box.height, iconWidth:art.width, iconHeight:art.height },
-        sprite: style.backgroundImage === 'none' ? null : style.backgroundPosition,
+        sprite: style.backgroundImage === 'none' ? null : style.backgroundImage + style.backgroundPosition,
         count: item.querySelector('b').textContent,
       };
     }));
@@ -1522,7 +1522,7 @@ test('discard, robber placement and theft show the next action without stealing 
   assert.deepEqual(await hand.locator('[data-resource] b').allTextContents(), ['2','0','0','1','2']);
   const tile = page.locator('#coast-map [data-id="18"][data-kind=tile]');
   await tile.hover();
-  assert.equal(await title.textContent(), 'Coloca al orco');
+  assert.equal(await title.textContent(), 'Coloca al pirata');
   const pointer = page.locator('.ac-robber-pointer');
   const rect = await tile.boundingBox();
   for (const x of [Math.floor(rect.x + rect.width/2), 550]) {
@@ -1538,9 +1538,9 @@ test('discard, robber placement and theft show the next action without stealing 
   assert.equal(await pointer.isVisible(), false);
   await checkPlacement(page.locator('[data-tile-id="18"] .robber'), 'ac-place-robber');
   assert.equal(await title.textContent(), 'Construye, comercia o termina el turno');
-  assert.match(await page.locator('#coast-log').textContent(), /Movimiento del orco/);
+  assert.match(await page.locator('#coast-log').textContent(), /Movimiento del pirata/);
   await chooseLanguage(page, 'en');
-  assert.match(await page.locator('#coast-log').textContent(), /Moved the orc/);
+  assert.match(await page.locator('#coast-log').textContent(), /Moved the pirate/);
 });
 
 test('placing the robber with one target completes the theft in one move', async t => {
@@ -2106,7 +2106,7 @@ async function listenForCues(page) {
 
 const orcCryDuration = 1.19;
 
-test('discard prompt sounds once before card selection and differs from orc placement', async t => {
+test('discard prompt sounds once before card selection and differs from pirate placement', async t => {
   const page = await open(t, 1280, 'roll-to-discard');
   await listenForCues(page);
   await page.locator('.ac-roll').click();
@@ -2127,7 +2127,7 @@ test('a seven sounds the placement prompt separately from the roll and the move'
   await page.locator('#amber-coast[data-phase=robber]').waitFor();
   assert.deepEqual(await page.evaluate(()=>cues), [.76, orcCryDuration]);
   await chooseLanguage(page, 'en');
-  assert.equal(await page.locator('#coast-turn-title').textContent(), 'Place the orc');
+  assert.equal(await page.locator('#coast-turn-title').textContent(), 'Place the pirate');
   await page.locator('#coast-map [data-id="18"][data-kind=tile]').click();
   await page.locator('#amber-coast[data-phase=main]').waitFor();
   assert.deepEqual(await page.evaluate(()=>cues), [.76, orcCryDuration, .51]);

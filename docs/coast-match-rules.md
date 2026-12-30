@@ -26,7 +26,7 @@ with at most one attack or siege. Leave one troop on occupied tiles. Adjacent
 tiles, touching buildings and tiles, and own buildings linked by up to three
 own roads can exchange troops. Attack rolls use up to three dice against two;
 ties favor defense. Occupied producing tiles grant their controller one extra
-card unless blocked by the orc. Dominion awards two points for the most
+card unless blocked by the pirate. Dominion awards two points for the most
 tiles (at least five); ties retain the incumbent. Knights remain separate.
 Sieges temporarily suppress an adjacent enemy building without destroying it;
 the defender receives a building bonus and can recover. See the engine tests
