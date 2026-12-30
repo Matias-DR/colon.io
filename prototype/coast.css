@@ -539,6 +539,13 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #coast-command { --width: 318px; }
   .ac-controlset { margin-top: 8px; }
 }
+@media (max-width: 520px) and (orientation: portrait) {
+  /* The SVG viewBox already includes a sea margin. Reserve the rest for
+     seats and the hand without moving the map when a panel collapses. */
+  .ac-mapwrap .coast-chart {
+    padding-block: calc(min(25dvh, 140px) * var(--map-scale, 1)) calc(min(15dvh, 86px) * var(--map-scale, 1));
+  }
+}
 @media (min-width: 521px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 8/5) {
   .ac-mapwrap .coast-chart { padding: calc(min(5vw, 5dvh) * var(--map-scale, 1)); }
 }
@@ -579,7 +586,10 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
     box-shadow: var(--lift);
   }
   /* Keep the southern ports clear of the action area. */
-  .ac-mapwrap .coast-chart { padding-bottom: calc(min(14dvh, 100px) * var(--map-scale, 1)); }
+  .ac-mapwrap .coast-chart {
+    padding-top: 0;
+    padding-bottom: calc(min(13dvh, 90px) * var(--map-scale, 1));
+  }
 }
 @media (max-width: 1320px), (max-height: 540px) {
   .ac-hand-region { --width: 282px; }

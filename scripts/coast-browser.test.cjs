@@ -292,6 +292,22 @@ test('painted terrain and harbor goods use matching atlas cells without covering
   }
 });
 
+test('opening sites and port badges stay uncovered at default zoom', async t => {
+  const page = await open(t, 1220);
+  await page.locator('.target-vertex').first().waitFor();
+  for (const [width, height] of [[320,568], [360,640], [390,740], [568,320], [1220,790]]) {
+    await page.setViewportSize({ width, height });
+    const covered = await page.evaluate(() => {
+      const sites = [...document.querySelectorAll('.target-vertex, .port')];
+      return sites.filter(site => {
+        const { x, y, width, height } = site.getBoundingClientRect();
+        return !site.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }).map(site => site.getAttribute('aria-label'));
+    });
+    assert.deepEqual(covered, [], `covered at ${width}×${height}`);
+  }
+});
+
 test('the sea continues behind placement and army controls on compact screens', async t => {
   const page = await open(t, 676, 'conquest');
   assert.equal(await page.locator('.tile-depth').count(), await page.locator('.tile-ground').count(), 'every hex has a shallow raised edge');
@@ -621,8 +637,9 @@ test('without WebGL the SVG pieces remain playable', async t => {
     };
   }));
   await page.locator('[data-kind=vertex]').first().press('Enter');
-  await page.locator('.piece-settlement').waitFor();
-  assert.equal(await page.locator('.piece-settlement [data-piece]').evaluate(el => getComputedStyle(el).opacity), '1');
+  // Read the live SVG in one frame: a room refresh can detach a previously resolved node.
+  await page.locator('.piece-settlement [data-piece]').waitFor();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.piece-settlement [data-piece]')).opacity), '1');
   assert.equal(await page.locator('.coast-models').count(), 0);
 });
 
