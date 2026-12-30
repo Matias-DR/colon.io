@@ -167,7 +167,11 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
         <g data-piece="${type}-${v.id}">${base}${chartIcon(type, 0, 0, city ? 23 : 18)}</g></g>`;
     }
     const hit = selectable('vertex', v.id, `${building ? `${building.kind === 'city' ? w.city : w.settlement} ` : ''}${w.site} ${v.id}`);
-    return `<g class="vertex"><circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="6" class="vertex-dot"/>${piece}${hit ? `<circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="11"${hit}/>` : ''}</g>`;
+    if (!hit && !piece) return '';
+    const center = `cx="${fmt(v.x)}" cy="${fmt(v.y)}"`;
+    const dot = hit && !building ? `<circle ${center} r="6" class="vertex-dot"/>` : '';
+    const target = hit ? `<circle ${center} r="11"${hit}/>` : '';
+    return `<g class="vertex">${dot}${piece}${target}</g>`;
   }).join('');
   const harbors = (board.ports || []).flatMap(port => {
     const edge = edgeById.get(port.edge);

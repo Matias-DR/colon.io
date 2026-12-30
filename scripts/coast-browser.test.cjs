@@ -1370,6 +1370,58 @@ async function freezePlacement(page) {
   });
 }
 
+async function checkTargetPulse(page, selector) {
+  const targets = page.locator(selector);
+  await targets.first().waitFor();
+  const count = await targets.count();
+  const pulsing = await page.locator('#coast-map').evaluate(map =>
+    map.getAnimations({ subtree:true }).filter(a => a.animationName === 'ac-target-pulse').length);
+  assert.equal(pulsing, count, 'only current choices should pulse');
+  const samples = await targets.evaluateAll(nodes => nodes.map(node => {
+    const pulse = node.getAnimations().find(a => a.animationName === 'ac-target-pulse');
+    if (!pulse) return false;
+    const { duration, iterations } = pulse.effect.getTiming();
+    pulse.currentTime = 0;
+    const low = Number(getComputedStyle(node).strokeOpacity);
+    pulse.currentTime = duration / 2;
+    return iterations === Infinity && Number(getComputedStyle(node).strokeOpacity) > low;
+  }));
+  assert.ok(samples.every(Boolean));
+}
+
+test('target pulse follows opening sites and roads, with a steady reduced-motion outline', async t => {
+  const page = await open(t, 390);
+  const site = page.locator('.target-vertex').first();
+  assert.ok(await site.evaluate(el => Number(getComputedStyle(el).strokeOpacity) >= .7));
+  assert.equal(await site.evaluate(el => getComputedStyle(el).animationName), 'none');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await checkTargetPulse(page, '.vertex-dot + .target-vertex');
+  await site.press('Enter');
+  await checkTargetPulse(page, '.target-edge');
+});
+
+test('target pulse marks the legal site after selecting the settlement card', async t => {
+  const page = await open(t, 1280, 'expansion');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.locator('[data-build=settlement]').click();
+  await checkTargetPulse(page, '.vertex-dot + .target-vertex[data-id="19"]');
+});
+
+test('target pulse surrounds only upgradeable houses and stops on cancel', async t => {
+  const page = await open(t, 1280, 'build');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.locator('[data-build=city]').click();
+  await checkTargetPulse(page, '.piece-settlement.seat-0 + .target-vertex');
+  await page.locator('.ac-mapwrap').click({ position:{ x:120, y:140 } });
+  assert.equal(await page.locator('.target-vertex').count(), 0);
+});
+
+test('target pulse marks available reinforcement rings', async t => {
+  const page = await open(t, 390, 'conquest-reinforce');
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await checkTargetPulse(page, '[data-site] .army-ring');
+});
+
 async function checkPlacement(piece, motion) {
   const result = await piece.evaluate((el, motion) => {
     const animations = el.getAnimations({ subtree: true });
@@ -1510,6 +1562,7 @@ test('placing the robber with one target completes the theft in one move', async
   await page.locator('.ac-roll').click();
   const board = page.locator('#amber-coast');
   await page.locator('#amber-coast[data-phase=robber]').waitFor();
+  await checkTargetPulse(page, '.target-tile');
   const before = Number(await board.getAttribute('data-room-revision'));
   await page.locator('#coast-map [data-id="18"][data-kind=tile]').click();
   await page.locator('#amber-coast[data-phase=main]').waitFor();

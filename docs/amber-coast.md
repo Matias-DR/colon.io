@@ -72,8 +72,11 @@ picture: each cell contributes its own cliff and foam, drawn back to front
 beneath all the land. Only the outer coastline remains visible. The decorative
 layer ignores pointer events and follows the same zoom and pan as the chart.
 Each terrain has its own illustration. Match its symbol to a specialty port.
-When choosing a settlement site, look for the bright gold junctions. Raised
-number chips keep the roll and probability dots separate from the goods.
+Gold dots appear only where you can place a settlement right now. They
+disappear when you choose a site or another player takes over. A pulsing
+outline marks available sites, houses you can upgrade, roads, orc destinations
+and troop targets. With reduced motion, the outline stays steady.
+Raised number chips keep the roll and probability dots separate from the goods.
 
 **Zoom:** Select the magnifying glass beside the speaker to see the current percentage and adjust the slider (100–250%). Use the arrow keys for one percentage point at a time. Press **Escape** to close the slider. This browser remembers your zoom, volume and mute settings when local storage is available.
 

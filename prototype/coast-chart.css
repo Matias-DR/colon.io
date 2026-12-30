@@ -100,10 +100,6 @@
   stroke-width: 1.9;
   filter: drop-shadow(0 1.5px 0 var(--shade));
 }
-.board-vertices:has(.target-vertex) .vertex:not(:has(.target-vertex)) .vertex-dot {
-  fill: var(--chart-5);
-  r: 4px;
-}
 .coast-chart .port-piers { fill: none; pointer-events: none; }
 .coast-chart .pier:not(.is-owned) { opacity: .48; }
 .coast-chart .pier:not(.is-owned) .pier-deck { stroke: var(--line); }
@@ -117,7 +113,7 @@
 .coast-chart .port-tag { fill: var(--background); }
 .coast-chart .port-rate { fill: var(--sand); font: var(--weight-display) 11px var(--font-ui); text-anchor: middle; pointer-events: none; }
 .coast-chart .target { fill: var(--gold); fill-opacity: .08; stroke: var(--gold); stroke-width: 1.3; cursor: pointer; }
-.coast-chart .target-vertex { stroke-width: 2; }
+.coast-chart .piece + .target-vertex { stroke-width: 3.5; }
 .coast-chart .target-edge { fill-opacity: .32; stroke-width: 2; }
 .coast-chart .target-tile { stroke-dasharray: 4 3; }
 .coast-chart .target:hover { fill-opacity: .24; stroke: var(--paper); stroke-width: 2.4; }
@@ -162,7 +158,15 @@
   68% { transform: translateY(1px) rotate(-5deg) scale(1.06, .92); }
   100% { transform: none; }
 }
+@keyframes ac-target-pulse {
+  0%, 100% { stroke-opacity: .3; }
+  50% { stroke-opacity: 1; }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .coast-chart .target,
+  .coast-chart .army-pin.available .army-ring {
+    animation: ac-target-pulse 1.6s ease-in-out infinite;
+  }
   .coast-chart .piece-settlement .is-placing { animation-name: ac-place-glow, ac-place-house; }
   .coast-chart .piece-city .is-placing {
     transform-origin: center bottom;

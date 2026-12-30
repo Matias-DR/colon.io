@@ -1,8 +1,16 @@
 # Current handoff
 
+## Actionable board outlines · 2026-12-29
+
+Legal settlement, upgrade, road, orc and troop targets pulse every 1.6s; reduced motion keeps a steady outline. See [controls](amber-coast.md), `prototype/coast{,-chart}.css` and `scripts/coast-{browser.test,room-fixture}.cjs`. The shared checkout had six browser timeouts. Isolated on `dd29059` with only the marker changes, the build, Node 172/172 and Chromium 7/7 focused checks passed, including the turn clock and both seats. **Next:** check contrast on a physical phone.
+
 ## Troops to send · 2026-12-29
 
 Army now selects troops sent, starting at the legal maximum and showing any reserve separately. See [controls](amber-coast.md), `prototype/coast-orders.mjs`, `prototype/coast-placement.jsx` and `scripts/coast-browser.test.cjs`. Reproduced the inverted count. Build, 5 focused and 172 Node checks passed. Chromium 155/164; after rebuilding, all 9 failures and 5 focused cases passed. **Next:** independently check sending one troop with a reserve; setup errors and a usage limit blocked that probe.
+
+## Settlement dots · 2026-12-29
+
+Gold dots now mark only selectable, empty sites. Reproduced 59 dots for a waiting player with no choices. Verified both seats through setup and road placement in `scripts/private-room-browser.test.mjs`. Build, Node 172/172 and Chromium 159/159 passed. See `prototype/coast-chart.{mjs,css}` and [controls](amber-coast.md). **Next:** check marker readability on a phone.
 
 ## Painted Coast · 2026-12-29
 

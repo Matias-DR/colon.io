@@ -842,9 +842,15 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
       assert.equal(await current.count(), 1);
       assert.ok(await current.evaluate((seat, index) => seat === seat.parentElement.children[index], player === host ? 0 : 1));
       assert.equal(await peer.locator('#coast-command').isVisible(), false);
+      const map = peer.locator('#coast-map');
+      const targets = await map.locator('.target-vertex').count();
+      assert.equal(targets > 0, peer === player);
+      assert.equal(await map.locator('.vertex-dot').count(), targets);
+      assert.equal(await map.locator('.vertex-dot + .target-vertex').count(), targets);
     }
     assert.equal(await player.locator('.is-hinted, [data-ui=suggest]').count(), 0);
     await move(player, '#coast-map [data-kind=vertex] >> nth=0');
+    assert.equal(await player.locator('#coast-map .vertex-dot').count(), 0);
     await move(player, '#coast-map [data-kind=edge] >> nth=0');
   }
   for (const peer of [host, guest]) {
