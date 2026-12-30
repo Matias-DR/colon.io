@@ -74,8 +74,6 @@
 /* Overlay the controls: resizing the chart would refit the island on every step. */
 @media (max-width: 960px), (max-height: 540px) {
   .ac-main:has(.ac-orders, .army-pin.available) :is(#coast-seats, .ac-sidebar .ac-fold, [data-panel=log], #coast-callout) { display: none; }
-  .ac-main:has(.ac-orders, .army-pin.available):not(:has(.ac-placing)) .ac-hand-region { display: none; }
-  .ac-main:has(.ac-orders) #coast-command { bottom: var(--inset); }
   .ac-main:has(.ac-placing) .ac-die { --ac-icon-size: 42px; }
 }
 @media (max-width: 520px) and (max-height: 600px) {

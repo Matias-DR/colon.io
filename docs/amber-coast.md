@@ -18,8 +18,8 @@ and ore. Only bases with room for an affordable option are highlighted.
 To move troops, open **Army**. Select the highlighted origin and destination directly on the
 board by tapping, clicking, or pressing Enter or Space on a focused marker.
 Between two bases, the connecting roads light up in gold to show the route.
-On small screens, the resource hand, player list and log step aside while
-you issue orders. The turn timer stays visible.
+**Your resources** stays in place while you issue orders. On small screens,
+the player list and log step aside. The turn timer stays visible.
 Choose how many troops to send. The carousel starts at the maximum you can
 send and shows any required reserve separately. Check the odds before combat
 and press **✓** to confirm.

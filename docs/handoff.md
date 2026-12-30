@@ -4,6 +4,10 @@
 
 Base transfers highlight one shortest legal road route in gold instead of drawing a chord. See [controls](amber-coast.md), `prototype/coast-{military,chart}.mjs`, `coast-orders.css` and `scripts/coast-{browser.test,room-fixture}.cjs`. Reproduced the missing highlight. Build, Node 175/175, 390/1280 px visuals, 60 baseline comparisons and independent blocked/reverse checks passed. Chromium 151/156 during concurrent edits: four failures passed after rebuilding; stopped a stalled rooms worker and reran rooms 30/30. **Next:** check route contrast on a physical phone.
 
+## Resources during Army orders · 2026-12-30
+
+**Your resources** stays in place from targeting through confirmation. Army controls use the normal hand offset on narrow screens. See [controls](amber-coast.md), `prototype/coast-orders.css` and `scripts/coast-browser.test.cjs`. Reproduced at 390×844. Build, Node 175/175 and focused Chromium 5/5 passed. Chromium 166/168 during concurrent edits; victory animation and discard both passed alongside two Army checks after rebuilding. **Next:** check touch on a physical phone.
+
 ## Discard heading · 2026-12-30
 
 The active player's resource panel now says how many resources to discard in ES/EN, then restores its usual title. See [controls](amber-coast.md), `prototype/coast-{panels,app}.mjs` and `scripts/coast-browser.test.cjs`. Reproduced on mobile; build, Node 175/175 and Coast Chromium 95/95 passed. **Next:** check the heading on a physical phone.

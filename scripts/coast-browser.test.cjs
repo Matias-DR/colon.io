@@ -524,6 +524,31 @@ test('a mandatory reserve stays outside the Army carousel', async t => {
   assert.equal(await page.locator('[data-army=t6] .army-count').textContent(), '1');
 });
 
+test('Army keeps resources in place and clear of order controls on compact screens', async t => {
+  const page = await open(t, 390, 'conquest');
+  await page.locator('.ac-roll').click();
+  const hand = page.locator('#coast-hand');
+  for (const [width, height] of [[390, 844], [568, 320], [320, 568], [676, 594]]) {
+    await page.setViewportSize({ width, height });
+    const before = await hand.boundingBox();
+    assert.ok(before);
+    const checkHand = async () => {
+      assert.deepEqual(await hand.boundingBox(), before, `resources at ${width}×${height}`);
+      const controls = await page.locator('#coast-command').boundingBox();
+      assert.ok(!controls || controls.y + controls.height <= before.y || controls.x >= before.x + before.width,
+        `controls overlap resources at ${width}×${height}`);
+    };
+    await page.locator('[data-ui=army]').click();
+    await checkHand();
+    await page.locator('[data-site=v31]').click();
+    await checkHand();
+    await page.locator('[data-site=t6]').click();
+    await page.locator('.ac-orders').waitFor();
+    await checkHand();
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('compact screens keep highlighted army sites clear of panels until confirmation', async t => {
   const page = await open(t, 320, 'conquest');
   const army = page.locator('[data-ui="army"]');
