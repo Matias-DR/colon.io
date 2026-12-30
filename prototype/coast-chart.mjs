@@ -125,7 +125,15 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
     const robber = isRobber
       ? `<g class="robber" data-piece="robber-${tile.id}" aria-label="${esc(w.robber)}">${chartIcon('robber', center.x + 15, y, 29)}</g>`
       : '';
-    shore.push(`<polygon points="${poly}" class="tile-depth"/>`);
+    // Anchor the painted rim to the actual cell bounds, not to the map seed.
+    // Its flat top occupies x=98..1134 and y=145..895 in the 1254px source.
+    const width = Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x));
+    const height = Math.max(...pts.map(p => p.y)) - Math.min(...pts.map(p => p.y));
+    shore.push({
+      y: center.y,
+      art: `<foreignObject class="tile-depth" x="${fmt(center.x - width * .59)}" y="${fmt(center.y - height * .69)}"
+        width="${fmt(width * 1.2)}" height="${fmt(height * 1.66)}"><span></span></foreignObject>`,
+    });
     return `<g class="tile tile-${resource}" data-tile-id="${tile.id}"><polygon points="${poly}" class="tile-ground"/><polygon points="${poly}" class="tile-etch"/>
       ${terrain}${token}${robber}${target ? `<polygon points="${poly}"${target}/>` : ''}</g>`;
   }).join('');
@@ -200,11 +208,8 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
       </g></g>`;
   }).join('');
   return `<svg class="coast-chart" xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="group" aria-label="${esc(w.title)}" preserveAspectRatio="xMidYMid meet">
-    <title>${esc(w.title)}</title><defs><pattern id="chart-sea-lines" width="108" height="72" patternUnits="userSpaceOnUse"><path d="M8 12q6-4 12 0t12 0M60 43q7-5 14 0t14 0M73 49q4 2 9 0M18 64q3 2 8 0"/></pattern>
-    <pattern id="chart-paper" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".45"/><circle cx="7" cy="6" r=".35"/></pattern></defs>
-    <rect x="${fmt(minX-margin)}" y="${fmt(minY-margin)}" width="${fmt(maxX-minX+margin*2)}" height="${fmt(maxY-minY+margin*2)}" class="sea"/>
-    <rect x="${fmt(minX-margin)}" y="${fmt(minY-margin)}" width="${fmt(maxX-minX+margin*2)}" height="${fmt(maxY-minY+margin*2)}" class="sea-grain"/>
-    <g class="shore" transform="translate(0 7)" aria-hidden="true">${shore.join('')}</g>
+    <title>${esc(w.title)}</title><defs><pattern id="chart-paper" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".45"/><circle cx="7" cy="6" r=".35"/></pattern></defs>
+    <g class="shore" aria-hidden="true">${shore.sort((a,b) => a.y - b.y).map(s => s.art).join('')}</g>
     <g class="board-tiles">${tiles}</g><g class="board-ports">${ports}</g>
     <g class="board-edges">${roads}</g><g class="board-vertices">${buildings}</g>
     ${armyLayer(board, state, orders, lang === 'es' ? 'es' : 'en')}

@@ -21,9 +21,6 @@
   overflow: visible;
   color: var(--gold);
 }
-.coast-chart .sea { fill: transparent; }
-.coast-chart .sea-grain { fill: url(#chart-sea-lines); opacity: .18; pointer-events: none; }
-#chart-sea-lines path { fill: none; stroke: var(--foam); stroke-width: .9; }
 #chart-paper circle { fill: var(--ink); opacity: .12; }
 .coast-chart .tile-desert .tile-ground { fill: var(--sand); }
 .coast-chart .chart-icon { pointer-events: none; overflow: visible; }
@@ -41,11 +38,13 @@
   filter: drop-shadow(0 2px 2px var(--shade));
 }
 
-.coast-chart .shore {
-  pointer-events: none;
-  filter: drop-shadow(0 2px 0 var(--foam)) drop-shadow(0 4px 5px var(--sea-light));
+.coast-chart .shore { pointer-events: none; }
+.coast-chart .tile-depth > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url("./coast-cliff.webp") center / 100% 100% no-repeat;
 }
-.coast-chart .tile-depth { fill: var(--chart-5); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
 .coast-chart .tile-ground { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 .coast-chart .tile-etch { fill: url(#chart-paper); stroke: var(--glint); stroke-width: 1.5; stroke-linejoin: round; }
 .coast-chart .tile-wood .tile-ground { fill: color-mix(in oklab, var(--wood) 75%, var(--sea-deep)); }

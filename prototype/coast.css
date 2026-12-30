@@ -493,7 +493,10 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 /* Keep one continuous sea beneath the chart and the compact action dock. */
 .ac-main {
   background-color: var(--sea);
-  background-image: var(--ocean);
+  --coast-ocean: url("./coast-ocean.webp"), var(--ocean);
+  background-image: var(--coast-ocean);
+  background-position: center;
+  background-size: cover;
 }
 .ac-mapwrap .target-vertex { stroke: var(--gold); stroke-width: 1; stroke-opacity: .45; fill-opacity: .1; }
 .ac-mapwrap .target-vertex:is(:hover,:focus) { stroke: var(--gold); stroke-width: 2.5; stroke-opacity: 1; fill: var(--gold); fill-opacity: .44; }

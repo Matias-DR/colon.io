@@ -265,6 +265,24 @@ test('opening and closing troop placement preserves the island at the chosen zoo
 test('the sea continues behind placement and army controls on compact screens', async t => {
   const page = await open(t, 676, 'conquest');
   assert.equal(await page.locator('.tile-depth').count(), await page.locator('.tile-ground').count(), 'every hex has a shallow raised edge');
+  const shore = await page.locator('.shore').evaluate(layer => {
+    const cliffs = [...layer.querySelectorAll('.tile-depth')];
+    const cells = [...document.querySelectorAll('.tile-ground')];
+    return {
+      waves: getComputedStyle(layer.closest('.ac-main')).backgroundImage.includes('coast-ocean'),
+      rocks: cliffs.every(node => getComputedStyle(node.firstElementChild ?? node).backgroundImage.includes('coast-cliff')),
+      decorative: layer.getAttribute('aria-hidden') === 'true' && getComputedStyle(layer).pointerEvents === 'none',
+      followsIsland: cells.every(cell => {
+        const { x, y, width, height } = cell.getBBox();
+        return cliffs.some(node => {
+          const box = node.getBBox();
+          return box.x <= x && box.y <= y && box.x + box.width >= x + width &&
+            box.y + box.height > y + height + 10;
+        });
+      }),
+    };
+  });
+  assert.deepEqual(shore, { waves:true, rocks:true, decorative:true, followsIsland:true });
   const checkSea = async () => {
     for (const [width, height] of [[676, 594], [390, 844], [568, 320]]) {
       await page.setViewportSize({ width, height });
@@ -272,7 +290,7 @@ test('the sea continues behind placement and army controls on compact screens', 
         const style = getComputedStyle(main);
         const probe = document.createElement('span');
         probe.style.backgroundColor = 'var(--sea)';
-        probe.style.backgroundImage = 'var(--ocean)';
+        probe.style.backgroundImage = 'var(--coast-ocean)';
         main.append(probe);
         const expected = getComputedStyle(probe);
         const result = [style.backgroundColor === expected.backgroundColor,

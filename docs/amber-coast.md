@@ -67,6 +67,11 @@ The author taps the green check beside a name to confirm that trade, the gray sk
 
 **Explore the chart:** Hold the left mouse button and drag to pan, even before zooming in. Release without dragging to select a site. To play by keyboard, focus a highlighted site and press **Enter** or **Space**. The voyage log appears after the first move.
 
+The painted ocean stays behind the action dock. The island is not a fixed
+picture: each cell contributes its own cliff and foam, drawn back to front
+beneath all the land. Only the outer coastline remains visible. The decorative
+layer ignores pointer events and follows the same zoom and pan as the chart.
+
 **Zoom:** Select the magnifying glass beside the speaker to see the current percentage and adjust the slider (100–250%). Use the arrow keys for one percentage point at a time. Press **Escape** to close the slider. This browser remembers your zoom, volume and mute settings when local storage is available.
 
 **Island:** The server generates the shared map. Hover over or focus **?** to see its seed. Click or tap to copy just the seed. A brief check mark confirms the copy. Players cannot change the island or restart the match from the board.
