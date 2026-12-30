@@ -260,6 +260,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       : s.phase==='roll' && panel.orders?.from ? t('Place troops','Colocar tropas')+' · +'+s.military.reinforcements
       : placing ? t('Choose a base or roll','Elige una base o tira')+' · +'+s.military.reinforcements : inv.turnTitle;
     $('coast-turn-title').toggleAttribute('data-action',legal.length>0);
+    $('coast-hand-title').textContent=inv.handTitle;
     $('coast-hand').innerHTML=inv.hand+panel.specials; $('coast-seats').innerHTML=inv.seats;
     widgets.requireHand(Boolean(discard));
     if(discard && !preview) refreshDiscard();

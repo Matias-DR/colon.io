@@ -1556,12 +1556,15 @@ test('discard opens a folded resource hand on mobile and restores it after confi
   }));
   const hand = page.locator('#coast-hand');
   assert.equal(await hand.isVisible(), true);
+  const heading = page.locator('.ac-hand h2');
+  assert.equal(await heading.textContent(), 'Descarta 4 recursos');
   for (let i = 0; i < 3; i++) await hand.locator('[data-resource=wood]').click();
   await page.setViewportSize({ width:640, height:320 });
   await hand.locator('[data-resource=wood]').click();
   await hand.getByRole('button', { name:'Descartar', exact:true }).click();
   await page.locator('#amber-coast[data-phase=robber]').waitFor();
   assert.equal(await hand.isVisible(), false);
+  assert.equal(await heading.textContent(), 'Tus recursos');
   await page.setViewportSize({ width:320, height:640 });
   await page.locator('.ac-hand .ac-fold').click();
   assert.equal(await hand.locator('[data-resource=wood] b').textContent(), '0');

@@ -1,5 +1,9 @@
 # Current handoff
 
+## Discard heading · 2026-12-30
+
+The active player's resource panel now says how many resources to discard in ES/EN, then restores its usual title. See [controls](amber-coast.md), `prototype/coast-{panels,app}.mjs` and `scripts/coast-browser.test.cjs`. Reproduced on mobile; build, Node 175/175 and Coast Chromium 95/95 passed. **Next:** check the heading on a physical phone.
+
 ## Mobile language selector · 2026-12-30
 
 The match menu now reuses the desktop shadcn Select beside a language icon, with an accessible name but no visible label. See [controls](amber-coast.md), `prototype/coast-match-menu.jsx`, `prototype/ui/language-picker.jsx` and both Coast browser suites. Build, Node 175/175, focused Chromium 5/5 and simulated touch at 320×568 and 844×390 passed. Full Chromium 164/165 used an earlier nested locator; the corrected keyboard test passed again on published commit `0f5d1f4`. **Next:** check on a physical phone.
