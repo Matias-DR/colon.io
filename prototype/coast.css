@@ -677,20 +677,52 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   .ac-match-bar .ac-identity { margin-right: 0; }
   #amber-coast .ac-bar nav [data-slot="button"] { padding-inline: 6px; }
 }
-.ac-die-side { display: none; }
 body.ac-body {
   --ac-flight-duration: 1.5s;
   --ac-flight: ac-glide var(--ac-flight-duration) ease-in-out both;
 }
-.ac-die.is-tossed { --spin: -1; animation: var(--ac-flight); }
+.ac-die.is-tossed {
+  --spin: -1;
+  animation: var(--ac-flight);
+  position: relative;
+  background-image: none;
+  transform-style: preserve-3d;
+}
 .ac-die.is-tossed:nth-child(2) { --spin: 1; }
-#coast-callout:has(.is-tossed) { box-shadow: none; }
+.ac-die.is-tossed > svg { visibility: hidden; }
+.ac-die-side {
+  position: absolute; inset: 0;
+  border-radius: 12%;
+  background: var(--ivory);
+  box-shadow: var(--bevel);
+  transform: var(--turn) translateZ(calc(var(--ac-icon-size) * .49));
+  backface-visibility: hidden;
+}
+#coast-result:has(.is-tossed) { filter: drop-shadow(0 5px 3px var(--shade)); }
+#coast-callout:has(.is-tossed) { z-index: 10; box-shadow: none; }
 .ac-seat-note:has(.is-tossed) { background: none; border-color: transparent; }
 .ac-seat-note:has(.is-tossed)::before, #coast-result:has(.is-tossed) b { visibility: hidden; }
-/* Keep the path from the roll button to the seat even without the 3D tumble. */
+/* Keep resource icons flat. Only dice turn on the reduced-motion path. */
 @keyframes ac-glide {
   from { transform: translate(var(--dx), var(--dy)) scale(var(--launch-scale)); }
   to { transform: translate(0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-die.is-tossed { animation-name: ac-soft-toss; }
+  @keyframes ac-soft-toss {
+    from {
+      translate: var(--dx) var(--dy);
+      scale: var(--launch-scale);
+      rotate: calc(var(--spin) * 11deg);
+      transform: rotateX(calc(var(--spin) * 360deg)) var(--start-face);
+    }
+    to {
+      translate: 0 0;
+      scale: 1;
+      rotate: 0deg;
+      transform: rotateX(0deg) var(--landing);
+    }
+  }
 }
 @media (prefers-reduced-motion:no-preference) {
   #coast-command[aria-busy=false] .ac-roll:not(:hover,:active) .ac-die {
@@ -706,23 +738,7 @@ body.ac-body {
   .ac-roll:hover .ac-die { translate: 0 -3px; }
   .ac-roll:active .ac-die { translate: 0 1px; }
   body.ac-body { --ac-flight: ac-throw var(--ac-flight-duration) linear both; }
-  .ac-die.is-tossed {
-    position: relative;
-    background-image: none;
-    transform-style: preserve-3d;
-  }
   .ac-die.is-tossed:nth-child(2) { animation-duration: 1.62s; }
-  .ac-die.is-tossed > svg { visibility: hidden; }
-  .ac-die-side {
-    display: block;
-    position: absolute; inset: 0;
-    border-radius: 12%;
-    background: var(--ivory);
-    box-shadow: var(--bevel);
-    transform: var(--turn) translateZ(calc(var(--ac-icon-size) * .49));
-    backface-visibility: hidden;
-  }
-  #coast-result:has(.is-tossed) { filter: drop-shadow(0 5px 3px var(--shade)); }
   @keyframes ac-throw {
     0% {
       translate: var(--dx) var(--dy);

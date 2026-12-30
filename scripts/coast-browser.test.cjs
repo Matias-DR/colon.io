@@ -1649,7 +1649,7 @@ test('the two large dice tumble once on your roll and land on the recorded faces
   assert.doesNotMatch(await page.locator('#coast-command').innerText(), /Última tirada/);
 });
 
-test('with reduced motion both dice travel from the clicked pair to the seat without spinning', async t => {
+test('with reduced motion both dice turn gently throughout the straight flight to the seat', async t => {
   const page = await open(t, 320, 'roll');
   const pair = page.locator('.ac-roll .ac-die');
   const origins = await pair.evaluateAll(dice => dice.map(die => {
@@ -1668,22 +1668,54 @@ test('with reduced motion both dice travel from the clicked pair to the seat wit
       const r = die.getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     };
-    const start = center(0), mid = center(.5);
-    const face = getComputedStyle(die.querySelector('.ac-die-side')).display;
-    const end = center(1);
+    const sides = [...die.querySelectorAll('.ac-die-side')];
+    const samples = [0, .1, .5, .9, 1].map(fraction => {
+      const position = center(fraction);
+      const rotation = new DOMMatrix(getComputedStyle(die).transform);
+      const front = sides.find(side => {
+        const style = getComputedStyle(side);
+        return style.display !== 'none' && rotation.multiply(new DOMMatrix(style.transform)).m33 > .999;
+      });
+      return { position, facing:front?.querySelectorAll('circle').length, tilt:rotation.m23 };
+    });
     flight.finish();
-    return { start, mid, end, duration, face };
+    return { samples, duration };
   }));
   assert.equal(flights.length, 2);
-  for (const [i, {start, mid, end, duration, face}] of flights.entries()) {
+  for (const [i, {samples, duration}] of flights.entries()) {
+    const [start,,mid,,end] = samples.map(s => s.position);
     assert.ok(Math.hypot(start[0]-origins[i][0], start[1]-origins[i][1]) < 2);
     assert.ok(Math.hypot(end[0]-start[0], end[1]-start[1]) > 100);
     assert.ok(mid.every((value, axis) => Math.abs(value - (start[axis]+end[axis])/2) < 2));
     assert.equal(duration, 1500);
-    assert.equal(face, 'none');
+    assert.equal(samples[0].facing, [3,5][i]);
+    assert.equal(samples[4].facing, [3,4][i]);
+    assert.ok(Math.abs(samples[1].tilt - samples[0].tilt) > .001);
+    assert.ok(Math.abs(samples[3].tilt - samples[4].tilt) > .001);
+    assert.notEqual(samples[2].tilt, samples[1].tilt);
   }
   await result.locator('.is-tossed').first().waitFor({ state:'detached' });
   assert.match(await result.getAttribute('aria-label'), /3 \+ 4 = 7/);
+});
+
+test('a seven keeps the flying dice above the pirate pointer', async t => {
+  const page = await open(t, 390, 'roll');
+  await page.locator('.ac-roll').click();
+  const die = page.locator('#coast-result .is-tossed').last();
+  const onTop = await die.evaluate(die => {
+    const [flight] = die.getAnimations();
+    flight.pause();
+    flight.currentTime = flight.effect.getTiming().duration * .15;
+    const pointer = document.querySelector('.ac-robber-pointer');
+    const box = die.getBoundingClientRect();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    // Place the cursor artwork over the die and hit-test their paint order.
+    pointer.style.transform = `translate(${x - 16}px, ${y + 16}px)`;
+    pointer.style.pointerEvents = die.style.pointerEvents = 'auto';
+    return document.elementsFromPoint(x, y)
+      .filter(el => el === pointer || el === die).map(el => el === die ? 'die' : 'pirate');
+  });
+  assert.deepEqual(onTop, ['die', 'pirate']);
 });
 
 test('the roll stays put on redraw and rival dice stay still beside their own seat', async t => {

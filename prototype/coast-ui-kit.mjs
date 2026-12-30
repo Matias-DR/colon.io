@@ -71,6 +71,7 @@ export function tossDice(result, origins) {
     el.style.setProperty('--dx', (from.left + from.width/2 - to.left - to.width/2) + 'px');
     el.style.setProperty('--dy', (from.top + from.height/2 - to.top - to.height/2) + 'px');
     el.style.setProperty('--launch-scale', size / to.width);
+    el.style.setProperty('--start-face', faceUp(face));
     el.style.setProperty('--release', faceUp(face, i ? -1 : 1));
     el.style.setProperty('--landing', faceUp(el.dataset.face));
     el.insertAdjacentHTML('beforeend', cube);
