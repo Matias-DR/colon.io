@@ -55,16 +55,14 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
   if (!recruiting && state.phase==='main') {
     if (!to) return { targets, from, html:'' };
 
-    const moves = routes.filter(a=>a.to===to).sort((a,b)=>b.count-a.count);
-    const { type, count:max } = moves[0];
+    const moves = routes.filter(a=>a.to===to).sort((a,b)=>a.count-b.count);
+    const { type, count:max } = moves.at(-1);
     const reserve = owned(from)-max;
     const defense = owned(to)+(type==='siege' ? state.buildings[+to.slice(1)].kind==='city' ? 4 : 2 : 0);
-    // Only the troops free to move are optional. Keep the legal action for each stop.
-    const options = moves.map(a=>({ leave:max-a.count, count:a.count, index:legal.indexOf(a) }));
+    const options = moves.map(a=>({ count:a.count, index:legal.indexOf(a) }));
     const placement = {
-      amounts:options.map(o=>o.leave), initial:max-(count ?? max),
-      title:reserve ? t('Leave extra','Dejar extra')+' · '+reserve+t(' reserved',' en reserva')
-        : t('Troops to leave','Tropas a dejar'),
+      amounts:options.map(o=>o.count), initial:count ?? max,
+      title:t('Troops to send','Tropas a enviar')+(reserve ? ' · '+reserve+t(' reserved',' en reserva') : ''),
       movement:{
         type, label:orderName(type,lang), options,
         preview(sent) {

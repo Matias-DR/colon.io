@@ -19,9 +19,9 @@ To move troops, open **Army**. Select the highlighted origin and destination dir
 board by tapping, clicking, or pressing Enter or Space on a focused marker.
 On small screens, the resource hand, player list and log step aside while
 you issue orders. The turn timer stays visible.
-Choose how many troops to leave behind with the carousel. If the route requires
-a reserve, the carousel counts only **extra** troops: zero sends everyone free
-to move. Check the odds before combat and press **✓** to confirm.
+Choose how many troops to send. The carousel starts at the maximum you can
+send and shows any required reserve separately. Check the odds before combat
+and press **✓** to confirm.
 Press **×** or **Esc** to cancel the entire order without spending it. The voyage log shows
 the battle result; expand **Battle rolls** for every comparison. The star next
 to a player's troop total marks Dominion. See [Conquest rules](coast-conquest.md).

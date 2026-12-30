@@ -10,19 +10,18 @@ import {
 function PlacementCarousel({ amounts, initial, title, movement, onChange, t }) {
   const [api, setApi] = useState(null);
   const [selected, setSelected] = useState(initial);
-  const move = movement?.options.find(option => option.leave === selected);
+  const move = movement?.options.find(option => option.count === selected);
 
   useEffect(() => {
     if (!api) return;
     const select = () => {
-      const index = api.selectedScrollSnap();
-      const amount = amounts[index];
+      const amount = amounts[api.selectedScrollSnap()];
       setSelected(amount);
-      onChange(movement ? movement.options[index].count : amount);
+      onChange(amount);
     };
     api.on("select", select);
     return () => { api.off("select", select); };
-  }, [api, amounts, movement, onChange]);
+  }, [api, amounts, onChange]);
 
   return (
     <>

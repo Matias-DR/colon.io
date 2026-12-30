@@ -1,5 +1,9 @@
 # Current handoff
 
+## Troops to send · 2026-12-29
+
+Army now selects troops sent, starting at the legal maximum and showing any reserve separately. See [controls](amber-coast.md), `prototype/coast-orders.mjs`, `prototype/coast-placement.jsx` and `scripts/coast-browser.test.cjs`. Reproduced the inverted count. Build, 5 focused and 172 Node checks passed. Chromium 155/164; after rebuilding, all 9 failures and 5 focused cases passed. **Next:** independently check sending one troop with a reserve; setup errors and a usage limit blocked that probe.
+
 ## Painted Coast · 2026-12-29
 
 The generated island now uses a painted sea, layered cliffs and foam, aligned terrain/goods sheets, raised number chips and gold sites. See [work and evidence](../odd/tasks/painted-coast.md), `prototype/coast-chart.{mjs,css}`, `prototype/coast.css` and `scripts/coast-browser.test.cjs`. Fixed four obstructed opening sites at 320×568. Build, Node 172/172 and Chromium 159/159 passed; visually compared opening, zoom and Conquest. **Next:** check touch and readability on physical phones. Changes local to `feat/painted-coast`.
