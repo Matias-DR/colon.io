@@ -1,5 +1,9 @@
 # Current handoff
 
+## Mobile language selector · 2026-12-30
+
+The match menu now reuses the desktop shadcn Select beside a language icon, with an accessible name but no visible label. See [controls](amber-coast.md), `prototype/coast-match-menu.jsx`, `prototype/ui/language-picker.jsx` and both Coast browser suites. Build, Node 175/175, focused Chromium 5/5 and simulated touch at 320×568 and 844×390 passed. Full Chromium 164/165 used an earlier nested locator; the corrected keyboard test passed again on published commit `0f5d1f4`. **Next:** check on a physical phone.
+
 ## Maritime miniatures · 2026-12-30
 
 Blender now builds a pirate, marine, fishing cottage, beacon fort and painted boardwalk. See [controls and rebuild](amber-coast.md), `scripts/coast-pieces.py`, `prototype/coast-pieces.glb`, five WebPs and the chart/UI fallbacks. Checked desktop and 390px screenshots, owner colors, WebGL loss and independent icon comparisons. Build, Node 175/175 and focused Chromium 8/8 passed. Full Chromium 161/163: paused-clock language test passed after rebuilding with the current menu; stopped a stalled private-room run. Rooms then finished 29/30; the clock timeout passed alone. **Next:** check crowded boards on a physical phone.
