@@ -390,6 +390,24 @@ test('dice and army orders use the same action column as the build cards', async
   assert.deepEqual(orders, builds);
 });
 
+test('Army highlights only the connecting roads between bases, not a straight line', async t => {
+  const page = await open(t, 390, 'conquest-roads');
+  await page.locator('.ac-roll').click();
+  await page.locator('[data-ui=army]').click();
+  await page.locator('[data-site=v31]').click();
+  await page.locator('[data-site=v54]').click();
+  assert.deepEqual(await page.locator('.edge.army-route .piece-road').evaluateAll(
+    roads => roads.map(road => road.dataset.piece)), ['road-33', 'road-71']);
+  assert.equal(await page.locator('.army-layer .army-route').count(), 0);
+  const widths = await page.locator('.edge.army-route .edge-ink').evaluateAll(
+    paths => paths.map(path => parseFloat(getComputedStyle(path).strokeWidth)));
+  const roadWidth = await page.locator('[data-piece=road-33]').evaluate(
+    road => parseFloat(getComputedStyle(road).strokeWidth));
+  assert.ok(widths.length === 2 && widths.every(width => width > roadWidth));
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.army-route').count(), 0);
+});
+
 test('the Army X cancels the whole order without moving troops or spending an order', async t => {
   const page = await open(t, 390, 'conquest');
   const army = page.locator('[data-ui=army]');
@@ -399,6 +417,7 @@ test('the Army X cancels the whole order without moving troops or spending an or
   await army.click();
   await page.locator('[data-site=v31]').click();
   await page.locator('[data-site=t6]').click();
+  assert.equal(await page.locator('.army-layer path.army-route').count(), 1);
   await page.locator('[data-slot=carousel]').press('ArrowLeft');
   const cancel = page.locator('.ac-orders button:has(svg.lucide-x)');
   assert.equal(await cancel.getAttribute('aria-label'), 'Cancelar orden');

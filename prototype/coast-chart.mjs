@@ -1,4 +1,5 @@
 import { icon, seatMarks } from './coast-ui-kit.mjs';
+import { militaryRoadRoutes } from './coast-military.mjs';
 
 const RESOURCE = {
   wood: { en: 'Forest', es: 'Bosque' }, brick: { en: 'Clay kiln', es: 'Horno de ladrillos' },
@@ -83,7 +84,8 @@ function armyLayer(board, state, orders, lang) {
       ? marker('t'+id, army?.owner, army?.count ?? 0) : '';
   });
   const forts = state.buildings.map((b,id) => b ? marker('v'+id,b.owner,m.garrisons[id],m.sieges[id]) : '');
-  const route = orders?.to ? `<path class="army-route" d="M${coord(position(orders.from))}L${coord(position(orders.to))}"/>` : '';
+  const route = orders?.to && (orders.from[0] === 't' || orders.to[0] === 't')
+    ? `<path class="army-route" d="M${coord(position(orders.from))}L${coord(position(orders.to))}"/>` : '';
   const placing = orders?.placing && sites.size ? ' ac-placing' : '';
   return `<g class="army-layer${placing}">${tiles.join('')}${forts.join('')}${route}</g>`;
 }
@@ -139,6 +141,9 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
       <polygon points="${poly}" class="tile-etch"/>
       ${terrain}${token}${robber}${target ? `<polygon points="${poly}"${target}/>` : ''}</g>`;
   }).join('');
+  const routeEdges = orders?.from?.startsWith('v') && orders.to?.startsWith('v')
+    ? militaryRoadRoutes(board, state, Number(orders.from.slice(1))).get(Number(orders.to.slice(1)))
+    : null;
   const roads = (board.edges || []).filter(e => numericId(e.id)).map(edge => {
     const a = vertexById.get(edge.a), b = vertexById.get(edge.b); if (!a || !b) return '';
     const owner = Array.isArray(state?.roads) ? state.roads[edge.id] : state?.roads?.[edge.id];
@@ -153,7 +158,8 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
       const angle = Math.atan2(dy, dx) * 180 / Math.PI;
       target = `<rect x="${fmt(-length / 2)}" y="-7" width="${fmt(length)}" height="14" rx="5" transform="translate(${fmt((a.x + b.x) / 2)} ${fmt((a.y + b.y) / 2)}) rotate(${fmt(angle)})"${hit}/>`;
     }
-    return `<g class="edge"><path d="M${coord(a)}L${coord(b)}" class="edge-ink"/>${road}${target}</g>`;
+    const highlight = routeEdges?.includes(edge.id) ? ' army-route' : '';
+    return `<g class="edge${highlight}"><path d="M${coord(a)}L${coord(b)}" class="edge-ink"/>${road}${target}</g>`;
   }).join('');
   const buildings = vertices.map(v => {
     const building = Array.isArray(state?.buildings) ? state.buildings[v.id] : state?.buildings?.[v.id];

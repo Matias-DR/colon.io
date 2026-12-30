@@ -17,6 +17,7 @@ base. Confirm two troops for grain and wool, or four in a city for two grain
 and ore. Only bases with room for an affordable option are highlighted.
 To move troops, open **Army**. Select the highlighted origin and destination directly on the
 board by tapping, clicking, or pressing Enter or Space on a focused marker.
+Between two bases, the connecting roads light up in gold to show the route.
 On small screens, the resource hand, player list and log step aside while
 you issue orders. The turn timer stays visible.
 Choose how many troops to send. The carousel starts at the maximum you can

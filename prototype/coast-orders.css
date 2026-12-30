@@ -34,7 +34,12 @@
   stroke-width: 3;
   stroke-dasharray: none;
 }
-.army-route { stroke: var(--gold); stroke-width: 3; stroke-dasharray: 4 4; }
+.army-layer .army-route { stroke: var(--gold); stroke-width: 3; stroke-dasharray: 4 4; }
+.coast-chart .edge.army-route .edge-ink {
+  stroke: var(--gold);
+  stroke-width: 14;
+  filter: drop-shadow(0 0 2px var(--ink));
+}
 .ac-icon.ac-troops {
   background: url("./coast-troop.webp") center / contain no-repeat;
 }

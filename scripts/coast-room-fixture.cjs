@@ -29,6 +29,10 @@ async function roomFixture(page, stage = 'opening') {
   }
   if (settings) {
     const saved = game.checkpoint();
+    if (stage === 'conquest-roads') {
+      // Connect the opening bases via junction 26; both starting roads branch off.
+      saved.state.roads[33] = saved.state.roads[71] = 0;
+    }
     if (stage === 'conquest-reinforce') {
       saved.state.military.reinforcements = 3;
       saved.state.military.garrisons[54] = 5;

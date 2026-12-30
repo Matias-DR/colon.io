@@ -127,20 +127,27 @@ function adjacent(a,b,board,state) {
   if(a.kind==='v'&&b.kind==='t') return board.tiles[b.i].vertices.includes(a.i);
   if(a.kind==='t'&&b.kind==='v') return board.tiles[a.i].vertices.includes(b.i);
   if(a.kind==='t'&&b.kind==='t') return board.edges.some(e=>e.tiles?.includes(a.i)&&e.tiles?.includes(b.i));
-  if(a.kind!=='v'||b.kind!=='v') return false;
-  const seen=new Set([a.i]);let frontier=[a.i];
+  return a.kind==='v' && b.kind==='v' && militaryRoadRoutes(board,state,a.i).has(b.i);
+}
+
+// Breadth-first discovery keeps one shortest legal road sequence per destination.
+export function militaryRoadRoutes(board,state,origin) {
+  const routes=new Map();
+  const owner=state.buildings[origin]?.owner;
+  if(owner==null) return routes;
+  let frontier=[origin];
   for(let depth=0;depth<3;depth++){
     const next=[];
     for(const v of frontier) for(const e of board.vertices[v].edges??[]){
-      if(state.roads[e]!==a.owner) continue;
+      if(state.roads[e]!==owner) continue;
       const edge=board.edges[e], w=edge.a===v?edge.b:edge.a;
-      if(w===b.i) return true;
-      if(seen.has(w)||state.buildings[w]&&state.buildings[w].owner!==a.owner) continue;
-      seen.add(w);next.push(w);
+      if(w===origin||routes.has(w)||state.buildings[w]&&state.buildings[w].owner!==owner) continue;
+      routes.set(w,[...(routes.get(v)??[]),e]);
+      next.push(w);
     }
     frontier=next;
   }
-  return false;
+  return routes;
 }
 
 function canPay(state,seat,cost) {
@@ -215,17 +222,8 @@ export function militaryActions(board,state,m) {
       }
     } else {
       for(const t of board.vertices[src.i].tiles??[]) targets.add('t'+t);
-      let frontier=[src.i];const seen=new Set(frontier);
-      for(let depth=0;depth<3;depth++){
-        const next=[];
-        for(const v of frontier) for(const e of board.vertices[v].edges??[]){
-          if(state.roads[e]!==state.turn) continue;
-          const edge=board.edges[e],w=edge.a===v?edge.b:edge.a;
-          if(seen.has(w)||state.buildings[w]&&state.buildings[w].owner!==state.turn) continue;
-          seen.add(w);next.push(w);
-          if(state.buildings[w]?.owner===state.turn) targets.add('v'+w);
-        }
-        frontier=next;
+      for(const v of militaryRoadRoutes(board,state,src.i).keys()){
+        if(state.buildings[v]?.owner===state.turn) targets.add('v'+v);
       }
     }
     for(const to of targets){
