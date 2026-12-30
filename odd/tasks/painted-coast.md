@@ -9,11 +9,12 @@ S2. "realiza las iteraciones necesarias y enlistate las tareas que creas necesar
 Reference: user attachment codex-clipboard-06078d0d-93d2-4017-a7c0-b7a64a232791.png. Target: ocean and foam, sculpted island rim, tactile tiles, resource marks, gold junctions, number chips and harbors. Keep gameplay geometry, accessible overlays, shared theme and surrounding interface. Review wide, narrow, landscape and zoomed views.
 
 ## Tasks
-- [ ] T1 S1 S2 inline active — painted water and coastline from actual exposed island edges, with geometry checks.
-- [ ] T2 S1 S2 inline pending — terrain, resource art, illustrated number chips, junctions and ports on the same SVG and CSS layers.
+- [x] T1 S1 S2 inline 1274a14 — painted water and coastline from actual exposed island edges, with geometry checks.
+- [ ] T2 S1 S2 inline active — terrain, resource art, illustrated number chips, junctions and ports on the same SVG and CSS layers.
 - [ ] T3 S1 S2 inline pending — visual refinement, automated control and mobile checks, design notes and handoff.
 
 ## Log
 L1 quisiera que el tablero/mapa se vea igual al diseño ejemplo que diste , que se ve muy bien, ahora es mas rustico/duro, pls acercalo lo mas posible y usá las herramientas que necesites para tal como podria ser blender o cual fuera, quizas la interfaz y los componentes de tal estan dentro de todo acercado, pero al tablero le falta, realiza las iteraciones necesarias y enlistate las tareas que creas necesarias para llegaar a un resultado y realiza tambien las pruebas necesarias automaticas y visuales para concretar con precision
 
 L2. Saved a 1220×790 baseline in the session visualization directory. CLI review disabled globally. Inline: one art composition with dependent layers, one renderer, same CSS and tests; no independent writer surfaces. Use illustrated textures and SVG following generated geometry rather than a fixed mockup or a second 3D scene. No remote work.
+L3. T1 RED missing surf and cliff art, bounds false. GREEN: build, 9 Node chart/style and 2 browser sea/zoom checks. Captures at 1220×790 and 390×740 showed the rock edge only around land. RDD disabled/unmanaged.

@@ -23,11 +23,11 @@ const point = (vertex, radius) => {
 const pips = (n) => Array.from({ length: Math.max(0, Math.min(5, 6 - Math.abs(7 - n))) }, (_, i) =>
   `<circle cx="${(i - (Math.max(0, Math.min(5, 6 - Math.abs(7 - n))) - 1) / 2) * 4}" cy="0" r="1.15"/>`).join('');
 
-// Use the same HTML sprites as the hand inside the board's SVG coordinate system.
+// Terrain and harbor goods share one atlas; playable pieces keep the UI kit fallback.
 function chartIcon(id, x, y, size) {
   const mark = id === 'anchor' || id === 'robber'
     ? `<span class="board-mark mark-${id}"></span>`
-    : icon(id, size);
+    : Object.hasOwn(RESOURCE, id) ? `<span class="map-good good-${id}"></span>` : icon(id, size);
   return `<foreignObject class="chart-icon" aria-hidden="true" x="${fmt(x - size / 2)}" y="${fmt(y - size / 2)}" width="${size}" height="${size}">${mark}</foreignObject>`;
 }
 
@@ -114,14 +114,14 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
   const tiles = (board.tiles || []).filter(t => numericId(t.id)).map(tile => {
     const pts = (tile.vertices || []).map(id => vertexById.get(id)).filter(Boolean);
     if (pts.length < 6) return '';
-    const poly = pts.map(coord).join(' '), center = tileCenter(tile), resource = RESOURCE[tile.resource] ? tile.resource : 'desert';
+    const poly = pts.map(coord).join(' '), center = tileCenter(tile), resource = Object.hasOwn(RESOURCE, tile.resource) ? tile.resource : 'desert';
     const name = RESOURCE[resource][lang === 'es' ? 'es' : 'en'];
     const target = selectable('tile', tile.id, `${name}${tile.number ? `, ${tile.number}` : ''}`);
     const isRobber = state?.robber === tile.id;
-    const token = tile.number ? `<g class="number-token${tile.number === 6 || tile.number === 8 ? ' number-hot' : ''}" transform="translate(${fmt(center.x)} ${fmt(center.y - 14)})" aria-hidden="true">
-      <circle class="number-base" cy="2" r="13"/><circle class="number-face" r="12.5"/><text y="3.6">${esc(tile.number)}</text><g class="number-pips" transform="translate(0 7)">${pips(Number(tile.number))}</g></g>` : '';
-    const y = center.y + (tile.number ? 15 : 0);
-    const terrain = chartIcon(resource, center.x - (isRobber ? 14 : 0), y, 32);
+    const token = tile.number ? `<g class="number-token${tile.number === 6 || tile.number === 8 ? ' number-hot' : ''}" transform="translate(${fmt(center.x)} ${fmt(center.y - 16)})" aria-hidden="true">
+      <circle class="number-base" cy="2" r="13.8"/><circle class="number-face" r="13.2"/><text y="3.8">${esc(tile.number)}</text><g class="number-pips" transform="translate(0 8)">${pips(Number(tile.number))}</g></g>` : '';
+    const y = center.y + (tile.number ? 16 : 0);
+    const terrain = chartIcon(resource, center.x - (isRobber ? 14 : 0), y, isRobber ? 32 : 42);
     const robber = isRobber
       ? `<g class="robber" data-piece="robber-${tile.id}" aria-label="${esc(w.robber)}">${chartIcon('robber', center.x + 15, y, 29)}</g>`
       : '';
@@ -134,7 +134,10 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
       art: `<foreignObject class="tile-depth" x="${fmt(center.x - width * .59)}" y="${fmt(center.y - height * .69)}"
         width="${fmt(width * 1.2)}" height="${fmt(height * 1.66)}"><span></span></foreignObject>`,
     });
-    return `<g class="tile tile-${resource}" data-tile-id="${tile.id}"><polygon points="${poly}" class="tile-ground"/><polygon points="${poly}" class="tile-etch"/>
+    return `<g class="tile tile-${resource}" data-tile-id="${tile.id}"><polygon points="${poly}" class="tile-ground"/>
+      <foreignObject class="tile-art" aria-hidden="true" x="${fmt(center.x - width / 2)}" y="${fmt(center.y - height / 2)}"
+        width="${fmt(width)}" height="${fmt(height)}"><span></span></foreignObject>
+      <polygon points="${poly}" class="tile-etch"/>
       ${terrain}${token}${robber}${target ? `<polygon points="${poly}"${target}/>` : ''}</g>`;
   }).join('');
   const roads = (board.edges || []).filter(e => numericId(e.id)).map(edge => {
@@ -164,7 +167,7 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
         <g data-piece="${type}-${v.id}">${base}${chartIcon(type, 0, 0, city ? 23 : 18)}</g></g>`;
     }
     const hit = selectable('vertex', v.id, `${building ? `${building.kind === 'city' ? w.city : w.settlement} ` : ''}${w.site} ${v.id}`);
-    return `<g class="vertex"><circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="4.8" class="vertex-dot"/>${piece}${hit ? `<circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="11"${hit}/>` : ''}</g>`;
+    return `<g class="vertex"><circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="6" class="vertex-dot"/>${piece}${hit ? `<circle cx="${fmt(v.x)}" cy="${fmt(v.y)}" r="11"${hit}/>` : ''}</g>`;
   }).join('');
   const harbors = (board.ports || []).flatMap(port => {
     const edge = edgeById.get(port.edge);
@@ -196,19 +199,41 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
         <circle class="port-access" cx="${fmt(site.x)}" cy="${fmt(site.y)}" r="${building ? 18 : 8}"/>`
       };
     });
-    const resource = port.resource && RESOURCE[port.resource] ? port.resource : null;
+    const resource = Object.hasOwn(RESOURCE, port.resource) ? port.resource : null;
     const rate = resource ? '2:1' : '3:1';
     const title = esc(`${w.port} ${rate} ${resource ? RESOURCE[resource][lang === 'es' ? 'es' : 'en'] : w.generic}`);
     return `<g class="harbor">
       <g class="port-piers" aria-hidden="true">${piers.map(p => p.svg).join('')}</g>
       <g class="port" transform="translate(${fmt(badge.x)} ${fmt(badge.y)})" tabindex="0" role="img" aria-label="${title}, ${piers.map(p => p.label).join(', ')}">
         <title>${title}</title>
-        <circle r="14"/>${chartIcon(resource || 'anchor', 0, -2, 21)}
-        <rect class="port-tag" x="-11" y="8" width="22" height="11" rx="5"/><text class="port-rate" y="17">${rate}</text>
+        <circle r="15"/>${chartIcon(resource || 'anchor', 0, -2, resource ? 25 : 21)}
+        <rect class="port-tag" x="-13" y="8" width="26" height="13" rx="6"/><text class="port-rate" y="18">${rate}</text>
       </g></g>`;
   }).join('');
   return `<svg class="coast-chart" xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="group" aria-label="${esc(w.title)}" preserveAspectRatio="xMidYMid meet">
-    <title>${esc(w.title)}</title><defs><pattern id="chart-paper" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".45"/><circle cx="7" cy="6" r=".35"/></pattern></defs>
+    <title>${esc(w.title)}</title><defs>
+      <linearGradient id="tile-lip" x2="28%" y2="100%">
+        <stop stop-color="var(--paper)" stop-opacity=".86"/>
+        <stop offset=".46" stop-color="var(--gold)" stop-opacity=".38"/>
+        <stop offset="1" stop-color="var(--chart-5)" stop-opacity=".82"/>
+      </linearGradient>
+      <radialGradient id="tile-wash">
+        <stop stop-color="var(--sand)" stop-opacity=".32"/>
+        <stop offset=".72" stop-color="var(--sand)" stop-opacity=".06"/>
+        <stop offset="1" stop-color="var(--ink)" stop-opacity=".18"/>
+      </radialGradient>
+      <radialGradient id="chip-face" cx=".35" cy=".3" r=".76">
+        <stop stop-color="var(--paper)"/>
+        <stop offset=".72" stop-color="color-mix(in oklab, var(--paper) 53%, var(--sand))"/>
+        <stop offset="1" stop-color="color-mix(in oklab, var(--sand) 68%, var(--chart-4))"/>
+      </radialGradient>
+      <radialGradient id="site-gold" cx=".32" cy=".25" r=".77">
+        <stop stop-color="var(--paper)"/>
+        <stop offset=".26" stop-color="var(--sand)"/>
+        <stop offset=".68" stop-color="var(--gold)"/>
+        <stop offset="1" stop-color="var(--chart-4)"/>
+      </radialGradient>
+    </defs>
     <g class="shore" aria-hidden="true">${shore.sort((a,b) => a.y - b.y).map(s => s.art).join('')}</g>
     <g class="board-tiles">${tiles}</g><g class="board-ports">${ports}</g>
     <g class="board-edges">${roads}</g><g class="board-vertices">${buildings}</g>

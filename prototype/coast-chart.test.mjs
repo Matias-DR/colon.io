@@ -54,7 +54,8 @@ test('land, ports and the orc use miniature artwork without obscuring the tile o
   const svg = renderIsland(board, { ...state, robber: 0 }, { lang: 'es', kind: 'tile', targets: [0] });
   const tiles = svg.split('data-tile-id="').slice(1).map(tile => tile.split('class="board-edges"')[0]);
   for (const { id, resource } of board.tiles) {
-    assert.ok(tiles[id].includes(icon(resource, 32)), resource);
+    assert.match(tiles[id], /class="tile-art" aria-hidden="true"/);
+    assert.ok(tiles[id].includes(`width="${id === 0 ? 32 : 42}" height="${id === 0 ? 32 : 42}"><span class="map-good good-${resource}">`), resource);
   }
   assert.match(tiles[0], /class="robber"[^>]*aria-label="Orco"/);
   assert.match(renderIsland(board, state, { lang: 'en' }), /class="robber"[^>]*aria-label="Orc"/);
@@ -63,7 +64,7 @@ test('land, ports and the orc use miniature artwork without obscuring the tile o
   const [, generic, specialty] = svg.split('class="port"');
   assert.match(generic, /class="board-mark mark-anchor"/);
   assert.match(generic, /<title>Puerto 3:1 Cualquier recurso<\/title>/);
-  assert.ok(specialty.includes(icon('sheep', 21)));
+  assert.match(specialty, /width="25" height="25"><span class="map-good good-sheep">/);
   assert.match(specialty, /<title>Puerto 2:1 Pradera de ovejas<\/title>/);
 });
 

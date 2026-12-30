@@ -262,6 +262,36 @@ test('opening and closing troop placement preserves the island at the chosen zoo
   assert.deepEqual(await islandFrame(page), before);
 });
 
+test('painted terrain and harbor goods use matching atlas cells without covering the legal sites', async t => {
+  const page = await open(t, 1220);
+  await page.locator('.tile-wood').first().waitFor();
+  const art = await page.evaluate(async () => {
+    const dimensions = async selector => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const image = new Image();
+      image.src = getComputedStyle(el).backgroundImage.slice(5, -2);
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    };
+    return [await dimensions('.tile-art span'), await dimensions('.map-good')];
+  });
+  assert.deepEqual(art, [[960, 640], [576, 384]]);
+  for (const [width, height] of [[1220, 790], [390, 740]]) {
+    await page.setViewportSize({ width, height });
+    const cells = await page.evaluate(() => {
+      const cell = el => getComputedStyle(el).backgroundPosition;
+      return ['wood', 'brick', 'sheep', 'wheat', 'ore', 'desert'].map(name => {
+        const ground = document.querySelector(`.tile-${name} .tile-art span`);
+        const goods = [...document.querySelectorAll(`.good-${name}`)];
+        return [cell(ground), goods.length > 0 && goods.every(g => cell(g) === cell(ground))];
+      });
+    });
+    assert.deepEqual(cells, ['0% 0%', '50% 0%', '100% 0%', '0% 100%', '50% 100%', '100% 100%'].map(pos => [pos, true]));
+    await page.locator('.target-vertex').first().click({ trial: true });
+  }
+});
+
 test('the sea continues behind placement and army controls on compact screens', async t => {
   const page = await open(t, 676, 'conquest');
   assert.equal(await page.locator('.tile-depth').count(), await page.locator('.tile-ground').count(), 'every hex has a shallow raised edge');
