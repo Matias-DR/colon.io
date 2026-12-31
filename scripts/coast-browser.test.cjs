@@ -305,17 +305,37 @@ test('felt terrain and miniature goods use matching atlas cells without covering
   }
 });
 
+test('the wooden trim follows the live edges, counters, ports and legal sites without intercepting play', async t => {
+  const page = await open(t, 1220);
+  await page.locator('.target-vertex').first().waitFor();
+  for (const [host, sprite] of [['.edge', 'rail'], ['.number-token', 'counter'], ['.port', 'counter'], ['.vertex', 'peg']]) {
+    const count = await page.locator(host).count();
+    assert.ok(count > 0);
+    const parts = page.locator(`${host} .joinery.${sprite}`);
+    assert.equal(await parts.count(), count, sprite);
+    assert.ok(await parts.first().evaluate(async part => {
+      const image = new Image();
+      image.src = getComputedStyle(part.firstElementChild).backgroundImage.slice(5, -2);
+      await image.decode();
+      return image.naturalWidth === 3 * image.naturalHeight &&
+        getComputedStyle(part).pointerEvents === 'none' && part.getAttribute('aria-hidden') === 'true';
+    }));
+  }
+});
+
 test('opening sites and port badges stay uncovered at default zoom', async t => {
   const page = await open(t, 1220);
   await page.locator('.target-vertex').first().waitFor();
   for (const [width, height] of [[320,568], [360,640], [390,740], [568,320], [1220,790]]) {
     await page.setViewportSize({ width, height });
     const covered = await page.evaluate(() => {
-      const sites = [...document.querySelectorAll('.target-vertex, .port')];
+      const sites = [...document.querySelectorAll('.target-vertex, .port, .port-tag')];
       return sites.filter(site => {
         const { x, y, width, height } = site.getBoundingClientRect();
-        return !site.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-      }).map(site => site.getAttribute('aria-label'));
+        const host = site.closest('.port') || site;
+        const probe = site.matches('.port-tag') ? .85 : .5;
+        return !host.contains(document.elementFromPoint(x + width / 2, y + height * probe));
+      }).map(site => (site.closest('.port') || site).getAttribute('aria-label'));
     });
     assert.deepEqual(covered, [], `covered at ${width}×${height}`);
   }

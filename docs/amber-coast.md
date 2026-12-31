@@ -73,7 +73,12 @@ The painted ocean stays behind the action dock. The island is not a fixed
 picture: each cell contributes its own cliff and foam, drawn back to front
 beneath all the land. Only the outer coastline remains visible. The decorative
 layer ignores pointer events and follows the same zoom and pan as the chart.
-Each terrain has its own illustration. Match its symbol to a specialty port.
+The felt and miniature sheets use the same six cells: logs, bricks, sheep,
+wheat, ore and the village in the dunes. Match a good to its specialty port.
+The [Blender scene](../art/coast-joinery.blend) supplies the rail, peg and
+blank counter in one transparent strip. Render from the saved camera and
+export at 1152 × 384 as `prototype/coast-joinery.webp`. The chart positions
+the pieces from the live edges and keeps the numbers and odds in SVG.
 Gold dots appear only where you can place a settlement right now. They
 disappear when you choose a site or another player takes over. A pulsing
 outline marks available sites, houses you can upgrade, roads, pirate destinations

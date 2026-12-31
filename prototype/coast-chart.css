@@ -41,7 +41,7 @@
 .coast-chart .map-good { background-image: url("./coast-goods.webp"); }
 .coast-chart .tile-desert .tile-ground { fill: var(--sand); }
 .coast-chart .chart-icon { pointer-events: none; overflow: visible; }
-.coast-chart :is(.chart-icon, .tile-art, .tile-depth) > span { display: block; width: 100%; height: 100%; }
+.coast-chart :is(.chart-icon, .tile-art, .tile-depth, .joinery) > span { display: block; width: 100%; height: 100%; }
 .coast-chart .tile .chart-icon { filter: drop-shadow(1px 2.5px 1.6px var(--shade)); }
 .coast-chart .board-mark { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
 .coast-chart .mark-robber, .ac-robber-pointer {
@@ -55,28 +55,34 @@
   filter: drop-shadow(0 2px 2px var(--shade));
 }
 
-.coast-chart .shore { pointer-events: none; }
+.coast-chart .shore {
+  pointer-events: none;
+  filter: brightness(.9) drop-shadow(2px 6px 5px var(--shade));
+}
 .coast-chart .tile-depth > span {
   background: url("./coast-cliff.webp") center / 100% 100% no-repeat;
 }
 .coast-chart .tile-ground { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 .coast-chart .tile-etch {
   fill: url(#tile-wash);
-  stroke: url(#tile-lip);
-  stroke-width: 3;
+  stroke: var(--shade);
+  stroke-width: 9;
   stroke-linejoin: round;
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(.94);
 }
 .coast-chart .tile-wood .tile-ground { fill: color-mix(in oklab, var(--wood) 75%, var(--sea-deep)); }
 .coast-chart .tile-sheep .tile-ground { fill: color-mix(in oklab, var(--wool) 42%, var(--sand)); }
 .coast-chart .tile-brick .tile-ground { fill: color-mix(in oklab, var(--brick) 65%, var(--sand)); }
 .coast-chart .tile-wheat .tile-ground { fill: color-mix(in oklab, var(--wheat) 70%, var(--sand)); }
 .coast-chart .tile-ore .tile-ground { fill: color-mix(in oklab, var(--ore) 55%, var(--sand)); }
-.coast-chart .number-token .number-base { fill: var(--chart-5); stroke: var(--ink); stroke-width: 1.5; }
-.coast-chart .number-token .number-face { fill: url(#chip-face); stroke: var(--chart-5); stroke-width: 1.35; }
-.coast-chart .number-hot .number-face { stroke: var(--hot-number); stroke-width: 1.5; }
+.coast-chart .joinery { pointer-events: none; }
+.coast-chart .joinery > span {
+  background: url("./coast-joinery.webp") no-repeat 0 0 / 300% 100%;
+}
+.coast-chart :is(.peg, .joint) > span { background-position: 50% 0; }
+.coast-chart .counter > span { background-position: 100% 0; }
+.coast-chart :is(.peg, .counter) {
+  filter: drop-shadow(0 1px .4px var(--shade)) drop-shadow(1px 2px 1.6px var(--shade));
+}
 .coast-chart .troop-detail { fill: var(--ink); }
 .coast-chart .troop-face { fill: var(--gold); }
 .coast-chart .troop-belts { stroke: var(--paper); stroke-width: 1.6; }
@@ -84,40 +90,49 @@
 .coast-chart .army-add circle { fill: var(--gold); stroke: var(--ink); stroke-width: 2; }
 .coast-chart .army-add path { stroke: var(--ink); stroke-width: 3; }
 
-.coast-chart .number-token text { fill: var(--ink); font: var(--weight-display) 14px var(--font-ui); text-anchor: middle; }
-.coast-chart .number-token .number-pips circle { fill: var(--chart-5); opacity: .75; stroke: none; }
+.coast-chart .number-token { color: var(--ink); }
+.coast-chart .number-token text {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: .65;
+  stroke-linejoin: round;
+  font: var(--weight-display) 18px var(--font-ui);
+  text-anchor: middle;
+  text-rendering: geometricPrecision;
+}
+.coast-chart .number-token .number-pips circle { fill: var(--chart-5); opacity: .82; stroke: none; }
 
-.coast-chart .number-hot text { fill: var(--hot-number); }
-.coast-chart .edge-ink { fill: none; stroke: color-mix(in oklab, var(--chart-5), var(--ink)); stroke-width: 2.6; stroke-linecap: round; }
+.coast-chart .number-hot { color: var(--hot-number); }
+.coast-chart .edge-ink { fill: none; stroke: color-mix(in oklab, var(--chart-5), var(--ink)); stroke-width: 8; stroke-linecap: round; filter: drop-shadow(0 1px 1.5px var(--shade)); }
 .coast-chart .piece-road { fill: none; stroke: var(--seat); stroke-width: 6; stroke-linecap: round; }
 .coast-chart .piece { fill: var(--seat); stroke: var(--background); stroke-width: 1.6; pointer-events: none; }
-.coast-chart .vertex-dot {
-  fill: url(#site-gold);
-  stroke: var(--ink);
-  stroke-width: 1.9;
-  filter: drop-shadow(0 1.5px 0 var(--shade));
-}
+.coast-chart .joint { filter: saturate(.58) brightness(.8) var(--icon-shadow); }
 .coast-chart .port-piers { fill: none; pointer-events: none; }
-.coast-chart .pier:not(.is-owned) { opacity: .48; }
-.coast-chart .pier:not(.is-owned) .pier-deck { stroke: var(--line); }
-.coast-chart .pier-base { stroke: var(--chart-5); stroke-width: 5.5; filter: var(--icon-shadow); }
-.coast-chart .pier-deck { stroke: var(--gold); stroke-width: 4.5; stroke-dasharray: 3.2 1; }
+.coast-chart .pier:not(.is-owned) { opacity: .94; }
+.coast-chart .pier:not(.is-owned) .pier-deck { stroke: color-mix(in oklab, var(--chart-5), var(--sand)); }
+.coast-chart .pier-base { stroke: var(--chart-5); stroke-width: 7; filter: var(--icon-shadow); }
+.coast-chart .pier-deck { stroke: var(--gold); stroke-width: 5.5; stroke-dasharray: 3.2 1; }
 .coast-chart .port-access { visibility: hidden; fill: color-mix(in srgb, var(--gold) 40%, transparent); stroke: var(--paper); stroke-width: 2.5; }
 .coast-chart .harbor:focus-within .port-access { visibility: visible; filter: drop-shadow(0 0 2px var(--gold)); }
 .coast-chart .port { cursor: pointer; outline: none; filter: var(--icon-shadow); }
-.coast-chart .port circle { fill: url(#chip-face); stroke: var(--ink); stroke-width: 2; }
-.coast-chart .port:focus circle { stroke: var(--paper); stroke-width: 3; }
-.coast-chart .port-tag { fill: var(--background); }
-.coast-chart .port-rate { fill: var(--sand); font: var(--weight-display) 11px var(--font-ui); text-anchor: middle; pointer-events: none; }
+.coast-chart .port circle { fill: transparent; }
+.coast-chart .port:focus circle { r: 18px; stroke: var(--paper); stroke-width: 3; }
+.coast-chart .port-tag {
+  fill: color-mix(in oklab, var(--ink) 70%, var(--chart-5));
+  stroke: var(--chart-5);
+  stroke-width: 1;
+  filter: drop-shadow(0 2px 0 var(--shade));
+}
+.coast-chart .port-rate { fill: var(--paper); stroke: var(--paper); stroke-width: .3; text-rendering: geometricPrecision; font: var(--weight-display) 11px var(--font-ui); text-anchor: middle; pointer-events: none; }
 .coast-chart .target { fill: var(--gold); fill-opacity: .08; stroke: var(--gold); stroke-width: 1.3; cursor: pointer; }
 .coast-chart .piece + .target-vertex { stroke-width: 3.5; }
+.coast-chart .vertex-dot + .target-vertex:not(:hover,:focus) { stroke-width: 1.35; }
 .coast-chart .target-edge { fill-opacity: .32; stroke-width: 2; }
 .coast-chart .target-tile { stroke-dasharray: 4 3; }
 .coast-chart .target:hover { fill-opacity: .24; stroke: var(--paper); stroke-width: 2.4; }
 .coast-chart .target:focus { outline: none; stroke: var(--paper); stroke-width: 3; filter: drop-shadow(0 0 2px var(--sea-deep)); }
 .coast-chart .target:focus-visible { stroke: var(--paper); stroke-width: 4; }
 @media (max-width: 420px) {
-  .coast-chart .port circle { r: 16px; }
   .coast-chart .target-vertex { r: 13px; }
 }
 .coast-chart .is-placing {
