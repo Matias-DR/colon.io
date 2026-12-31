@@ -221,7 +221,6 @@ export function mountPrivateRooms(initialCode = '') {
     return `<section aria-labelledby="coast-crew-title">${card(`
       <h2 id="coast-crew-title" aria-busy="${!room.host}">${t('At the table','En la mesa')} <span>${room.playerCount} / ${maxPlayers}</span></h2>
       <ol class="ac-lobby-seats">${seats}</ol>
-      ${roomSettings(room, rulesDraft, t)}
       ${room.host ? `<div class="ac-invite-line">
           ${invite?.code ? `<div class="ac-invite-header">
               <p id="coast-invite-label">${t('Room code. Click to copy.', 'Código de sala. Clic para copiar.')}</p>
@@ -237,6 +236,7 @@ export function mountPrivateRooms(initialCode = '') {
           ${button(t('Start match','Iniciar partida'),{id:'coast-start',class:'ac-primary',type:'button','data-room':'start',variant:'default'})}
           ${button(t('Close room','Cerrar sala'),{id:'coast-leave',class:'ac-alt',type:'button','data-room':'leave',variant:'secondary'})}
         </div>` : ''}
+      ${roomSettings(room, rulesDraft, t)}
       ${button(t('Leave room','Salir de la sala'),{id:room.host ? 'coast-leave-only' : 'coast-leave',class:'ac-alt',type:'button','data-room':'leave-only',variant:'secondary'})}`,{class:'ac-lobby-table'})}</section>`;
   }
 

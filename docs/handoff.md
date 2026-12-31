@@ -24,6 +24,10 @@ The active player's resource panel now says how many resources to discard in ES/
 
 The pirate prompt is now a 1.39-second, voice-only chuckle with a hint of malice. See [audio](amber-coast.md) and `prototype/coast-pirate.wav`. Auditioned the new recording and verified the bundled bytes; build, Node 175/175 and focused Chromium 2/2 passed. Full browser suite not run for this change. **Next:** listen on a phone after rolling seven.
 
+## Host lobby order · 2026-12-30
+
+The invitation and host actions now sit between the seats and match rules, including during editing. Guest order is unchanged. See `prototype/coast-online.mjs` and `scripts/private-room-browser.test.mjs`. Reproduced both layout failures; checked 320, 768 and 1280 px. Build, Node 175/175 and Chromium 165/165 passed, including a dice animation that timed out in the focused run. **Next:** check on a physical phone.
+
 ## Mobile language selector · 2026-12-30
 
 The match menu now reuses the desktop shadcn Select beside a language icon, with an accessible name but no visible label. See [controls](amber-coast.md), `prototype/coast-match-menu.jsx`, `prototype/ui/language-picker.jsx` and both Coast browser suites. Build, Node 175/175, focused Chromium 5/5 and simulated touch at 320×568 and 844×390 passed. Full Chromium 164/165 used an earlier nested locator; the corrected keyboard test passed again on published commit `0f5d1f4`. **Next:** check on a physical phone.

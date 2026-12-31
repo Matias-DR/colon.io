@@ -130,6 +130,11 @@ test('host edits match settings while a guest joins and both play the saved rule
   await host.locator('#coast-create').click();
   const code = await host.locator('#coast-invite-code').textContent();
   await host.getByRole('button', { name: 'Editar reglas' }).click();
+  const invitation = await host.locator('.ac-invite-line').boundingBox();
+  const actions = await host.locator('.ac-lobby-actions').boundingBox();
+  const form = await host.locator('#coast-settings').boundingBox();
+  assert.ok(invitation.y + invitation.height <= actions.y);
+  assert.ok(actions.y + actions.height <= form.y);
   const field = name => host.locator('#coast-settings [name="' + name + '"]');
   assert.equal(await field('mode').inputValue(), 'conquest');
   await field('mode').selectOption('classic');
@@ -775,6 +780,8 @@ test('two isolated browsers join privately, play setup and a turn, and resume af
     const start = await host.getByRole('button', { name: 'Iniciar partida' }).boundingBox();
     const end = await close.boundingBox();
     const seats = await host.getByRole('list').boundingBox();
+    const rules = await host.locator('.ac-settings').boundingBox();
+    assert.ok(end.y + end.height <= rules.y);
     assert.equal(invite.y, start.y);
     assert.equal(start.y, end.y);
     assert.equal(invite.height, end.height);
