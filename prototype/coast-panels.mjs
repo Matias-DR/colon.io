@@ -168,7 +168,7 @@ export function drawInventory(s,lang,table = {},mode,discarding=false) {
       const current=actor===p.id;
       const role=s.military ? armySummary(s,p.id,t) : p.id===viewer?t('Your seat','Tu puesto'):t('Guest seat','Otro puesto');
       const score=p.id===viewer?p.points:p.publicPoints;
-      const player=card(`<span class="ac-marker">${seatMarks[p.id]}</span>
+      const player=card(`<span class="ac-marker"><span>${seatMarks[p.id]}</span></span>
         <div><strong>${esc(seat(p.id,lang,table))}</strong><small${s.military?' class="ac-force"':''}>${role}</small></div>
         <span class="ac-seat-score">${score}<small> / ${(table.settings ?? DEFAULT_SETTINGS).victoryPoints}</small></span>`, { class:'ac-seat ring-0' });
       return `<li class="s${p.id}"${current?' aria-current="true"':''}>${player}</li>`;

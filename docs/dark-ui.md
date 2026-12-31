@@ -25,10 +25,11 @@ Lit top edges and shaded feet make buttons look raised. Use `--keycap` for
 tools, `--action-depth` for the primary key, `--pressed` for inset fields
 and `--relief` on the outer panel only, not its nested sections.
 Check text against both ends of a button gradient, not just its midpoint.
-Keep a glyph as well as a portrait and color for
-each seat. The [captain banner](../prototype/coast-captain.webp) collapses in
+Show a single identifier per seat: a color-ringed portrait for occupied lobby
+seats and desktop standings, or a geometric mark for open seats and compact
+standings. The [captain banner](../prototype/coast-captain.webp) collapses in
 short viewports. The [crew sheet](../prototype/coast-crew.webp) is a 2×2
-decorative atlas in seat order; narrow layouts keep the geometric marks.
+decorative atlas in seat order.
 Tile depth sits behind the playable polygons, not on top of adjacent targets.
 The SVG and WebGL renderers read the same player variables; the latter samples
 CSS in sRGB before converting to linear material colors.

@@ -114,8 +114,10 @@ test("Coast uses shared materials and separates primary actions from exits", { t
   assert.ok(await page.locator("#coast-leave").evaluate(labelPaint, "warning-text"));
   const occupied = page.locator(".ac-lobby-seats li:not([data-empty]) i");
   assert.match(await occupied.evaluate(art), /coast-crew/);
+  const lobbyMark = await occupied.innerText();
   const portrait = await occupied.evaluate(el => getComputedStyle(el, "::before").backgroundPosition);
   assert.equal(await page.locator(".ac-lobby-seats li[data-empty] i").first().evaluate(art), "none");
+  assert.equal(await page.locator(".ac-lobby-seats li[data-empty] i").first().innerText(), "●");
   assert.notEqual(await page.locator("#coast-leave").getAttribute("data-variant"), "default");
   assert.equal(await page.locator("#coast-start").getAttribute("data-variant"), "default");
 
@@ -138,13 +140,16 @@ test("Coast uses shared materials and separates primary actions from exits", { t
     return result;
   });
   for (const { expected, actual } of colors) assert.equal(actual, expected);
+  assert.deepEqual(await page.locator("#coast-seats .ac-marker").allInnerTexts(), ["◆", "●", "▲", "■"]);
   await page.setViewportSize({ width: 1280, height: 800 });
   const portraits = await page.locator("#coast-seats .ac-marker").evaluateAll(markers =>
     markers.map(el => {
       const style = getComputedStyle(el, "::before");
-      return [style.backgroundImage, style.backgroundPosition, el.textContent.trim()];
+      return [style.backgroundImage, style.backgroundPosition, el.innerText.trim()];
     }));
-  assert.ok(portraits.every(([image, , symbol]) => image.includes("coast-crew") && symbol));
+  assert.ok(portraits.every(([image]) => image.includes("coast-crew")));
+  assert.deepEqual([lobbyMark, ...portraits.map(([, , mark]) => mark)], ["", "", "", "", ""],
+    "captain portraits replace the geometric seat marks in the lobby and standings");
   assert.equal(new Set(portraits.map(([, position]) => position)).size, 4);
   assert.equal(portrait, portraits[0][1], "the same captain follows the host into the match");
   assert.ok(await page.locator(".ac-seat div small").first().evaluate(labelPaint, "hint"));

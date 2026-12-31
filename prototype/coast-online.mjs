@@ -217,7 +217,7 @@ export function mountPrivateRooms(initialCode = '') {
   function lobbyTable(room) {
     const { maxPlayers } = room.settings ?? DEFAULT_SETTINGS;
     const seats = seatMarks.slice(0, maxPlayers).map((mark, id) => `<li class="s${id}" ${id >= room.playerCount ? 'data-empty' : ''}>
-      <i aria-hidden="true">${mark}</i>
+      <i aria-hidden="true">${id >= room.playerCount ? mark : ''}</i>
       <bdi>${escapeText(room.nicknames?.[id] || t('Seat ','Puesto ') + (id+1))}</bdi>
       ${badge(id === room.seat ? t('You','Tú') : id >= room.playerCount ? t('Open','Disponible') : t('Joined','Ocupado'),{class:'ac-seat-badge',variant:'secondary'})}</li>`).join('');
     return `<section aria-labelledby="coast-crew-title">${card(`

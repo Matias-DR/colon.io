@@ -1,5 +1,9 @@
 # Current handoff
 
+## Player portraits
+
+Occupied lobby seats and desktop standings now show only the portrait. Open seats and compact standings retain their marks. See [roles](dark-ui.md), `prototype/coast-{online,panels}.mjs`, `prototype/coast.css` and `scripts/coast-theme.test.cjs`. Reproduced duplicate marks; build, Node 183/183 and five viewport checks passed. Chromium 171/173: Three Ports cargo and mobile language navigation failed again on retry, then passed on baseline and after rebuilding alongside the portrait test. **Next:** investigate those intermittent tests separately.
+
 ## Toy island · playable board
 
 The approved [toy board](../odd/tasks/toy-board.md) now uses felt and miniature atlases, a painted sea and [Blender joinery](../art/coast-joinery.blend) on the interactive SVG. See `prototype/coast-chart.{mjs,css}`, [asset notes](amber-coast.md) and `scripts/coast-browser.test.cjs`. Corrected an obscured port rate in narrow bays. Verified desktop, 390 px, conquest and 155% zoom captures. Vite, Node 183/183 and focused Chromium 11/11 passed. Full Chromium 172/173: the previous Three Ports cargo count failure passed in isolation. Lagoon and the toy board reached `main` at `976bade` (remote SHA verified). **Next:** check physical mobile and grouped Three Ports timing separately.

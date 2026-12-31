@@ -598,20 +598,12 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   #coast-seats .ac-seat { min-height: 52px; padding-inline: 8px; }
   #coast-seats .ac-seat strong { font-size: .86rem; }
   #coast-seats .ac-marker {
-    position: relative;
-    width: 18px;
-    height: 18px;
-    margin-left: 44px;
-    border-radius: var(--round);
-    font-size: .65rem;
+    width: auto;
+    height: auto;
+    background: none;
   }
-  .ac-marker::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: calc(100% + 6px);
-    transform: translateY(-50%);
-  }
+  .ac-marker > span { display: none; }
+  .ac-marker::before { content: ""; }
   /* Keep the southern ports clear of the action area. */
   .ac-mapwrap .coast-chart {
     padding-top: 0;
