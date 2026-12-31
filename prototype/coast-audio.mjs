@@ -1,6 +1,6 @@
 import { renderCue, SAMPLE_RATE } from './coast-foley.mjs';
-import orc from './coast-orc.wav?inline';
-import { decodeOrc } from './coast-orc.mjs';
+import pirate from './coast-pirate.wav?inline';
+import { decodePrompt } from './coast-prompt.mjs';
 import { getSoundLevel } from './coast-sound-controls.mjs';
 
 // One page, one mixer, shared by the lobby and the board. Never queue a
@@ -56,7 +56,7 @@ function clip(name) {
   const id = name + variant;
   if (!clips.has(id)) {
     const samples = recorded
-      ? decodeOrc(Uint8Array.from(atob(orc.slice(orc.indexOf(',') + 1)), c => c.charCodeAt(0)))
+      ? decodePrompt(Uint8Array.from(atob(pirate.slice(pirate.indexOf(',') + 1)), c => c.charCodeAt(0)))
       : renderCue(name, variant);
     const buffer = context.createBuffer(1, samples.length, SAMPLE_RATE);
     buffer.copyToChannel(samples, 0);

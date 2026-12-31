@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SAMPLE_RATE, renderCue } from './coast-foley.mjs';
-import { decodeOrc } from './coast-orc.mjs';
+import { decodePrompt } from './coast-prompt.mjs';
 
 const names = ['roll', 'harvest', 'road', 'settlement', 'city', 'buy', 'offer', 'accept', 'decline', 'discardPrompt', 'robber', 'steal', 'turn', 'warning', 'tick', 'join', 'leave', 'start', 'victory'];
 
-test('the orc prompt is a bounded, audible mono PCM recording with quiet edges', () => {
-  const wav = readFileSync(new URL('./coast-orc.wav', import.meta.url));
-  const pcm = decodeOrc(wav);
+test('the pirate prompt is a bounded, audible mono PCM recording with quiet edges', () => {
+  const wav = readFileSync(new URL('./coast-pirate.wav', import.meta.url));
+  const pcm = decodePrompt(wav);
   assert.ok(pcm.length / SAMPLE_RATE >= 1 && pcm.length / SAMPLE_RATE <= 1.5);
   let peak = 0, energy = 0;
   for (const x of pcm) {
@@ -20,7 +20,7 @@ test('the orc prompt is a bounded, audible mono PCM recording with quiet edges',
   assert.ok(Math.sqrt(energy / pcm.length) > .04);
   assert.equal(pcm[0], 0);
   assert.equal(pcm.at(-1), 0);
-  assert.throws(() => decodeOrc(wav.subarray(0, 30)), RangeError);
+  assert.throws(() => decodePrompt(wav.subarray(0, 30)), RangeError);
 });
 
 test('every cue is deterministic, audible, bounded mono PCM with quiet boundaries', () => {
