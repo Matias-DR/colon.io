@@ -275,7 +275,7 @@ test('opening and closing troop placement preserves the island at the chosen zoo
   assert.deepEqual(await islandFrame(page), before);
 });
 
-test('painted terrain and harbor goods use matching atlas cells without covering the legal sites', async t => {
+test('felt terrain and miniature goods use matching atlas cells without covering the legal sites', async t => {
   const page = await open(t, 1220);
   await page.locator('.tile-wood').first().waitFor();
   const art = await page.evaluate(async () => {
@@ -289,7 +289,7 @@ test('painted terrain and harbor goods use matching atlas cells without covering
     };
     return [await dimensions('.tile-art span'), await dimensions('.map-good')];
   });
-  assert.deepEqual(art, [[960, 640], [576, 384]]);
+  assert.deepEqual(art, [[1152, 768], [768, 512]]);
   for (const [width, height] of [[1220, 790], [390, 740]]) {
     await page.setViewportSize({ width, height });
     const cells = await page.evaluate(() => {

@@ -38,16 +38,11 @@
   background-image: url("./coast-terrain.webp");
   clip-path: polygon(1% 50%, 25.5% 1%, 74.5% 1%, 99% 50%, 74.5% 99%, 25.5% 99%);
 }
-.coast-chart .tile-sheep .tile-art { filter: saturate(.75) brightness(1.06); }
-.coast-chart .tile-ore .tile-art > span {
-  background-color: color-mix(in oklab, var(--ore), var(--ink));
-  background-blend-mode: luminosity;
-}
 .coast-chart .map-good { background-image: url("./coast-goods.webp"); }
 .coast-chart .tile-desert .tile-ground { fill: var(--sand); }
 .coast-chart .chart-icon { pointer-events: none; overflow: visible; }
 .coast-chart :is(.chart-icon, .tile-art, .tile-depth) > span { display: block; width: 100%; height: 100%; }
-.coast-chart .tile .chart-icon { filter: var(--icon-shadow); }
+.coast-chart .tile .chart-icon { filter: drop-shadow(1px 2.5px 1.6px var(--shade)); }
 .coast-chart .board-mark { background: url("./coast-board.webp?inline") no-repeat 0 0 / 200% 100%; }
 .coast-chart .mark-robber, .ac-robber-pointer {
   background: url("./coast-pirate.webp") center / contain no-repeat;

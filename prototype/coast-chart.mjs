@@ -122,9 +122,10 @@ export function renderIsland(board, state, { lang = 'en', viewer = null, kind = 
     const token = tile.number ? `<g class="number-token${tile.number === 6 || tile.number === 8 ? ' number-hot' : ''}" transform="translate(${fmt(center.x)} ${fmt(center.y - 16)})" aria-hidden="true">
       <circle class="number-base" cy="2" r="13.8"/><circle class="number-face" r="13.2"/><text y="3.8">${esc(tile.number)}</text><g class="number-pips" transform="translate(0 8)">${pips(Number(tile.number))}</g></g>` : '';
     const y = center.y + (tile.number ? 16 : 0);
-    const terrain = chartIcon(resource, center.x - (isRobber ? 14 : 0), y, isRobber ? 32 : 42);
+    const size = tile.number ? (isRobber ? 32 : 48) : (isRobber ? 50 : 72);
+    const terrain = chartIcon(resource, center.x - (isRobber ? 14 : 0), y, size);
     const robber = isRobber
-      ? `<g class="robber" data-piece="robber-${tile.id}" aria-label="${esc(w.robber)}">${chartIcon('robber', center.x + 15, y, 29)}</g>`
+      ? `<g class="robber" data-piece="robber-${tile.id}" aria-label="${esc(w.robber)}">${chartIcon('robber', center.x + 15, y, tile.number ? 29 : 35)}</g>`
       : '';
     // Anchor the painted rim to the actual cell bounds, not to the map seed.
     // Its flat top occupies x=98..1134 and y=145..895 in the 1254px source.
