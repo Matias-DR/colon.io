@@ -13,8 +13,6 @@ const envelopeLimit = 64 * 1024;
 // Three guests may compete for the same lobby snapshot. Each winner takes one seat.
 const maxJoinAttempts = 3;
 const error = (status, code) => ({ status, body: { error: code } });
-// JSON cannot carry Infinity. Redis accepts +inf as a sorted-set score.
-const redisDeadline = value => value === Infinity ? '+inf' : value;
 
 export function createUpstashRoomRepository({ redis, origin, key, now = Date.now }) {
   if (!Buffer.isBuffer(key) || key.length !== 32) throw new TypeError('A 32-byte room encryption key is required');
@@ -65,7 +63,7 @@ export function createUpstashRoomRepository({ redis, origin, key, now = Date.now
     const index = new Map();
     if (!snapshot) return index;
     const { room, sessions } = snapshot;
-    const expiry = roomExpiresAt(room);
+    const expiry = roomExpiresAt(room, timestamp);
     for (const session of sessions) {
       if (!session.left) index.set(prefix + 'seat:' + session.id, expiry);
     }
@@ -80,10 +78,12 @@ export function createUpstashRoomRepository({ redis, origin, key, now = Date.now
     const prior = pointers(before?.snapshot, 0), next = pointers(after, timestamp);
     const remove = [...prior.keys()].filter(key => !next.has(key));
     const keys = [dataKey(id), prefix + 'capacity', ...remove, ...next.keys()];
+    // A poll renews the TTLs without changing the ciphertext that concurrent moves compare.
+    const value = !after ? '' : after === before?.snapshot ? '=' : seal(id, after);
     return redis.command(['EVAL', commitRoom, keys.length, ...keys,
-      before?.ciphertext ?? '', after ? seal(id, after) : '', id, timestamp,
-      after ? redisDeadline(roomExpiresAt(after.room)) : 0, ROOM_LIMIT, remove.length, ROOM_MAX_AGE_MS,
-      ...Array.from(next.values(), redisDeadline)]);
+      before?.ciphertext ?? '', value, id, timestamp,
+      after ? roomExpiresAt(after.room, timestamp) : 0, ROOM_LIMIT, remove.length, ROOM_MAX_AGE_MS,
+      ...next.values()]);
   }
 
   async function loadRooms(store, indexes) {
@@ -119,11 +119,13 @@ export function createUpstashRoomRepository({ redis, origin, key, now = Date.now
           if (!admission && !await allowed(roomRateScope(store, input))) return error(429, 'rate_limited');
 
           const result = transition(store);
-          const id = result.changedRoomId;
+          const id = result.changedRoomId ?? (input.body === null && result.body.room?.id);
           if (!id) return result;
           if (!roomId.test(id)) throw new Error('Invalid changed room');
           const room = store.rooms.get(id);
-          const saved = await commit(id, previous.get(id), room ? saveRoom(store, room) : null);
+          const before = previous.get(id);
+          const after = !room ? null : result.changedRoomId ? saveRoom(store, room) : before.snapshot;
+          const saved = await commit(id, before, after);
           if (saved === 1) return result;
           if (saved === -1) return error(503, 'capacity');
           if (saved !== 0) return error(503, 'server_error');
@@ -172,6 +174,8 @@ function loadRoom(store, id, snapshot) {
   }
   // Do not let a transition mutate the loaded record used for CAS and pointer revocation.
   const restored = structuredClone(room);
+  // Redis already checked the live room TTL. Poll timestamps are local to each store.
+  restored.lastPoll = store.now();
   restored.settings = settings;
   restored.match = room.match ? restoreOnlineMatch(room.match, { settings: restored.settings }) : null;
   store.rooms.set(id, restored);

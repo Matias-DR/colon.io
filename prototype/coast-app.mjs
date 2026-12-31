@@ -414,7 +414,7 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
       ? t('You can leave on your own or close the room for everyone.', 'Puedes salir por tu cuenta o cerrar la sala para todos.')
       : t('You won’t be able to rejoin.', 'No podrás volver a entrar.');
     popup(t('Leave the private room?','¿Salir de la sala privada?'),
-      `<p>${warning} ${t('The room closes when the last player leaves. To come back later, close the tab instead.', 'La sala se cierra cuando sale la última persona. Si quieres volver, cierra la pestaña en lugar de salir.')}</p>
+      `<p>${warning} ${t('The room closes when the last player leaves or everyone is offline for 30 seconds.', 'La sala se cierra cuando sale la última persona o si nadie está conectado durante 30 segundos.')}</p>
       ${button(t('Leave match','Salir de la partida'),{'data-ui':'leave-room',variant:table.host ? 'secondary' : 'destructive'})}
       ${table.host ? button(t('Leave and close room','Salir y cerrar la sala'),{'data-ui':'close-room',variant:'destructive'}) : ''}`);
   }

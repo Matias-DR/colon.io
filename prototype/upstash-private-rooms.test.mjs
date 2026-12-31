@@ -59,7 +59,15 @@ function harness(t) {
     return { status: response.status, data, headers: response.headers };
   };
   const command = (type, room, extra) => ({ type, roomId: room.id, revision: room.revision, ...extra });
-  return { redis, handler, send, command, advance: ms => { clock += ms; }, key };
+  async function advanceConnected(ms, client) {
+    while (ms > 20_000) {
+      clock += 20_000;
+      assert.ok((await send(handler(), null, client)).data.room);
+      ms -= 20_000;
+    }
+    clock += ms;
+  }
+  return { redis, handler, send, command, advance: ms => { clock += ms; }, advanceConnected, key };
 }
 
 test('nicknames follow occupied seats across handlers and disappear with the room', async t => {
@@ -262,18 +270,48 @@ for (const phase of ['lobby', 'match']) {
   });
 }
 
-test('Redis preserves an unfinished match and seat numbers until the host closes it', async t => {
-  const { handler, send, command, advance, redis } = harness(t);
+for (const phase of ['lobby', 'match']) {
+  test(`Redis expires a ${phase} 30 seconds after the last member poll across handlers`, async t => {
+    const { handler, send, command, advance, redis } = harness(t);
+    const host = {}, guest = {};
+    const { data: opened } = await send(handler(), { type: 'create' }, host);
+    const joined = await send(handler(), { type: 'join', invite: opened.invite }, guest);
+    if (phase === 'match') await send(handler(), command('start', joined.data.room), host);
+    const keys = [...redis.records.keys()].filter(key => /:(room|seat|invite):/.test(key));
+    const roomKey = keys.find(key => key.includes(':room:'));
+    const snapshot = redis.get(roomKey);
+    advance(29_999);
+    const { data: poll } = await send(handler(), null, guest);
+    assert.equal(poll.room.id, opened.room.id);
+    assert.equal(redis.get(roomKey), snapshot);
+    advance(29_999);
+    assert.ok(keys.every(key => redis.get(key) !== null));
+    assert.deepEqual((await send(handler())).data, { room: null });
+    advance(1);
+    assert.ok(keys.every(key => redis.get(key) === null));
+    assert.deepEqual((await send(handler(), null, host)).data, { room: null });
+    assert.deepEqual((await send(handler(), null, guest)).data, { room: null });
+    const stale = await send(handler(), command('invite', poll.room), host);
+    assert.equal(stale.status, 403);
+    assert.deepEqual(stale.data, { error: 'forbidden' });
+    assert.equal((await send(handler(), { type: 'join', invite: opened.invite })).status, 404);
+    assert.equal((await send(handler(), { type: 'create' }, host)).status, 200);
+    assert.ok(keys.every(key => redis.get(key) === null));
+  });
+}
+
+test('Redis preserves a connected match and seat numbers until the host closes it', async t => {
+  const { handler, send, command, advanceConnected, redis } = harness(t);
   const host = {}, guest = {}, other = {};
   const { data: opened } = await send(handler(), { type: 'create' }, host);
   await send(handler(), { type: 'join', invite: opened.invite }, guest);
   const joined = await send(handler(), { type: 'join', invite: opened.invite }, other);
   const started = await send(handler(), command('start', joined.data.room), host);
   assert.equal(started.status, 200);
-  advance(24 * 60 * 60_000);
+  await advanceConnected(60_000, guest);
   const records = [...redis.records].filter(([key]) => /:(room|seat):/.test(key));
   assert.equal(records.length, 4);
-  assert.ok(records.every(([, record]) => record.until === Infinity));
+  assert.ok(records.every(([, record]) => record.until === time + 70_000));
   const { data: resumed } = await send(handler(), null, guest);
   assert.equal(resumed.room?.id, opened.room.id);
   const oldSeat = { ...guest };
@@ -288,24 +326,24 @@ test('Redis preserves an unfinished match and seat numbers until the host closes
 });
 
 test('Redis deadlines protect idle rooms and invitations even when a new handler polls', async t => {
-  const { redis, handler, send, advance } = harness(t);
+  const { redis, handler, send, advance, advanceConnected } = harness(t);
   const host = {};
   const { data: invited } = await send(handler(), { type: 'create' }, host);
   assert.equal(invited.room.inviteRemainingMs, 15 * 60_000);
-  advance(14 * 60_000);
+  await advanceConnected(14 * 60_000, host);
   const joined = await send(handler(), { type: 'join', invite: invited.invite });
   assert.equal(joined.status, 200);
   assert.equal(Object.hasOwn(joined.data, 'invite'), false);
   assert.equal(Object.hasOwn(joined.data.room, 'inviteRemainingMs'), false);
   assert.equal((await send(handler(), null, host)).data.room.inviteRemainingMs, 60_000);
-  advance(60_000);
+  await advanceConnected(60_000, host);
   assert.equal((await send(handler(), { type: 'join', invite: invited.invite })).status, 404);
   const poll = await send(handler(), null, host);
   assert.equal(poll.data.room.revision, joined.data.room.revision);
   assert.equal(poll.data.room.inviteRevision, null);
   assert.equal(Object.hasOwn(poll.data.room, 'inviteRemainingMs'), false);
-  assert.ok([...redis.records.values()].some(record => record.until === time + 44 * 60_000));
-  advance(29 * 60_000);
+  assert.ok([...redis.records.values()].some(record => record.until === time + 15 * 60_000 + 30_000));
+  advance(30_000);
   assert.deepEqual((await send(handler(), null, host)).data, { room: null });
 });
 
@@ -352,8 +390,8 @@ test('bad storage and an isolated deployment never fall back to per-instance sta
   assert.equal(failed.headers.has('set-cookie'), false);
 });
 
-test('cold handlers share capacity and write throttling', async t => {
-  const { handler, send, command } = harness(t);
+test('cold handlers share capacity and write throttling and free disconnected rooms', async t => {
+  const { handler, send, command, advance } = harness(t);
   const host = {};
   let { data: state } = await send(handler(), { type: 'create' }, host);
   for (let i = 0; i < 90; i++) {
@@ -368,21 +406,23 @@ test('cold handlers share capacity and write throttling', async t => {
   const full = await send(handler(), { type: 'create' });
   assert.equal(full.status, 503);
   assert.deepEqual(full.data, { error: 'capacity' });
+  advance(30_000);
+  assert.equal((await send(handler(), { type: 'create' })).status, 200);
 });
 
 test('restored room clocks survive polling and concurrent expiry commits only once', async t => {
-  const { handler, send, command, advance, redis } = harness(t);
+  const { handler, send, command, advance, advanceConnected, redis } = harness(t);
   const host = {}, guest = {};
   const { data: opened } = await send(handler(), { type: 'create' }, host);
   await send(handler(), { type: 'join', invite: opened.invite }, guest);
   const { data: lobby } = await send(handler(), null, host);
   const { data: start } = await send(handler(), command('start', lobby.room), host);
   assert.equal(start.room.turnRemainingMs, 90_000);
-  advance(40_000);
+  await advanceConnected(40_000, guest);
   const { data: restored } = await send(handler(), null, guest);
   assert.equal(restored.room.turnRemainingMs, 50_000);
   assert.equal(restored.room.revision, start.room.revision);
-  advance(50_000);
+  await advanceConnected(50_000, guest);
   const polls = await Promise.all([send(handler(), null, host), send(handler(), null, guest)]);
   for (const { status, data } of polls) {
     assert.equal(status, 200);

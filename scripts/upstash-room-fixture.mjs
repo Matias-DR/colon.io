@@ -38,7 +38,7 @@ export function roomRedisFixture(now) {
     occupied.set(capacityKey, active);
     if (next) {
       active.set(roomId, deadline(expiry));
-      records.set(roomKey, { value: next, until: deadline(expiry) });
+      records.set(roomKey, { value: next === '=' ? expected : next, until: deadline(expiry) });
     } else {
       active.delete(roomId);
       records.delete(roomKey);

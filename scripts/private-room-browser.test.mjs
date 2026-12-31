@@ -603,6 +603,38 @@ test('room creation shows busy feedback on its action without moving the lobby',
   assert.equal(await page.locator('#coast-create').getAttribute('aria-busy'), 'false');
 });
 
+test('closing the last tab allows a brief reconnect, then clears the lobby', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { page, context } = await open(t);
+  let now = Date.now();
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail, now: () => now });
+  t.after(() => web.close());
+  const url = web.origin + '/online?lang=en';
+  await page.goto(url);
+  await page.locator('#coast-create').click();
+  await page.locator('#coast-copy').waitFor();
+  // A background tab that can still reach the server is not disconnected.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  now += 20_000;
+  const heartbeat = await page.waitForResponse(response =>
+    response.url().endsWith(api) && response.request().method() === 'GET', { timeout: 15_000 });
+  assert.ok((await heartbeat.json()).room);
+  await page.close();
+  now += 29_999;
+  const resumed = await context.newPage();
+  await resumed.goto(url);
+  await resumed.locator('#coast-start').waitFor({ timeout: 5000 });
+  await resumed.close();
+  now += 30_000;
+  const expired = await context.newPage();
+  await expired.goto(url);
+  await expired.locator('#coast-create:enabled').waitFor({ timeout: 5000 });
+  assert.equal(await expired.locator('#coast-start').count(), 0);
+});
+
 test('the room code has one localized instruction and counts down from issuance to expiry', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
@@ -634,7 +666,10 @@ test('the room code has one localized instruction and counts down from issuance 
     const fill = el.querySelector('[data-slot="progress-indicator"]').getBoundingClientRect();
     return track.height > 0 && Math.abs(fill.right - track.left - track.width / 2) < 1;
   }));
-  now += 15 * 60_000;
+  for (let i = 0; i < 45; i++) {
+    now += 20_000;
+    assert.ok((await (await page.request.get(web.origin + api)).json()).room);
+  }
   await page.waitForFunction(() => document.querySelector('[role=progressbar]')?.ariaValueNow === '0');
   assert.equal(await copy.count(), 0);
   await page.getByRole('button', { name: 'Regenerate code' }).click();
@@ -947,11 +982,15 @@ test('private turn clock uses room progress, resyncs without a move and survives
   const bar=host.getByRole('progressbar',{name:'Turn time remaining'});
   assert.equal(await bar.getAttribute('class'),progress);
   await guest.getByRole('progressbar',{name:'Tiempo restante del turno'}).waitFor();
-  now+=45_000;
+  now+=25_000;
+  assert.ok((await (await host.request.get(web.origin + api)).json()).room);
+  now+=20_000;
   await host.locator('#coast-turn-clock [aria-valuenow="50"]').waitFor();
   await guest.reload();
   await guest.locator('#coast-turn-clock [aria-valuenow="50"]').waitFor();
-  now+=45_000;
+  now+=25_000;
+  assert.ok((await (await guest.request.get(web.origin + api)).json()).room);
+  now+=20_000;
   for(const page of [host,guest]) {
     await page.locator('#amber-coast[data-actor="1"]').waitFor();
     await page.locator('#coast-turn-clock [aria-valuenow="100"]').waitFor();

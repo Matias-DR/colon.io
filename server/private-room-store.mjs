@@ -9,14 +9,16 @@ const inviteCode = () => randomBytes(18).toString('base64url');
 const minute = 60_000;
 export const ROOM_LIMIT = 64;
 export const ROOM_MAX_AGE_MS = 480 * minute;
-export function roomExpiresAt(room) {
+export const ROOM_DISCONNECT_MS = 30_000;
+export function roomExpiresAt(room, lastSeen = Math.max(room.touched, room.lastPoll ?? 0)) {
+  const disconnect = lastSeen + ROOM_DISCONNECT_MS;
   const idleDeadline = room.touched + 30 * minute;
-  if (!room.match) return Math.min(idleDeadline, room.created + ROOM_MAX_AGE_MS);
+  if (!room.match) return Math.min(disconnect, idleDeadline, room.created + ROOM_MAX_AGE_MS);
   // Only unfinished turns have a deadline. Avoid projecting the board on every poll.
-  if (Number.isSafeInteger(room.turnDeadline)) return Infinity;
+  if (Number.isSafeInteger(room.turnDeadline)) return disconnect;
   // Older matches may not have started their clock yet.
   const state = room.match.state ?? room.match.view(null).state;
-  return Number.isInteger(state.winner) ? idleDeadline : Infinity;
+  return Number.isInteger(state.winner) ? Math.min(disconnect, idleDeadline) : disconnect;
 }
 const expired = (room, now) => roomExpiresAt(room) <= now;
 

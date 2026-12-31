@@ -46,6 +46,8 @@ export async function handlePrivateRoomRequest(request, { origin, repository, ma
     const result = await repository.run({ token, csrf: null, body: null }, store => {
       const member = store.member(token);
       if (!member) return { status: 200, body: { room: null } };
+      // Presence is shared by the room, not a move or a revision change.
+      member.room.lastPoll = store.now();
       const changed = store.syncTurn(member.room);
       return { status: 200, body: { room: store.view(member.room, member.session), csrf: member.session.csrf },
         ...(changed ? { changedRoomId: member.room.id } : {}) };

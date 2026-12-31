@@ -277,11 +277,13 @@ export function mountPrivateRooms(initialCode = '') {
 
   function schedule(delay = 1250) {
     clearTimeout(timer);
-    if (!document.hidden && !sending && (current.room || connection !== 'ready')) timer = setTimeout(refresh, delay);
+    if (sending || (!current.room && (document.hidden || connection === 'ready'))) return;
+    // Keep a background seat connected without polling it at foreground speed.
+    timer = setTimeout(refresh, document.hidden ? 10_000 : delay);
   }
 
   async function refresh() {
-    if (reading || sending || document.hidden) return;
+    if (reading || sending || (document.hidden && !current.room)) return;
     const request = new AbortController();
     const deadline = setTimeout(() => request.abort(), 6000);
     reading = request;
@@ -414,7 +416,10 @@ export function mountPrivateRooms(initialCode = '') {
     }
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) quiet = true;
+    if (document.hidden) {
+      quiet = true;
+      schedule();
+    }
     else void refresh();
   });
   window.addEventListener('pageshow', refresh);

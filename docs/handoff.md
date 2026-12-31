@@ -1,5 +1,9 @@
 # Current handoff
 
+## Empty room timeout · 2026-12-31
+
+Lobbies and matches close after 30 seconds without a member poll or accepted change. Background tabs poll every 10 seconds when possible. Explicit closure still works. See [room rules](private-online-rooms.md), [Redis](vercel-private-rooms.md), `server/private-room-*.mjs`, `server/{upstash-room-repository,room-redis-scripts}.mjs` and `prototype/coast-online.mjs`. Reproduced missing timeouts; both builds, Node 183/183, simulated Vercel, 32 baseline comparisons and independent probes passed. Chromium 170/171: the mobile language keyboard timeout also occurred on baseline and passed twice on retry. **Next:** check real Redis expiry and mobile tab suspension after deployment. Existing Redis rooms acquire the new TTL on their next successful poll or write.
+
 ## Illustrated menus · 2026-12-31
 
 The entry and waiting room share the selected archipelago behind the panels, with a portrait crop and no board changes. See `prototype/coast-{archipelago.webp,online.css}` and `scripts/private-room-browser.test.mjs`. Reproduced the missing image; build, Node 179/179 and 320–1360 px checks passed. Chromium 154/157 before the final palette adjustment: stopped a stalled room worker; rooms passed 32/32 separately, and the language and audio failures passed on rerun. **Next:** check the crop on a physical phone.

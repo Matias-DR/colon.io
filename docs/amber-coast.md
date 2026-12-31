@@ -84,7 +84,7 @@ Raised number chips keep the roll and probability dots separate from the goods.
 
 **Island:** The server generates the shared map. Hover over or focus **?** to see its seed, or open **Match menu** and look under **Copy island seed**. Click or tap to copy just the seed. A check mark confirms the copy. Players cannot change the island or restart the match from the board.
 
-**Leaving a match:** **Leave match** gives up your seat permanently, even if you are the host. The room closes when the last person leaves. The host can also choose **Leave and close room** to end it for everyone immediately. To come back later, close the tab instead and reopen the game in the same browser.
+**Leaving a match:** **Leave match** gives up your seat permanently, even if you are the host. The room closes when the last person leaves. The host can also choose **Leave and close room** to end it for everyone immediately. Closing the tab lets you reconnect in the same browser, but the room closes after 30 seconds with everyone offline, even in the lobby.
 
 **Find a port:** Follow the two wooden piers to the coast. A settlement or city at either end gives you the displayed trade rate. Only the pier leading to your building lights up, even during another player's turn. Empty sites and rivals' buildings keep their piers dim. Click, tap or tab to a port to highlight both sites without placing a piece.
 

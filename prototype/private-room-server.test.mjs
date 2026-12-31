@@ -222,9 +222,31 @@ test('rejects invalid origin, CSRF, stale and cross-room writes without applying
   assert.equal(writes.find(result => result.response.status === 409).data.error, 'stale_room');
 });
 
-test('a running match survives idle time, lobby sweeps and the old eight-hour limit', async t => {
+for (const phase of ['lobby', 'match']) {
+  test(`a ${phase} expires after 30 seconds without any connected player`, async t => {
+    let now = 1000;
+    const h = await harness({ now: () => now, matchFactory: createOnlineMatch });
+    t.after(h.close);
+    const host = h.makeClient(), guest = h.makeClient();
+    const { data: opened } = await host.request(undefined, { type: 'create' });
+    await guest.request(undefined, { type: 'join', invite: opened.invite });
+    const roomId = guest.room.id;
+    if (phase === 'match') await host.request(undefined, { type: 'start', roomId, revision: guest.room.revision });
+    const revision = (await guest.request()).data.room.revision;
+    now += 29_999;
+    assert.equal((await guest.request()).data.room.revision, revision);
+    now += 29_999;
+    assert.equal((await host.request()).data.room.id, roomId);
+    now += 30_000;
+    assert.deepEqual((await host.request()).data, { room: null });
+    assert.deepEqual((await guest.request()).data, { room: null });
+    assert.equal((await h.makeClient().request(undefined, { type: 'join', invite: opened.invite })).response.status, 404);
+  });
+}
+
+test('one connected player keeps the match and all seats past the lobby age limit', async t => {
   let now = 1000;
-  const h = await harness({ now: () => now, matchFactory: createOnlineMatch });
+  const h = await harness({ now: () => now });
   t.after(h.close);
   const host = h.makeClient(), guest = h.makeClient();
   const { data: opened } = await host.request(undefined, { type: 'create' });
@@ -232,7 +254,11 @@ test('a running match survives idle time, lobby sweeps and the old eight-hour li
   const roomId = guest.room.id;
   await host.request(undefined, { type: 'start', roomId, revision: guest.room.revision });
   const start = now;
-  for (const minutes of [15, 30, 480, 1440]) {
+  for (const minutes of [15, 30, 481]) {
+    while (now + 25_000 < start + minutes * 60_000) {
+      now += 25_000;
+      assert.equal((await guest.request()).data.room?.id, roomId);
+    }
     now = start + minutes * 60_000;
     await h.makeClient().request(undefined, { type: 'create' });
     for (const [seat, client] of [host, guest].entries()) {
@@ -240,11 +266,9 @@ test('a running match survives idle time, lobby sweeps and the old eight-hour li
       assert.equal(response.status, 200);
       assert.equal(data.room?.id, roomId, 'minutes since start: ' + minutes);
       assert.equal(data.room.seat, seat);
-      assert.equal(data.room.match.state.winner, null);
     }
   }
-  const actor = [host, guest][host.room.match.state.actor];
-  const move = await actor.request(undefined, { type: 'move', roomId, revision: actor.room.revision, action: actor.room.match.legal[0] });
+  const move = await host.request(undefined, { type: 'move', roomId, revision: host.room.revision, action: { type: 'pass' } });
   assert.equal(move.response.status, 200);
   assert.equal((await host.request()).data.room.revision, move.data.room.revision);
 });
@@ -256,8 +280,11 @@ test('polling does not renew lobby life; bounds and security headers are enforce
   assert.equal(created.response.headers.get('x-content-type-options'), 'nosniff');
   assert.match(created.response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   const cookie = created.response.headers.get('set-cookie'); assert.match(cookie, /HttpOnly/); assert.match(cookie, /SameSite=Strict/); assert.doesNotMatch(cookie, /; Secure/);
-  for (let i = 0; i < 4; i++) await c.request();
-  now += 30 * 60 * 1000 + 1;
+  for (let i = 1; i < 90; i++) {
+    now += 20_000;
+    assert.equal((await c.request()).data.room.revision, created.data.room.revision);
+  }
+  now += 20_000;
   const expired = await c.request(); assert.equal(expired.data.room, null);
   const huge = await fetch(h.origin + '/api/v1/private-room', { method: 'POST', headers: { origin: h.origin, 'content-type': 'application/json' }, body: JSON.stringify({ x: 'x'.repeat(70000) }) });
   assert.equal(huge.status, 413);
@@ -294,9 +321,9 @@ test('an active room retains every seat and refuses cross-origin reads', async t
   const read = await guest.request(undefined, undefined, 'GET', { 'sec-fetch-site': 'same-site', origin: 'https://sibling.example.test' });
   assert.equal(read.response.status, 403);
   assert.deepEqual(read.data, { error: 'forbidden' });
-  clock += 20 * 60_000;
+  clock += 25_000;
   const { data: moved } = await send(host, 'move', started.room, { action: { type: 'pass' } });
-  clock += 11 * 60_000;
+  clock += 25_000;
   const { data: resumed } = await guest.request();
   assert.equal(resumed.room.revision, moved.room.revision);
   assert.equal(resumed.room.seat, 1);
@@ -332,10 +359,18 @@ test('turn clock spans setup placement and rejects a late move after automatic c
   const { data: lobby } = await host.request();
   const { data: start } = await send(host, 'start', lobby.room);
   assert.equal(start.room.turnRemainingMs, 90_000);
-  clock += 30_000;
+  async function advanceConnected(ms) {
+    while (ms > 20_000) {
+      clock += 20_000;
+      await guest.request();
+      ms -= 20_000;
+    }
+    clock += ms;
+  }
+  await advanceConnected(30_000);
   const { data: placement } = await send(host, 'move', start.room, { action: start.room.match.legal[0] });
   assert.equal(placement.room.turnRemainingMs, 60_000);
-  clock += 60_000;
+  await advanceConnected(60_000);
   const late = await send(host, 'move', placement.room, { action: placement.room.match.legal[0] });
   assert.equal(late.response.status, 409);
   assert.equal(late.data.error, 'stale_room');
@@ -347,7 +382,7 @@ test('turn clock spans setup placement and rejects a late move after automatic c
   const { data: again } = await host.request();
   assert.equal(again.room.turnRemainingMs, 80_000);
   assert.equal(again.room.revision, resumed.room.revision);
-  clock += 79_999;
+  await advanceConnected(79_999);
   const { data: lastMoment } = await guest.request();
   assert.equal(lastMoment.room.turnRemainingMs, 1);
   assert.equal(lastMoment.room.revision, resumed.room.revision);

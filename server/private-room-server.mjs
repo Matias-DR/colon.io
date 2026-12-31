@@ -4,7 +4,6 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, join, relative, sep } from 'node:path';
 import { createMemoryRoomRepository, handlePrivateRoomRequest, roomApiPath, roomSecurityHeaders } from './private-room-api.mjs';
 
-const minute = 60_000;
 const maxBody = 4096;
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -63,7 +62,7 @@ export async function startPrivateRoomServer({ port = 0, publicOrigin, webRoot, 
   server.maxHeadersCount = 64;
   server.maxConnections = 128;
   await new Promise((ready, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', ready); });
-  const sweep = setInterval(() => repository.sweep(), minute);
+  const sweep = setInterval(() => repository.sweep(), 1000);
   sweep.unref();
   return {
     origin: `http://127.0.0.1:${server.address().port}`,

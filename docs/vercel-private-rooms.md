@@ -55,7 +55,7 @@ Si el `503` persiste incluso en una ventana privada, abre **Logs** en el proyect
 
 ## Límites gratuitos y prueba local
 
-[Upstash Free](https://upstash.com/pricing/redis) incluye **500.000 comandos al mes**. Con cuatro pestañas visibles que consultan cada 1,25 segundos, una sala puede alcanzar unas 11.500 consultas por hora antes de contar la latencia. Cada consulta autenticada envía tres comandos a Redis y las jugadas consumen comandos adicionales. Las pestañas ocultas dejan de consultar. Revisa el consumo en Upstash y Vercel: gratuito no significa ilimitado.
+[Upstash Free](https://upstash.com/pricing/redis) incluye **500.000 comandos al mes**. Con cuatro pestañas visibles que consultan cada 1,25 segundos, una sala puede alcanzar unas 11.500 consultas por hora antes de contar la latencia. Una consulta autenticada normal envía cuatro comandos a Redis, incluida la renovación de la presencia. Las pestañas en segundo plano consultan cada 10 segundos mientras el navegador lo permita. Revisa el consumo en Upstash y Vercel: gratuito no significa ilimitado.
 
 Para comprobar el proyecto **sin credenciales reales**, ejecuta `npm test`. Con Chromium de Playwright instalado, estos comandos de PowerShell prueban además la compilación de producción:
 
@@ -73,7 +73,7 @@ La prueba usa dos perfiles de navegador y un sustituto local de Redis. No reempl
 - El servidor cifra y autentica el estado de cada sala con AES-GCM antes de guardarlo en Redis, y lo vincula a su identificador. **No es cifrado de extremo a extremo**: el servidor necesita ver manos y jugadas para validar las reglas. Los índices guardan resúmenes criptográficos de las credenciales e identificadores opacos, no cookies ni códigos de invitación en claro. Los proveedores conservan sus propias políticas de registro y retención.
 - Redis guarda el nuevo estado y los cambios de miembros e invitaciones en una sola operación. Si varios invitados intentan entrar a la vez, cada solicitud puede hacer hasta tres intentos. Solo se repite el ingreso si Redis confirma que no escribió nada. En cada intento se comprueban de nuevo el código y los puestos libres. No se repiten jugadas ni escrituras de resultado incierto.
 - Una invitación dura como máximo **15 minutos**. Antes de empezar, la sala caduca a los **30 minutos de inactividad** o a las **8 horas desde su creación**, lo que ocurra primero. Tras una victoria, el resultado se conserva durante 30 minutos desde el último cambio.
-- **Una partida en curso no caduca.** Si sale un invitado, pierde el acceso sin cerrar la sala. El creador puede cerrarla para todos. Cerrar una pestaña no equivale a salir: la partida y sus índices siguen ocupando capacidad en Redis. Si cambias la clave de cifrado o el origen público, las partidas activas anteriores quedarán inaccesibles y sus datos no caducarán automáticamente.
+- **La sala se cierra tras 30 segundos sin nadie conectado**, antes o después de empezar. Cada consulta de un integrante o cambio aceptado renueva la presencia de toda la sala sin ampliar la vigencia del código ni reiniciar el turno. Redis aplica el plazo a la sala, los asientos, la invitación y la reserva de capacidad. La salida explícita del último integrante y el cierre por el anfitrión siguen siendo inmediatos.
 
 ## Referencia técnica para mantenimiento
 

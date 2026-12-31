@@ -11,7 +11,7 @@ return 1`;
 // KEYS: room, capacity index, revoked pointers, then pointers to set.
 // ARGV: expected/next ciphertext, id, now, expiry, limit, revoked count,
 // capacity index lifetime, then one absolute deadline per pointer to set.
-// A +inf deadline keeps the key and its capacity reservation until explicit removal or victory.
+// "=" renews the current snapshot. An expired or changed snapshot fails the same CAS as a move.
 export const commitRoom = `-- riskon:commit:v1
 local current = redis.call('GET', KEYS[1]) or ''
 if current ~= ARGV[1] then return 0 end
@@ -36,7 +36,7 @@ local function store(key, value, deadline)
 end
 redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[4])
 if writing then
-  store(KEYS[1], ARGV[2], ARGV[5])
+  store(KEYS[1], ARGV[2] == '=' and current or ARGV[2], ARGV[5])
   redis.call('ZADD', KEYS[2], ARGV[5], id)
 else
   redis.call('DEL', KEYS[1])
