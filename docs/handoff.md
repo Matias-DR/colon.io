@@ -2,7 +2,7 @@
 
 ## Toy island · playable board
 
-The approved [toy board](../odd/tasks/toy-board.md) now uses felt and miniature atlases, a painted sea and [Blender joinery](../art/coast-joinery.blend) on the interactive SVG. See `prototype/coast-chart.{mjs,css}`, [asset notes](amber-coast.md) and `scripts/coast-browser.test.cjs`. Corrected an obscured port rate in narrow bays. Verified desktop, 390 px, conquest and 155% zoom captures. Vite, Node 183/183 and focused Chromium 11/11 passed. Full Chromium 172/173: the previous Three Ports cargo count failure passed in isolation. **Next:** publish both UI and board per the delivery decision; check physical mobile and grouped Three Ports timing separately.
+The approved [toy board](../odd/tasks/toy-board.md) now uses felt and miniature atlases, a painted sea and [Blender joinery](../art/coast-joinery.blend) on the interactive SVG. See `prototype/coast-chart.{mjs,css}`, [asset notes](amber-coast.md) and `scripts/coast-browser.test.cjs`. Corrected an obscured port rate in narrow bays. Verified desktop, 390 px, conquest and 155% zoom captures. Vite, Node 183/183 and focused Chromium 11/11 passed. Full Chromium 172/173: the previous Three Ports cargo count failure passed in isolation. Lagoon and the toy board reached `main` at `976bade` (remote SHA verified). **Next:** check physical mobile and grouped Three Ports timing separately.
 
 ## Lagoon · toy-inspired interface
 
