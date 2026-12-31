@@ -89,6 +89,21 @@ test('the root and old seed URLs open the private lobby and a lone host cannot s
   assert.equal(await page.locator('#coast-map').count(), 0);
 });
 
+test('the entry and private lobby display the illustrated coast behind the menus', async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { page } = await open(t);
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: assert.fail });
+  t.after(() => web.close());
+  const background = () => page.locator('#amber-coast').evaluate(el => getComputedStyle(el, '::before').backgroundImage);
+  await page.goto(web.origin);
+  await page.locator('#coast-create').waitFor();
+  const entry = await background();
+  assert.match(entry, /coast-archipelago.*\.webp/);
+  await page.locator('#coast-create').click();
+  await page.locator('#coast-start').waitFor();
+  assert.equal(await background(), entry);
+});
+
 test('room rules keep the lobby scroll position when edited, reset, cancelled or saved', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { page } = await open(t, { viewport: { width: 390, height: 540 } });

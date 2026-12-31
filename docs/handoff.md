@@ -1,5 +1,9 @@
 # Current handoff
 
+## Illustrated menus · 2026-12-31
+
+The entry and waiting room share the selected archipelago behind the panels, with a portrait crop and no board changes. See `prototype/coast-{archipelago.webp,online.css}` and `scripts/private-room-browser.test.mjs`. Reproduced the missing image; build, Node 179/179 and 320–1360 px checks passed. Chromium 154/157 before the final palette adjustment: stopped a stalled room worker; rooms passed 32/32 separately, and the language and audio failures passed on rerun. **Next:** check the crop on a physical phone.
+
 ## Last departure · 2026-12-31
 
 Anyone can leave individually; the last departure closes the room. Explicit host closure still works. The next player hosts a remaining lobby; match seats stay fixed. See [room rules](private-online-rooms.md), `server/private-room-{api,store}.mjs`, `server/upstash-room-repository.mjs`, `prototype/coast-{online,app}.mjs` and the Redis/browser room tests. Reproduced the rejected exit. Build, Node 179/179, 40 baseline comparisons and independent memory/Redis checks passed. Chromium stalled after 164 passes; after registering browser cleanup first, rooms passed 31/31 separately. **Next:** try both departure orders on separate devices.
