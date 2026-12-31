@@ -22,6 +22,7 @@ test('Coast has one dark palette and readable action, text and chart colors unde
       const css = getComputedStyle(document.documentElement);
       const ctx = document.createElement('canvas').getContext('2d');
       const palette = Object.fromEntries(['background','foreground','card','muted-foreground',
+        'ink','paper','panel','raised','recess','hint','lagoon','play','play-light','tool','tool-light','warning-text',
         'primary','primary-foreground','ring','focus', ...[1,2,3,4,5].map(n => 'chart-'+n),
         ...[0,1,2,3].map(n => 'player-'+n), 'leaf'].map(key => {
           const value = css.getPropertyValue('--'+key).trim();
@@ -44,6 +45,10 @@ test('Coast has one dark palette and readable action, text and chart colors unde
       return rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722;
     };
     for (const [ink, surface, ratio] of [['foreground','background',4.5], ['muted-foreground','card',4.5],
+      ...['play','play-light'].map(key => ['ink',key,4.5]),
+      ...['tool','tool-light','recess'].map(key => ['paper',key,4.5]),
+      ...['hint','warning-text','lagoon'].flatMap(key => [[key,'panel',4.5],[key,'raised',4.5]]),
+      ['focus','raised',3], ['ink','chart-2',4.5],
       ['primary-foreground','primary',4.5], ['ring','background',3], ['focus','card',3],
       ...['player-0','player-1','player-2','player-3','leaf'].map(key=>[key,'card',3])]) {
       const [a,b] = [luminance(p[ink]),luminance(p[surface])].sort((a,b)=>b-a);
@@ -51,6 +56,9 @@ test('Coast has one dark palette and readable action, text and chart colors unde
     }
     assert.equal(new Set([1,2,3,4,5].map(n=>p['chart-'+n].join(','))).size, 5);
     assert.equal(new Set([0,1,2,3].map(n=>p['player-'+n].join(','))).size, 4);
+    assert.ok(p.play[1] > Math.max(p.play[0], p.play[2]), 'the main action is green');
+    assert.ok(p.lagoon[2] > p.lagoon[1] && p.lagoon[1] > p.lagoon[0], 'tools use a separate cyan accent');
+    assert.ok(luminance(p.recess) < luminance(p.panel) && luminance(p.panel) < luminance(p.raised));
     await page.close();
   }
 });
