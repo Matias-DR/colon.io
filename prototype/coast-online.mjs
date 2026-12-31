@@ -161,17 +161,19 @@ export function mountPrivateRooms(initialCode = '') {
         <h1 id="coast-room-title" tabindex="-1" class="${room ? '' : 'sr-only'}">${room ? t('Private lobby','Sala de espera') : t('Private room','Sala privada')}</h1>
         <p role="status" hidden></p>
         ${room ? lobbyTable(room) : openingLink ? '' : card(`
-          <div class="ac-nickname">
-            ${uiLabel(t('Nickname (optional)','Apodo (opcional)'),{for:'coast-nickname'})}
-            ${input({id:'coast-nickname',name:'nickname',maxlength:20,autocomplete:'off',autocapitalize:'none',spellcheck:'false',autocorrect:'off'})}
-          </div>
-          ${separator()}
-          ${button(icon('flag', 26) + t('Create private room','Crear sala privada'),{id:'coast-create',class:'ac-primary',type:'button','data-room':'create',variant:'default'})}
-          <form id="coast-join" action="${endpoint}" method="post" aria-labelledby="coast-join-heading">
-            <h2 id="coast-join-heading">${t('Or join with a code','O únete con un código')}</h2>
-            ${input({id:'coast-join-code',name:'invite','aria-label':t('Invitation code','Código de invitación'),required:true,autocapitalize:'none',spellcheck:'false',autocorrect:'off',enterkeyhint:'go'})}
-            ${button(icon('crew', 24) + t('Join room','Unirse a la sala'),{id:'coast-join-submit',class:'ac-alt',type:'submit','data-room':'join',variant:'secondary',disabled:true})}
-          </form>`,{class:'ac-lobby-card'})}</main>`;
+          <div class="ac-entry-face">
+            <div class="ac-nickname">
+              ${uiLabel(t('Nickname (optional)','Apodo (opcional)'),{for:'coast-nickname'})}
+              ${input({id:'coast-nickname',name:'nickname',maxlength:20,autocomplete:'off',autocapitalize:'none',spellcheck:'false',autocorrect:'off'})}
+            </div>
+            ${separator()}
+            ${button(icon('flag', 26) + t('Create private room','Crear sala privada'),{id:'coast-create',class:'ac-primary',type:'button','data-room':'create',variant:'default'})}
+            <form id="coast-join" action="${endpoint}" method="post" aria-labelledby="coast-join-heading">
+              <h2 id="coast-join-heading">${t('Or join with a code','O únete con un código')}</h2>
+              ${input({id:'coast-join-code',name:'invite','aria-label':t('Invitation code','Código de invitación'),required:true,autocapitalize:'none',spellcheck:'false',autocorrect:'off',enterkeyhint:'go'})}
+              ${button(icon('crew', 24) + t('Join room','Unirse a la sala'),{id:'coast-join-submit',class:'ac-alt',type:'submit','data-room':'join',variant:'secondary',disabled:true})}
+            </form>
+          </div>`,{class:'ac-lobby-card'})}</main>`;
       if (!lobby.isConnected) document.body.replaceChildren(lobby, toasterHost());
       languageRoot = mountCoastLanguage(lobby, lang, changeLanguage, { id: 'coast-room-language' });
       const code = lobby.querySelector('#coast-join-code');

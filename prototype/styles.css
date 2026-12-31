@@ -620,7 +620,7 @@ body:has(#match.board:not([hidden])) > footer { display: none; }
   margin-block: .3rem .65rem;
   padding: clamp(.65rem, 1.8vw, 1.05rem);
 }
-.board .command h2 { font-size: clamp(1.3rem, 3vw, 1.8rem); margin-block: .2rem; }
+.board .command h2 { text-shadow: var(--title-shadow); font-size: clamp(1.3rem, 3vw, 1.8rem); margin-block: .2rem; }
 .board .command .eyebrow { font-size: .72rem; }
 .board #prompt { color: var(--hint); font-size: .9rem; }
 .board .controls { margin-block-start: .45rem; gap: .35rem; }

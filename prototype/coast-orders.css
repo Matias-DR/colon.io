@@ -67,10 +67,10 @@
   text-align: center;
   padding: 10px;
   border: var(--divider);
-  border-radius: var(--radius);
-  color: var(--foreground);
+  border-radius: var(--radius-control);
+  color: var(--cream);
   background: var(--panel-face);
-  box-shadow: var(--lift);
+  box-shadow: var(--relief);
   font-size: .8125rem;
 }
 .ac-orders > * { width: 100%; }

@@ -7,10 +7,10 @@ role before adding one; keep layout and board geometry local.
 
 | Role | Variable | Use |
 | --- | --- | --- |
-| Lagoon | `--recess`, `--panel`, `--raised` | Inputs, panels, and highlighted surfaces, darkest first |
-| Ice | `--paper`, `--hint` | Labels and supporting text on navy |
-| Lime | `--play-face` + `--ink` | Advance play, create, start or confirm |
-| Cyan | `--lagoon`, `--tool-face` + `--paper` | Progress, invitation and utility controls |
+| Deep teal | `--recess`, `--panel`, `--raised` | Panel foot, body and inset fields |
+| Cream | `--cream`, `--hint` | Headings and supporting text |
+| Apricot | `--play-face` + `--ink` | Advance play, create, start or confirm |
+| Aqua | `--lagoon`, `--tool-face` + `--paper` | Progress, invitation and utility controls |
 | Coral | `--warning-text` + `--recess` | Leave or close a room |
 | Amber | `--chart-1…5` | Ordered tones, not player identities |
 | Focus | `--focus` | Keyboard outline, distinct from selection |
@@ -19,8 +19,11 @@ role before adding one; keep layout and board geometry local.
 ## Visual rules and verification
 
 Use shadcn variants through the existing adapters. Lagoon is a set of roles
-derived from the preset, not another theme. Keep blue for utility actions;
-reserve lime for the main action and amber for an instruction or selection.
+derived from the preset, not another theme. Keep aqua for utility actions;
+use warm apricot for the main action and brighter gold for an instruction or selection.
+Lit top edges and shaded feet make buttons look raised. Use `--keycap` for
+tools, `--action-depth` for the primary key, `--pressed` for inset fields
+and `--relief` on the outer panel only, not its nested sections.
 Check text against both ends of a button gradient, not just its midpoint.
 Keep a glyph as well as a portrait and color for
 each seat. The [captain banner](../prototype/coast-captain.webp) collapses in

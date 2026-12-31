@@ -22,12 +22,12 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-icon.ac-city { background: url("./coast-city.webp") center / contain no-repeat; }
 .ac-icon.ac-road { background: url("./coast-road.webp") center / contain no-repeat; }
 #amber-coast :is(.ac-icon, .ac-die) svg { width: 100%; height: 100%; fill: var(--background); }
-#amber-coast .ac-top { color: var(--foreground); background: var(--panel-face); border-bottom: var(--edge); }
+#amber-coast .ac-top { color: var(--cream); background: var(--rail-face); border-bottom: var(--edge); box-shadow: var(--lift); }
 .ac-bar,.ac-bar nav,.ac-brand,.ac-charthead,.ac-actions { display: flex; align-items: center; }
 .ac-bar { min-height: 62px; gap: 20px; }
 #amber-coast .ac-brand strong { -webkit-text-stroke: .035em currentColor; }
 #amber-coast .ac-brand .ac-icon { filter: var(--icon-shadow); }
-#amber-coast .ac-brand { gap: 10px; font: 700 1.25rem/1 var(--font-ui); letter-spacing: .025em; color: var(--sand); text-decoration: none; text-shadow: var(--title-shadow); }
+#amber-coast .ac-brand { gap: 10px; font: 700 1.25rem/1 var(--font-ui); letter-spacing: .025em; color: var(--cream); text-decoration: none; text-shadow: var(--title-shadow); }
 .ac-bar nav { margin-left: auto; gap: 8px; }
 #amber-coast .ac-nav,#amber-coast .ac-new { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8125rem; font-weight: 600; }
 #amber-coast .ac-lang { height: 36px; cursor: pointer; }
@@ -63,7 +63,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   color: var(--card-foreground);
   border-top: var(--edge);
   border-right: var(--edge);
-  border-top-right-radius: var(--radius);
+  border-top-right-radius: var(--radius-panel);
+  box-shadow: var(--relief);
 }
 .ac-hand .ac-widget-heading { padding: 0 6px 0 12px; }
 .ac-match-bar {
@@ -74,7 +75,8 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   min-height: 0;
   padding: 0 var(--inset);
   gap: 16px;
-  background: var(--panel-face);
+  background: var(--rail-face);
+  box-shadow: var(--lift);
   border-bottom: var(--edge);
 }
 .ac-match-bar .ac-charthead { gap: 12px; }
@@ -102,6 +104,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   z-index: 3;
   height: auto;
   border-left: var(--edge);
+  box-shadow: var(--bevel);
   background: var(--rail-face);
 }
 .ac-sidebar .ac-widget-heading { padding: 6px 6px 6px 12px; }
@@ -134,7 +137,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
   display: flex; flex-direction: column; gap: 0; min-width: 0;
 }
 #amber-coast :is(.ac-hand,.ac-journal) {
-  padding: 0; max-height: inherit; background: transparent; box-shadow: none;
+  padding: 0; max-height: inherit; background: transparent; border: 0; border-radius: 0; box-shadow: none;
 }
 #coast-log, #coast-hand, #coast-seats { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .ac-seed-help { position: relative; z-index: 1; }
@@ -278,7 +281,6 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .ac-actions button {
   flex: 1; height: auto; padding: 4px;
   border: var(--edge);
-  box-shadow: var(--keycap);
 }
 .ac-actions .ac-primary { border-color: var(--play-light); }
 .ac-actions button:hover { border-color: var(--foreground); }
@@ -304,7 +306,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 .s0, .s1, .s2, .s3 {
   --seat-face: linear-gradient(110deg, color-mix(in oklab, var(--seat) 24%, var(--panel)), var(--recess) 86%);
 }
-.ac-seat { background: var(--seat-face); box-shadow: var(--bevel); display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: var(--divider); border-radius: var(--radius); }
+.ac-seat { background: var(--seat-face); box-shadow: var(--bevel); display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: var(--divider); border-radius: var(--radius-control); }
 [aria-current="true"] > .ac-seat { border: var(--gold-edge); padding: 5px 7px; box-shadow: var(--bevel), inset 0 0 14px var(--glint); }
 .ac-marker { display: grid; place-items: center; width: 32px; height: 32px; font-size: 1rem; border-radius: var(--radius); background: var(--seat); color: var(--ink); }
 .s0 { --portrait: 0% 0%; }
@@ -411,9 +413,9 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 #coast-log i { color: var(--seat); font-style: normal; }
 .ac-log-id { color: var(--hint); font: 0.625rem var(--font-ui); }
 #coast-dialog-host { position: relative; z-index: 20; }
-#coast-dialog { color: var(--foreground); background: var(--panel-face); border: var(--edge); border-top: 3px solid var(--gold); padding: 22px; box-shadow: var(--lift); width: min(520px,calc(100vw - 26px)); max-height: 88dvh; overflow: auto; border-radius: var(--radius-panel); }
+#coast-dialog { color: var(--foreground); background: var(--panel-face); border: var(--edge); padding: 22px; box-shadow: var(--relief); width: min(520px,calc(100vw - 26px)); max-height: 88dvh; overflow: auto; border-radius: var(--radius-panel); }
 #amber-coast .ac-widget-heading > h2, #coast-dialog h2, #coast-command h2 {
-  color: var(--sand);
+  color: var(--cream);
   text-shadow: var(--title-shadow);
 }
 #coast-dialog h2 { font-size: 1.875rem; font-weight: var(--weight-display); margin: 0 0 12px; }

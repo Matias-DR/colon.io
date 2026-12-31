@@ -92,21 +92,23 @@ body[aria-busy="true"]::after {
   transition: background-color var(--snap), box-shadow var(--snap), translate var(--snap);
 }
 :where([data-slot="button"]:is([data-variant="default"], [data-variant="secondary"], [data-variant="outline"]), [data-slot="select-trigger"]) {
-  color: var(--paper);
+  color: var(--cream);
   font-weight: var(--weight-display);
-  background: var(--panel-face);
+  background: var(--key-face);
   border-color: var(--frame);
   box-shadow: var(--keycap);
   text-shadow: 0 1px var(--shade);
 }
 :where([data-slot="button"][data-variant="default"], #coast-join-submit, #coast-copy) {
   background: var(--tool-face);
+  color: var(--paper);
   border-color: var(--lagoon);
 }
-:where([data-slot="button"].ac-primary) {
+:where([data-slot="button"]:is(.ac-primary, .primary, [data-command="start"])) {
   color: var(--ink);
   background: var(--play-face);
   border-color: var(--play-light);
+  box-shadow: var(--action-depth);
   text-shadow: 0 1px var(--glint);
 }
 :where(#coast-leave, #coast-leave-only, [data-slot="button"].ac-new) {
@@ -116,21 +118,25 @@ body[aria-busy="true"]::after {
   box-shadow: var(--bevel);
 }
 :where([data-slot="input"]) {
-  background: var(--recess);
+  background: var(--raised);
+  border-radius: var(--radius);
   color: var(--paper);
   border-color: var(--socket);
   box-shadow: var(--pressed);
 }
-:where([data-slot="button"]:not([data-variant="ghost"]), [data-slot="select-trigger"]):where(:enabled:hover) {
+:where([data-slot="button"]:is([data-variant="default"], [data-variant="secondary"], [data-variant="outline"]), [data-slot="select-trigger"]):where(:enabled:hover) {
   border-color: var(--paper);
-  box-shadow: var(--keycap), 0 0 0 1px var(--glint);
+  outline: 1px solid var(--glint);
 }
-:where([data-slot="button"], [data-slot="select-trigger"]):where(:enabled:active) { box-shadow: var(--pressed); }
+:where([data-slot="button"]:not([data-variant="ghost"]), [data-slot="select-trigger"]):where(:enabled:active) {
+  box-shadow: var(--pressed);
+  translate: 0 1px;
+}
 :where([data-slot="button"]:disabled) { filter: saturate(.3); }
 :where([data-slot]:focus-visible) { outline: var(--outline); outline-offset: 2px; }
-:where([data-slot="dialog-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
+:where([data-slot="card"], [data-slot="dialog-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
   background: var(--panel-face);
-  color: var(--paper);
+  color: var(--cream);
   border: var(--edge);
   border-radius: var(--radius-panel);
   box-shadow: var(--relief);
