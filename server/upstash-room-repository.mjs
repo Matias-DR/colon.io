@@ -163,7 +163,8 @@ function loadRoom(store, id, snapshot) {
     || !Array.isArray(sessions) || sessions.length !== room.members.length
     || !sessions.every((session, index) => digest.test(session?.id) && session.id === room.members[index]
       && session.roomId === id && seatToken.test(session.csrf) && session.seat === index
-      && (session.left === undefined || (session.left === true && index > 0 && room.status === 'match')))
+      && (session.left === undefined || (session.left === true && room.status === 'match')))
+    || sessions.every(session => session.left)
     || !['lobby', 'match'].includes(room.status) || Boolean(room.match) !== (room.status === 'match')
     || (room.invite && (room.status !== 'lobby' || room.invite.roomId !== id || !digest.test(room.invite.hash)
       || !Number.isSafeInteger(room.invite.expires) || !Number.isSafeInteger(room.invite.revision)))) {

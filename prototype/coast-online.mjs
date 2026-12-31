@@ -135,7 +135,7 @@ export function mountPrivateRooms(initialCode = '') {
       if (tableKey !== key) {
         table?.dispose();
         tableKey = key;
-        table = mountCoast({ lang, network: { move: action => send('move', { action }), leave: () => send('leave'), changeLanguage } });
+        table = mountCoast({ lang, network: { move: action => send('move', { action }), leave: options => send('leave', options), changeLanguage } });
       }
       table.update(room, { locked, quiet, pendingMove });
       quiet = connection !== 'ready' || document.hidden;
@@ -236,8 +236,8 @@ export function mountPrivateRooms(initialCode = '') {
           ${button(t('Regenerate code','Regenerar código'),{id:'coast-invite',class:'ac-alt',type:'button','data-room':'invite',variant:'secondary'})}
           ${button(t('Start match','Iniciar partida'),{id:'coast-start',class:'ac-primary',type:'button','data-room':'start',variant:'default'})}
           ${button(t('Close room','Cerrar sala'),{id:'coast-leave',class:'ac-alt',type:'button','data-room':'leave',variant:'secondary'})}
-        </div>` :
-        button(t('Leave room','Salir de la sala'),{id:'coast-leave',class:'ac-alt',type:'button','data-room':'leave',variant:'secondary'})}`,{class:'ac-lobby-table'})}</section>`;
+        </div>` : ''}
+      ${button(t('Leave room','Salir de la sala'),{id:room.host ? 'coast-leave-only' : 'coast-leave',class:'ac-alt',type:'button','data-room':'leave-only',variant:'secondary'})}`,{class:'ac-lobby-table'})}</section>`;
   }
 
   function accept({ invite: code, ...next }) {
@@ -311,7 +311,7 @@ export function mountPrivateRooms(initialCode = '') {
     const entering = type === 'create' || type === 'join';
     if (entering && nickname) body.nickname = nickname;
     sending = true;
-    sendingType = type;
+    sendingType = type === 'leave' && fields.individual ? 'leave-only' : type;
     pendingMove = type === 'move' ? fields.action : null;
     notice = '';
     clearTimeout(timer);
@@ -381,6 +381,7 @@ export function mountPrivateRooms(initialCode = '') {
       lobbyKey = null;
       paint({ rulesFocus: rulesDraft ? '#coast-setting-maxPlayers' : '#coast-edit' });
     }
+    if (type === 'leave-only') void send('leave', { individual: true });
     if (['create','invite','start','leave'].includes(type)) void send(type);
     if ((type === 'copy' || type === 'copy-link') && invite?.code) {
       const link = type === 'copy-link';

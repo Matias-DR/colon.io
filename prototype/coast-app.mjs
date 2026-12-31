@@ -411,12 +411,12 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
   }
   function confirmLeave() {
     const warning=table.host
-      ? t('This closes the room for everyone.', 'Esto cierra la sala para todos.')
-      : t('The game will continue without you. You won’t be able to rejoin.', 'La partida continuará sin ti. No podrás volver a entrar.');
-    const confirm=table.host ? t('Leave and close room','Salir y cerrar la sala') : t('Leave match','Salir de la partida');
+      ? t('You can leave on your own or close the room for everyone.', 'Puedes salir por tu cuenta o cerrar la sala para todos.')
+      : t('You won’t be able to rejoin.', 'No podrás volver a entrar.');
     popup(t('Leave the private room?','¿Salir de la sala privada?'),
-      `<p>${warning} ${t('Close the tab instead if you want to come back.', 'Cierra la pestaña si quieres volver más tarde.')}</p>
-      ${button(confirm,{'data-ui':'leave-room',variant:'destructive'})}`);
+      `<p>${warning} ${t('The room closes when the last player leaves. To come back later, close the tab instead.', 'La sala se cierra cuando sale la última persona. Si quieres volver, cierra la pestaña en lugar de salir.')}</p>
+      ${button(t('Leave match','Salir de la partida'),{'data-ui':'leave-room',variant:table.host ? 'secondary' : 'destructive'})}
+      ${table.host ? button(t('Leave and close room','Salir y cerrar la sala'),{'data-ui':'close-room',variant:'destructive'}) : ''}`);
   }
   root.addEventListener('click',event=>{
     const target=event.target.closest?.('[data-ui], #coast-map [data-kind][data-id]');
@@ -431,7 +431,8 @@ export function mountCoast({ network, lang: initialLanguage } = {}) {
     }
     const ui=target.dataset.ui;
     if(ui==='new'){confirmLeave();return;}
-    if(ui==='leave-room'){gameDialog.close();void network.leave();return;}
+    if(ui==='leave-room'){gameDialog.close();void network.leave({individual:true});return;}
+    if(ui==='close-room'){gameDialog.close();void network.leave();return;}
     if(ui==='rules'){showRules();return;}
     if(ui==='more'){logLimit+=12;render();return;}
     if(!canPlay()||suspended)return;

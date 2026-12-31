@@ -44,8 +44,9 @@ A player may infer some information from public play. The server does not promis
 - Nicknames are display text, not credentials. On the server they live only in the room session, including in the encrypted Redis snapshot on Vercel. The browser saves only your own nickname in `localStorage` under `riskon.coast.v1.nickname`, independently of the room and its code.
 - A code lasts 15 minutes from issuance, not from the last join. **Regenerate code** invalidates both the old code and its link without affecting seated players. Reloading restores a seat but not the plaintext code; the host can generate a replacement.
 - Both entry methods submit the code in the same POST body. A link also sends it in the initial page request, which may appear in hosting or proxy logs even after the browser clears the path. Share links privately. Use manual entry to keep the code out of URLs.
-- Closing the tab keeps the seat: reload in the same browser to resume. In the lobby, guests can use **Leave room** to free their seat, while the host can use **Close room** to close the room for everyone. Both are secondary buttons.
-- The host starts when 2–4 people have joined, up to the configured seat limit. Start freezes the settings, revokes any outstanding code and locks membership. A guest who confirms **Leave match** loses access. Their seat stays in turn order under the normal clock; nobody can take it. Only the host can confirm **Leave and close room** for everyone, including when leaving last. There is no bot substitution or cross-device recovery.
+- The room closes when the last person leaves, regardless of who created it. Closing the tab keeps the seat: reload in the same browser to resume.
+- In the lobby, **Leave room** frees your seat. If the host leaves this way, the first remaining player becomes host. **Close room** still closes the lobby for everyone.
+- The host starts when 2–4 people have joined, up to the configured seat limit. Start freezes the settings, revokes any outstanding code and locks membership. Anyone who confirms **Leave match** loses access. Their seat stays in turn order under the normal clock; nobody can take it. Host controls do not transfer during a match. Only the host can confirm **Leave and close room** for everyone. There is no bot substitution or cross-device recovery.
 - An unfinished match has no idle or age limit. A lobby expires after 30 minutes without a successful change or eight hours from creation, whichever comes first. After a win, the result remains available for 30 minutes after the last change. Polls do not extend these limits. The local in-memory server loses rooms on restart.
 - The app does not retain IP addresses, write access logs, or emit tracking events. This milestone caps the single process at 64 rooms, 4 KiB per API request body, and 24 journal entries per match, with separate bounds on reads, writes, and admissions.
 
@@ -74,6 +75,8 @@ The whole placement produces one journal entry. `march`,
 `count`. Only legal commands for the acting seat are accepted.
 
 ## Interface v1
+
+Send `leave` with `individual: true` to leave only your own seat. Without that field, `leave` retains its original behavior: the host closes the room and a guest leaves individually. The final departure removes the room, its invitation and all seat records.
 
 The host may send `configure` in the lobby with the full `settings` object and the current room revision. Guests can read settings but cannot change them. A seat limit below current occupancy is rejected; existing codes remain valid until expiry or replacement, subject to the new limit. Settings cannot change after start.
 

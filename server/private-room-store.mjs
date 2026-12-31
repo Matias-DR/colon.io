@@ -134,6 +134,8 @@ export class PrivateRoomStore {
     for (const id of room.members) this.sessions.delete(id);
   }
   removeMember(room, session) {
+    const remaining = room.members.find(id => id !== session.id && !this.sessions.get(id).left);
+    if (!remaining) return this.removeRoom(room);
     if (room.match) {
       // Keep the engine's seat and nickname stable, but revoke access immediately.
       session.left = true;
@@ -141,6 +143,7 @@ export class PrivateRoomStore {
       return;
     }
     room.members = room.members.filter(id => id !== session.id);
+    room.host = remaining;
     this.sessions.delete(session.id);
     room.members.forEach((id, seat) => { this.sessions.get(id).seat = seat; });
     this.touch(room);

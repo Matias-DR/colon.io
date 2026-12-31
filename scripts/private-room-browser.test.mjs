@@ -974,6 +974,36 @@ test('private harvest flights reveal only your own grants and never replay on re
   assert.equal(await guest.evaluate(()=>window.harvestFlights.length),0);
 });
 
+test('the host can leave individually in the lobby and in a match', { timeout: 45000 }, async t => {
+  const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
+  const { createOnlineMatch } = await import('../server/coast-match.mjs');
+  const { page: creator } = await open(t);
+  const { page: next } = await open(t);
+  const { page: last } = await open(t);
+  const web = await startPrivateRoomServer({ webRoot, matchFactory: createOnlineMatch });
+  t.after(() => web.close());
+  await creator.goto(web.origin + '/online?lang=en');
+  await creator.locator('#coast-create').click();
+  const code = await creator.locator('#coast-copy').textContent();
+  for (const page of [next, last]) {
+    await page.goto(web.origin + '/online?lang=es');
+    await page.getByLabel('Código de invitación').fill(code);
+    await page.getByRole('button', { name: 'Unirse a la sala' }).click();
+    await page.getByRole('button', { name: 'Salir de la sala' }).waitFor();
+  }
+  await creator.getByRole('heading', { name: /At the table 3/ }).waitFor();
+  await creator.getByRole('button', { name: 'Leave room' }).click();
+  await creator.locator('#coast-create').waitFor();
+  await next.locator('#coast-start:enabled').click();
+  await last.locator('#coast-map').waitFor();
+  for (const page of [next, last]) {
+    await page.reload();
+    await page.getByRole('button', { name: 'Salir de la sala', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Salir de la partida', exact: true }).click();
+    await page.locator('#coast-create').waitFor();
+  }
+});
+
 test('leave dialog keeps both actions on one row without clipping in either language', async t => {
   const { startPrivateRoomServer } = await import('../server/private-room-server.mjs');
   const { createOnlineMatch } = await import('../server/coast-match.mjs');
@@ -999,10 +1029,12 @@ test('leave dialog keeps both actions on one row without clipping in either lang
     await cancel.waitFor();
     for (const width of [1280, 390, 320]) {
       await page.setViewportSize({ width, height: 720 });
-      const [first, second] = await dialog.getByRole('button').evaluateAll(buttons => buttons.map(button => {
+      const actions = await dialog.getByRole('button').evaluateAll(buttons => buttons.map(button => {
         const { top, bottom, left, right } = button.getBoundingClientRect();
         return { top, bottom, left, right, fits: button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight };
       }));
+      const [first, second] = actions.slice(-2);
+      if (page === host) assert.ok(actions[0].fits && actions[0].bottom <= first.top);
       assert.equal(first.top, second.top, leave + ' at ' + width);
       assert.equal(first.bottom, second.bottom);
       assert.ok(first.right - first.left > second.right - second.left);

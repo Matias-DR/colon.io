@@ -448,6 +448,7 @@ body.ac-body { display: block; min-height: 100dvh; margin: 0; padding: 0; color:
 }
 /* Place the confirmation alongside the dialog's own Close button. */
 #coast-dialog [data-dialog-body]:has([data-ui="leave-room"]) { display: contents; }
+#coast-dialog:has([data-ui="close-room"]) [data-ui="leave-room"] { grid-column: 1 / -1; }
 #coast-dialog:has([data-ui="leave-room"]) :is([data-slot="dialog-header"], p) { grid-column: 1 / -1; }
 #coast-dialog:has([data-ui="leave-room"]) button {
   height: auto;

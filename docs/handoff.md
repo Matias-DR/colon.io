@@ -1,5 +1,9 @@
 # Current handoff
 
+## Last departure · 2026-12-31
+
+Anyone can leave individually; the last departure closes the room. Explicit host closure still works. The next player hosts a remaining lobby; match seats stay fixed. See [room rules](private-online-rooms.md), `server/private-room-{api,store}.mjs`, `server/upstash-room-repository.mjs`, `prototype/coast-{online,app}.mjs` and the Redis/browser room tests. Reproduced the rejected exit. Build, Node 179/179, 40 baseline comparisons and independent memory/Redis checks passed. Chromium stalled after 164 passes; after registering browser cleanup first, rooms passed 31/31 separately. **Next:** try both departure orders on separate devices.
+
 ## Army road preview · 2026-12-30
 
 Base transfers highlight one shortest legal road route in gold instead of drawing a chord. See [controls](amber-coast.md), `prototype/coast-{military,chart}.mjs`, `coast-orders.css` and `scripts/coast-{browser.test,room-fixture}.cjs`. Reproduced the missing highlight. Build, Node 175/175, 390/1280 px visuals, 60 baseline comparisons and independent blocked/reverse checks passed. Chromium 151/156 during concurrent edits: four failures passed after rebuilding; stopped a stalled rooms worker and reran rooms 30/30. **Next:** check route contrast on a physical phone.

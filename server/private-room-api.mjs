@@ -176,7 +176,7 @@ function transition(store, { token, csrf, body }, matchFactory) {
       break;
     }
     case 'leave':
-      if (session.id === room.host) store.removeRoom(room);
+      if (session.id === room.host && !body.individual) store.removeRoom(room);
       else store.removeMember(room, session);
       return { status: 200, body: { room: null }, cookie: null, changedRoomId: room.id };
   }
@@ -238,6 +238,7 @@ function validMutation(body) {
     || !/^[A-Za-z0-9_-]{22}$/.test(body.roomId)) return false;
   const keys = ['type', 'roomId', 'revision'];
   if (body.type === 'move') return exactKeys(body, [...keys, 'action']) && record(body.action);
+  if (body.type === 'leave' && body.individual === true) return exactKeys(body, [...keys, 'individual']);
   if (body.type === 'configure') return exactKeys(body, [...keys, 'settings']) && validSettings(body.settings);
   return ['invite', 'start', 'leave'].includes(body.type) && exactKeys(body, keys);
 }

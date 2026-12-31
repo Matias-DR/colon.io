@@ -202,6 +202,66 @@ test('private rooms survive fresh handlers and serialize same-revision moves acr
   assert.equal([...redis.records.keys()].filter(key => /:(room|seat|invite):/.test(key)).length, 0);
 });
 
+for (const phase of ['lobby', 'match']) {
+  test(`the creator can leave a ${phase} last, but only with a valid current request`, async t => {
+    const { handler, send, command, redis } = harness(t);
+    const host = {}, guest = {};
+    const { data: opened } = await send(handler(), { type: 'create' }, host);
+    const joined = await send(handler(), { type: 'join', invite: opened.invite }, guest);
+    const room = phase === 'match'
+      ? (await send(handler(), command('start', joined.data.room), host)).data.room
+      : joined.data.room;
+    const snapshot = () => [...redis.records].find(([key]) => key.includes(':room:'))?.[1].value;
+    const initial = snapshot();
+    const malformed = await send(handler(), command('leave', room, { individual: false }), host);
+    assert.equal(malformed.status, 400);
+    assert.deepEqual(malformed.data, { error: 'invalid_request' });
+    assert.equal(snapshot(), initial);
+    assert.equal((await send(handler(), command('leave', room, { individual: true }), guest)).status, 200);
+    const updated = snapshot();
+    const stale = await send(handler(), command('leave', room, { individual: true }), host);
+    assert.equal(stale.status, 409);
+    assert.deepEqual(stale.data, { error: 'stale_room' });
+    assert.equal(snapshot(), updated);
+    const current = (await send(handler(), null, host)).data.room;
+    assert.equal(current.playerCount, phase === 'lobby' ? 1 : 2);
+    const closed = await send(handler(), command('leave', current, { individual: true }), host);
+    assert.equal(closed.status, 200);
+    assert.deepEqual(closed.data, { room: null });
+    assert.equal(snapshot(), undefined);
+    assert.equal((await send(handler(), { type: 'join', invite: opened.invite })).status, 404);
+  });
+
+  test(`a ${phase} survives an individual host exit and closes on the final departure`, async t => {
+    const { handler, send, command, redis } = harness(t);
+    const host = {}, guest = {}, last = {};
+    const { data: opened } = await send(handler(), { type: 'create' }, host);
+    await send(handler(), { type: 'join', invite: opened.invite }, guest);
+    const joined = await send(handler(), { type: 'join', invite: opened.invite }, last);
+    const room = phase === 'match'
+      ? (await send(handler(), command('start', joined.data.room), host)).data.room
+      : joined.data.room;
+    const oldHost = { ...host };
+    const exit = await send(handler(), command('leave', room, { individual: true }), host);
+    assert.equal(exit.status, 200);
+    assert.deepEqual(exit.data, { room: null });
+    assert.deepEqual((await send(handler(), null, oldHost)).data, { room: null });
+    const remaining = (await send(handler(), null, guest)).data.room;
+    assert.equal(remaining.id, room.id);
+    assert.equal(remaining.host, phase === 'lobby');
+    assert.equal(remaining.seat, phase === 'lobby' ? 0 : 1);
+    assert.equal((await send(handler(), command('leave', remaining), oldHost)).status, 403);
+    assert.equal((await send(handler(), command('leave', remaining, { individual: true }), guest)).status, 200);
+    const final = (await send(handler(), null, last)).data.room;
+    assert.equal(final.id, room.id);
+    assert.equal(final.seat, phase === 'lobby' ? 0 : 2);
+    const closed = await send(handler(), command('leave', final, { individual: true }), last);
+    assert.equal(closed.status, 200);
+    assert.deepEqual(closed.data, { room: null });
+    assert.deepEqual([...redis.records.keys()].filter(key => /:(room|seat|invite):/.test(key)), []);
+  });
+}
+
 test('Redis preserves an unfinished match and seat numbers until the host closes it', async t => {
   const { handler, send, command, advance, redis } = harness(t);
   const host = {}, guest = {}, other = {};
