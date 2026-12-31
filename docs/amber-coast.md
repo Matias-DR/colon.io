@@ -23,7 +23,8 @@ the player list and log step aside. The turn timer stays visible.
 Choose how many troops to send. The carousel starts at the maximum you can
 send and shows any required reserve separately. Check the odds before combat
 and press **✓** to confirm.
-Press **×** or **Esc** to cancel the entire order without spending it. The voyage log shows
+Press **←** while choosing an origin or destination, **×** at confirmation,
+or **Esc** at any step to cancel the entire order without spending it. The voyage log shows
 the battle result; expand **Battle rolls** for every comparison. The star next
 to a player's troop total marks Dominion. See [Conquest rules](coast-conquest.md).
 

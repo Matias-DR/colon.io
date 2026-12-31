@@ -12,6 +12,10 @@ Base transfers highlight one shortest legal road route in gold instead of drawin
 
 **Your resources** stays in place from targeting through confirmation. Army controls use the normal hand offset on narrow screens. See [controls](amber-coast.md), `prototype/coast-orders.css` and `scripts/coast-browser.test.cjs`. Reproduced at 390×844. Build, Node 175/175 and focused Chromium 5/5 passed. Chromium 166/168 during concurrent edits; victory animation and discard both passed alongside two Army checks after rebuilding. **Next:** check touch on a physical phone.
 
+## Army back arrow · 2026-12-30
+
+Lucide **←** cancels the entire order while choosing an origin or destination. **×** stays at confirmation. See [controls](amber-coast.md), `prototype/coast-orders.{mjs,css}`, `prototype/ui/primitives.jsx` and `scripts/coast-browser.test.cjs`. Reproduced the missing button. Build, Node 175/175, focused Chromium 5/5 and simulated touch in both orientations passed. Chromium 159/167 during concurrent edits; all eight failures passed on targeted reruns with a fresh build. **Next:** check on a physical phone.
+
 ## Discard heading · 2026-12-30
 
 The active player's resource panel now says how many resources to discard in ES/EN, then restores its usual title. See [controls](amber-coast.md), `prototype/coast-{panels,app}.mjs` and `scripts/coast-browser.test.cjs`. Reproduced on mobile; build, Node 175/175 and Coast Chromium 95/95 passed. **Next:** check the heading on a physical phone.

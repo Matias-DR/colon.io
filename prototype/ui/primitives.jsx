@@ -2,7 +2,7 @@ import React from "react";
 import "../theme.css";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Check, SkipForward, Undo2, X } from "lucide-react";
+import { ArrowLeft, Check, SkipForward, Undo2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -33,7 +33,7 @@ const components = {
   rightSidebar: () => <Sidebar side="right" />,
   sidebarHeader: SidebarHeader, sidebarContent: SidebarContent,
   button: Button, input: Input, card: Card, badge: Badge, label: Label, separator: Separator,
-  check: Check, skipForward: SkipForward, undo: Undo2, x: X,
+  arrowLeft: ArrowLeft, check: Check, skipForward: SkipForward, undo: Undo2, x: X,
 };
 const templates = new Map();
 const booleanAttrs = new Set(["autofocus", "checked", "disabled", "hidden", "multiple", "readonly", "required", "selected"]);
@@ -79,6 +79,7 @@ export const separator = () => markup("separator");
 export const rightSidebar = (heading, attrs) =>
   markup("rightSidebar", markup("sidebarHeader", heading) + markup("sidebarContent", ""), attrs);
 export const checkIcon = () => markup("check", null, { "aria-hidden": true, "data-icon": "inline-end" });
+export const backIcon = () => markup("arrowLeft", null, { "aria-hidden": true, "data-icon": "inline-start" });
 
 const tradeIcons = { accept: "check", confirm: "check", decline: "x", pass: "skipForward", cancel: "undo" };
 export const tradeActionIcon = type => markup(tradeIcons[type], null, { "aria-hidden": true });

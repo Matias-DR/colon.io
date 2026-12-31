@@ -1,5 +1,6 @@
 import { icon, label, seatMarks } from './coast-ui-kit.mjs';
 import { winChance } from './coast-military.mjs';
+import { backIcon } from './ui/primitives.jsx';
 
 const names = {
   march: ['March','Marcha'], attack:['Attack','Ataque'], siege:['Siege','Asedio'],
@@ -53,7 +54,13 @@ export function orderPanel(state, legal, selection, lang, t, btn) {
   const targets = [...new Set(from ? routes.map(a=>a.to) : actions.map(fromSite))];
   const owned = a => a.startsWith('t') ? m.tiles[+a.slice(1)]?.count ?? 0 : m.garrisons[+a.slice(1)];
   if (!recruiting && state.phase==='main') {
-    if (!to) return { targets, from, html:'' };
+    if (!to) {
+      const cancel = t('Cancel order','Cancelar orden');
+      const html = btn('army-back',backIcon(),'ac-alt ac-army-back',{
+        size:'icon-lg', 'aria-label':cancel, title:cancel,
+      });
+      return { targets, from, html };
+    }
 
     const moves = routes.filter(a=>a.to===to).sort((a,b)=>a.count-b.count);
     const { type, count:max } = moves.at(-1);

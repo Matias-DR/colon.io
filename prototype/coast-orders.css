@@ -59,6 +59,10 @@
   --resource: var(--player-2);
 
 }
+#coast-command:has(> .ac-army-back) {
+  width: max-content;
+  padding: 0;
+}
 .ac-orders {
   text-align: center;
   padding: 10px;

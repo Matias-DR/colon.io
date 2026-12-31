@@ -390,6 +390,30 @@ test('dice and army orders use the same action column as the build cards', async
   assert.deepEqual(orders, builds);
 });
 
+test('the Army back arrow cancels targeting before or after choosing an origin', async t => {
+  const page = await open(t, 390, 'conquest');
+  await page.locator('.ac-roll').click();
+  const army = page.locator('[data-ui=army]');
+  const back = page.getByRole('button', { name: 'Cancelar orden', exact: true });
+  const room = page.locator('#amber-coast');
+  const revision = await room.getAttribute('data-room-revision');
+  const troops = page.locator('[data-army=v31] .army-count');
+  const before = await troops.textContent();
+  for (const pickOrigin of [false, true]) {
+    await army.click();
+    if (pickOrigin) await page.locator('[data-site=v31]').click();
+    assert.ok(await back.locator('svg.lucide-arrow-left').isVisible());
+    assert.equal(await back.textContent(), '');
+    await back.click();
+    assert.ok(await army.isVisible());
+    assert.match(await army.textContent(), /2\/2/);
+    assert.equal(await back.count(), 0);
+    assert.equal(await page.locator('[data-site], .army-route').count(), 0);
+    assert.equal(await troops.textContent(), before);
+    assert.equal(await room.getAttribute('data-room-revision'), revision);
+  }
+});
+
 test('Army highlights only the connecting roads between bases, not a straight line', async t => {
   const page = await open(t, 390, 'conquest-roads');
   await page.locator('.ac-roll').click();
@@ -451,9 +475,10 @@ test('army targeting cancels completely on one unrelated board click at any step
     assert.equal(await page.locator('[data-army=t6]').count(), 0);
   };
   await army.click();
-  assert.equal(await page.locator('#coast-command').innerHTML(), '');
+  const back = page.locator('#coast-command > [data-ui=army-back]:only-child');
+  assert.ok(await back.isVisible());
   await origin.click();
-  assert.equal(await page.locator('#coast-command').innerHTML(), '');
+  assert.ok(await back.isVisible());
   await page.locator('[data-army=v31] .army-ring').click();
   assert.ok(await destination.isVisible());
   await destination.click();
