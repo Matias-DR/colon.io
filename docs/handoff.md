@@ -1,5 +1,9 @@
 # Current handoff
 
+## Lagoon · toy-inspired interface
+
+The final direction uses rounded dark teal panels, inset fields, cream labels, amber main actions, aqua tools and coral exits. The board concept is a separate preview, not a game change. See [roles](dark-ui.md), [evidence](../odd/tasks/lagoon-ui.md), `prototype/{materials,theme,coast,coast-online}.css` and `scripts/{coast-theme,dark-ui}.test.cjs`. Build, Node 183/183 and independent viewport checks passed. Chromium 171/172: Three Ports cargo count passed twice on rerun. **Next:** verify touch on physical phones and investigate grouped cargo timing if it recurs.
+
 ## Empty room timeout · 2026-12-31
 
 Lobbies and matches close after 30 seconds without a member poll or accepted change. Background tabs poll every 10 seconds when possible. Explicit closure still works. See [room rules](private-online-rooms.md), [Redis](vercel-private-rooms.md), `server/private-room-*.mjs`, `server/{upstash-room-repository,room-redis-scripts}.mjs` and `prototype/coast-online.mjs`. Reproduced missing timeouts; both builds, Node 183/183, simulated Vercel, 32 baseline comparisons and independent probes passed. Chromium 170/171: the mobile language keyboard timeout also occurred on baseline and passed twice on retry. **Next:** check real Redis expiry and mobile tab suspension after deployment. Existing Redis rooms acquire the new TTL on their next successful poll or write.
