@@ -90,7 +90,20 @@ test("Coast uses shared materials and separates primary actions from exits", { t
     probe.remove();
     return matches;
   };
-  assert.ok(await page.locator("#coast-create").evaluate(labelPaint, "ink"));
+  const create = page.locator("#coast-create:enabled");
+  for (const width of [320, 1280, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    assert.ok(await create.evaluate(labelPaint, "ink"));
+    assert.ok(await create.evaluate(el => {
+      const swatch = document.createElement("span");
+      swatch.style.backgroundImage = "var(--play-face)";
+      el.append(swatch);
+      const paint = getComputedStyle(swatch).backgroundImage;
+      swatch.remove();
+      return paint !== "none" && getComputedStyle(el).backgroundImage === paint;
+    }), `enabled Create uses amber at ${width}px`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
   assert.ok(await page.locator("#coast-join-submit:disabled").evaluate(labelPaint, "hint"));
   await page.locator("#coast-join-code").fill("A".repeat(24));
   assert.ok(await page.locator("#coast-join-submit:enabled").evaluate(labelPaint, "paper"));
