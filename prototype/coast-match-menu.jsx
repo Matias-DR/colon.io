@@ -80,7 +80,7 @@ function MatchMenu({ lang, seed, copySeed, changeLanguage, showRules, confirmLea
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuGroup>
-          <DropdownMenuItem onSelect={() => { nextAction.current = confirmLeave; }}>
+          <DropdownMenuItem className="ac-exit" onSelect={() => { nextAction.current = confirmLeave; }}>
             <LogOut />{t("Leave room", "Salir de la sala")}
           </DropdownMenuItem>
         </DropdownMenuGroup>

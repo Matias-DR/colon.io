@@ -93,7 +93,7 @@
 .ac-rounds { font-variant-numeric: tabular-nums; }
 .ac-rounds summary { cursor: pointer; }
 .ac-rounds div { color: var(--foreground); }
-.ac-rounds div span { color: var(--muted-foreground); }
+.ac-rounds div span { color: var(--hint); }
 @media (prefers-reduced-motion: no-preference) {
   .army-pin.marched .army-count { animation: army-land .38s ease-out; }
   .army-pin.fought .army-count { animation: army-clash .52s ease-out; }

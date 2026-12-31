@@ -148,7 +148,7 @@ export function TradeForm({ state, board, legal, lang, table, t }) {
         "Tap a card to add. Tap its count or right-click to remove.",
         "Toca la carta para sumar y la cantidad para restar."
       )}</small>}
-      <Button type="submit" disabled={market ? !exchange : !canOffer}>
+      <Button type="submit" className="ac-primary" disabled={market ? !exchange : !canOffer}>
         {market ? t("Make exchange", "Cambiar") : t("Send offer", "Enviar oferta")}
       </Button>
     </form>

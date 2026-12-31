@@ -82,10 +82,27 @@ test("Coast uses shared materials and separates primary actions from exits", { t
   await page.goto(web.origin + "/?lang=en");
   await page.locator("#coast-create").waitFor();
   assert.equal(await page.locator("#coast-create").getAttribute("data-variant"), "default");
+  const labelPaint = (el, token) => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--" + token + ")";
+    el.append(probe);
+    const matches = getComputedStyle(el).color === getComputedStyle(probe).color;
+    probe.remove();
+    return matches;
+  };
+  assert.ok(await page.locator("#coast-create").evaluate(labelPaint, "ink"));
+  assert.ok(await page.locator("#coast-join-submit:disabled").evaluate(labelPaint, "hint"));
+  await page.locator("#coast-join-code").fill("A".repeat(24));
+  assert.ok(await page.locator("#coast-join-submit:enabled").evaluate(labelPaint, "paper"));
   const art = (el) => getComputedStyle(el, "::before").backgroundImage;
   assert.match(await page.locator(".ac-lobby-card").evaluate(art), /coast-captain/);
   await page.locator("#coast-create").click();
   await page.locator("#coast-leave").waitFor();
+  assert.ok(await page.locator("#coast-leave").evaluate(labelPaint, "warning-text"));
+  const occupied = page.locator(".ac-lobby-seats li:not([data-empty]) i");
+  assert.match(await occupied.evaluate(art), /coast-crew/);
+  const portrait = await occupied.evaluate(el => getComputedStyle(el, "::before").backgroundPosition);
+  assert.equal(await page.locator(".ac-lobby-seats li[data-empty] i").first().evaluate(art), "none");
   assert.notEqual(await page.locator("#coast-leave").getAttribute("data-variant"), "default");
   assert.equal(await page.locator("#coast-start").getAttribute("data-variant"), "default");
 
@@ -116,6 +133,8 @@ test("Coast uses shared materials and separates primary actions from exits", { t
     }));
   assert.ok(portraits.every(([image, , symbol]) => image.includes("coast-crew") && symbol));
   assert.equal(new Set(portraits.map(([, position]) => position)).size, 4);
+  assert.equal(portrait, portraits[0][1], "the same captain follows the host into the match");
+  assert.ok(await page.locator(".ac-seat div small").first().evaluate(labelPaint, "hint"));
   assert.notEqual(await page.locator('[data-ui="new"]').getAttribute("data-variant"), "default");
   assert.equal(await page.locator(".ac-main").evaluate(el => getComputedStyle(el).backgroundColor),
     await page.locator(".ac-main").evaluate(el => {
